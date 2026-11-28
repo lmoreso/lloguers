@@ -82,7 +82,8 @@
     "capResultat": "Cap resultat",
     "acceptar": "Acceptar",
     "i": " i ",
-    "filtres" : "Filtres"
+    "filtres" : "Filtres",
+    "anarA" : "Anar a ..."
   },
   "errors": {
     "CONTRACTE_SOLAPAT": "El període se solapa amb un altre contracte d'aquest immoble.",

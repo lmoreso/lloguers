@@ -14,6 +14,7 @@ import {
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
 import {
+  IconArrowRight,
   IconCornerUpLeft,
   IconDots,
   // IconExternalLink,
@@ -22,7 +23,7 @@ import {
   IconPlus,
   IconTrash
 } from '@tabler/icons-react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { adreca } from '../../../shared/utilitats'
 import { formatData } from '../../../shared/utilitats'
@@ -33,6 +34,7 @@ import type { Contracte, DocumentContracte, Immoble } from '../../../shared/tipu
 import { TIPUS_LLIGATS_CONTRACTE, TIPUS_UNICS_CONTRACTE } from '../../../shared/tipus'
 import { useTornar } from '../utils/useTornar'
 import PantallaTaula from '@renderer/components/PantallaTaula'
+import { navegarContractes } from '@renderer/utils/navegarContractes'
 
 // Documents d'un contracte (/immobles/:id/contractes/:idContracte/documents). Les accions van a la capçalera,
 // no a sota.
@@ -45,6 +47,7 @@ function DocumentsContracte(): React.JSX.Element {
   const [carregant, setCarregant] = useState(true)
   // Cada cop que canvia, l'efecte torna a llegir la llista de la BD.
   const [versio, setVersio] = useState(0)
+  const navigate = useNavigate()
 
   useEffect(() => {
     let cancelat = false
@@ -139,6 +142,8 @@ function DocumentsContracte(): React.JSX.Element {
     contracte.devolucio_data_sollicitud !== null &&
     !documents.some((d) => d.tipus === 'fianca_model3')
 
+  const menusAnarA = contracte ? navegarContractes('documents', contracte, t) : null
+
   return (
     <>
       {carregant && <Text c="dimmed">{t('comu.carregant')}</Text>}
@@ -171,13 +176,36 @@ function DocumentsContracte(): React.JSX.Element {
                   <div>
                     <Group justify="space-between">
                       <Title order={2}>{t('documents.titol')}</Title>
-                      <Button
-                        variant="default"
-                        onClick={tornar}
-                        leftSection={<IconCornerUpLeft size={16} />}
-                      >
-                        {t('comu.tornar')}
-                      </Button>
+                      <Group>
+                        {menusAnarA && menusAnarA.length > 0 && (
+                          <Menu>
+                            <Menu.Target>
+                              <Button leftSection={<IconArrowRight size={16} />} mt="md">
+                                {t('comu.anarA')}
+                              </Button>
+                            </Menu.Target>
+                            <Menu.Dropdown>
+                              {menusAnarA.map((menu) => (
+                                <Menu.Item
+                                  key={menu.key}
+                                  leftSection={menu.icona}
+                                  onClick={() => navigate(menu.ruta)}
+                                >
+                                  {menu.literal}
+                                </Menu.Item>
+                              ))}
+                            </Menu.Dropdown>
+                          </Menu>
+                        )}
+                        <Button
+                          mt="md"
+                          variant="default"
+                          onClick={tornar}
+                          leftSection={<IconCornerUpLeft size={16} />}
+                        >
+                          {t('comu.tornar')}
+                        </Button>
+                      </Group>
                     </Group>
 
                     <Text c="dimmed">
