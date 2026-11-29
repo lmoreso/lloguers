@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Group, Stack, Text, Title } from '@mantine/core'
-import { IconCheck, IconCornerUpLeft, IconFiles } from '@tabler/icons-react'
+import { Alert, Button, Group, Menu, Stack, Text, Title } from '@mantine/core'
+import { IconArrowRight, IconCheck, IconCornerUpLeft, IconFiles } from '@tabler/icons-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { adreca } from '../../../shared/utilitats'
@@ -27,6 +27,7 @@ import {
   ingresPendent
 } from '../utils/avisosContracte'
 import { useTornar } from '../utils/useTornar'
+import { navegarContractes } from '@renderer/utils/navegarContractes'
 
 interface Props {
   config: ConfigObtinguda
@@ -128,6 +129,8 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
     })
   }
 
+  const menusAnarA = contracte ? navegarContractes('editar', contracte, t) : null
+
   // Capçalera: títol, subtítol i una sola fila de botons (Desar i Documents a l'esquerra; Tornar a la dreta). La
   // dibuixa el formulari a dalt de tot, i ens dona `anarAmbGuarda` per preguntar abans de sortir si hi ha
   // canvis sense desar.
@@ -139,9 +142,37 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
             <Title order={2}>
               {idContracte === undefined ? t('contractes.nou') : t('contractes.editar')}
             </Title>
-            <Button variant="default" onClick={tornar} leftSection={<IconCornerUpLeft size={16} />}>
-              {t('comu.tornar')}
-            </Button>
+            <Group>
+              {menusAnarA && menusAnarA.length > 0 && (
+                <Menu>
+                  <Menu.Target>
+                    <Button leftSection={<IconArrowRight size={16} />} mt="md">
+                      {t('comu.anarA')}
+                    </Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    {menusAnarA.map((menu) => (
+                      <Menu.Item
+                        key={menu.key}
+                        leftSection={menu.icona}
+                        //onClick={() => navigate(menu.ruta)}
+                        onClick={() => anarAmbGuarda(() => navigate(menu.ruta))}
+                      >
+                        {menu.literal}
+                      </Menu.Item>
+                    ))}
+                  </Menu.Dropdown>
+                </Menu>
+              )}
+              <Button
+                mt="md"
+                variant="default"
+                onClick={tornar}
+                leftSection={<IconCornerUpLeft size={16} />}
+              >
+                {t('comu.tornar')}
+              </Button>
+            </Group>
           </Group>
 
           {immoble && <Text c="dimmed">{adreca(immoble)}</Text>}
