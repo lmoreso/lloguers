@@ -13,14 +13,22 @@ import {
   Text,
   Textarea,
   Title,
-  Tooltip
+  Tooltip,
+  Menu
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
-import { IconCheck, IconCornerUpLeft, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
+import {
+  IconArrowRight,
+  IconCheck,
+  IconCornerUpLeft,
+  IconPencil,
+  IconPlus,
+  IconTrash
+} from '@tabler/icons-react'
 import dayjs from 'dayjs'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { CampData } from '../components/CampData'
 import CampNumeric from '../components/CampNumeric'
@@ -43,6 +51,8 @@ import { nomsInquilinsContracte } from '../utils/inquilins'
 import { useTornar } from '../utils/useTornar'
 import DocumentUnicContracte from './DocumentUnicContracte'
 import AjudaContextual from '@renderer/components/AjudaContextual'
+import { navegarContractes } from '@renderer/utils/navegarContractes'
+import PantallaTaula from '@renderer/components/PantallaTaula'
 
 // Els imports i el percentatge són número (o text mentre s'escriu); les dates, text ISO AAAA-MM-DD.
 interface Valors {
@@ -92,6 +102,7 @@ function PantallaRevisions({
   const tornarEnrere = useTornar(tornarUrl)
   // Amb el contracte tancat no es poden crear revisions noves: sense una revisió carregada, la pantalla és només de consulta.
   const nomesConsulta = tancat && revisio === null
+  const navigate = useNavigate()
 
   // Documents del contracte: la carta de la revisió és un d'ells. Es llegeixen aquí i no a la pantalla de dalt perquè
   // adjuntar una carta no ha de tornar a muntar el formulari (es perdrien els canvis sense desar).
@@ -278,234 +289,276 @@ function PantallaRevisions({
 
   const darrera = revisions[0] ?? null
 
+  const menusAnarA = contracte ? navegarContractes('revisar', contracte, t) : null
+
   return (
     <>
-      <Stack gap="sm" mb="md">
-        <div>
-          <Group justify="space-between">
-            <Group>
-              <Title order={2}>{t('contractes.revisar.titol')}</Title>
-              <AjudaContextual fitxer="revisionsLloguer" idioma={config.idioma} iconSize={32} />
-            </Group>
-
-            <Button variant="default" onClick={tornar} leftSection={<IconCornerUpLeft size={16} />}>
-              {t('comu.tornar')}
-            </Button>
-          </Group>
-
-          <Text c="dimmed">
-            {t('revisions.subtitol', {
-              adreca: adreca(immoble),
-              inici: formatData(contracte.data_inici),
-              inquilins: nomsInquilins
-            })}
-          </Text>
-        </div>
-
-        <Text>
-          {t('revisions.actual', {
-            lloguer: euros.format(contracte.lloguer_actual),
-            data: formatData(contracte.data_ultima_revisio)
-          })}
-        </Text>
-
-        {pendent && <Alert color="orange">{t('revisions.pendent')}</Alert>}
-        {tancat && <Alert color="gray">{t('revisions.tancat')}</Alert>}
-
-        <Group justify="space-between">
-          <Group gap="xs">
-            <Button
-              leftSection={<IconCheck size={16} />}
-              disabled={nomesConsulta}
-              onClick={desarFormulari}
-            >
-              {t('comu.desar')}
-            </Button>
-            {revisio && (
-              <>
-                <Button
-                  variant="default"
-                  disabled={pendent || tancat}
-                  leftSection={<IconPlus size={16} />}
-                  onClick={() => anarAmbGuarda(() => onEdicio('nova'))}
-                >
-                  {t('revisions.nova')}
-                </Button>
-                <Button
-                  variant="default"
-                  color="red"
-                  leftSection={<IconTrash size={16} />}
-                  onClick={() => demanarEliminar(revisio)}
-                >
-                  {t('comu.eliminar')}
-                </Button>
-              </>
-            )}
-          </Group>
-        </Group>
-      </Stack>
-
-      <Stack>
-        {!nomesConsulta && (
-          <Fieldset
-            legend={
-              revisio
-                ? t('revisions.seccions.editar', { data: formatData(revisio.data_efecte) })
-                : t('revisions.seccions.nova')
-            }
-          >
-            <SimpleGrid cols={{ base: 1, sm: 2 }}>
-              <CampNumeric
-                disabled
-                tipus="import"
-                label={t('revisions.camps.lloguerAnterior')}
-                value={lloguerAnterior}
-              />
-              <CampData
-                disabled
-                label={t('contractes.camps.dataUltimaRevisio')}
-                value={contracte.data_ultima_revisio}
-              />
-              {/* El % és un camp numèric amb el sufix canviat; pot ser negatiu (una baixada de lloguer). */}
-              <CampNumeric
-                tipus="percentatge"
-                suffix=" %"
-                decimalScale={4}
-                allowNegative
-                label={t('revisions.camps.percentatge')}
-                {...form.getInputProps('percentatge')}
-                onChange={canviarPercentatge}
-              />
-              <CampNumeric
-                disabled
-                tipus="import"
-                allowNegative
-                label={t('revisions.camps.incrementCalculat')}
-                value={incrementCalculat}
-              />
-              <CampNumeric
-                withAsterisk
-                tipus="import"
-                allowNegative
-                label={t('revisions.camps.incrementAplicat')}
-                {...form.getInputProps('increment_aplicat')}
-              />
-              <CampNumeric
-                disabled
-                tipus="import"
-                label={t('revisions.camps.lloguerNou')}
-                value={lloguerNou}
-              />
-              <CampData
-                withAsterisk
-                label={t('revisions.camps.dataEfecte')}
-                {...form.getInputProps('data_efecte')}
-              />
-              <CampData
-                clearable
-                label={
-                  <Group gap={6} wrap="nowrap">
-                    <span>{t('revisions.camps.dataEnviament')}</span>
-                    <DocumentUnicContracte
-                      idContracte={revisio ? contracte.id : null}
-                      tipus="carta_revisio"
-                      doc={carta}
-                      dataDocument={dataEnviamentDesada}
-                      comentari={
-                        revisio
-                          ? t('revisions.cartaComentari', { data: formatData(revisio.data_efecte) })
-                          : null
-                      }
-                      bloquejat={dataEnviamentDesada === null}
-                      titolBloqueig={t('revisions.cartaSenseData')}
-                      onCanvi={() => setVersioDocs((v) => v + 1)}
+      <PantallaTaula
+        capcalera={
+          <>
+            <Stack gap="sm" mb="md">
+              <div>
+                <Group justify="space-between">
+                  <Group>
+                    <Title order={2}>{t('contractes.revisar.titol')}</Title>
+                    <AjudaContextual
+                      fitxer="revisionsLloguer"
+                      idioma={config.idioma}
+                      iconSize={32}
                     />
                   </Group>
-                }
-                {...form.getInputProps('data_enviament')}
-              />
-            </SimpleGrid>
-            <Textarea
-              mt="md"
-              autosize
-              minRows={2}
-              label={t('revisions.camps.comentari')}
-              {...form.getInputProps('comentari')}
-            />
-          </Fieldset>
-        )}
 
-        <Fieldset legend={t('revisions.seccions.historial')}>
-          {revisions.length === 0 && <Text c="dimmed">{t('revisions.historial.buit')}</Text>}
-          {revisions.length > 0 && (
-            <>
-              <Text size="sm" c="dimmed" mb="xs">
-                {t('revisions.historial.nota')}
+                  <Group>
+                    {menusAnarA && menusAnarA.length > 0 && (
+                      <Menu>
+                        <Menu.Target>
+                          <Button leftSection={<IconArrowRight size={16} />} mt="md">
+                            {t('comu.anarA')}
+                          </Button>
+                        </Menu.Target>
+                        <Menu.Dropdown>
+                          {menusAnarA.map((menu) => (
+                            <Menu.Item
+                              key={menu.key}
+                              leftSection={menu.icona}
+                              //onClick={() => navigate(menu.ruta)}
+                              onClick={() => anarAmbGuarda(() => navigate(menu.ruta))}
+                            >
+                              {menu.literal}
+                            </Menu.Item>
+                          ))}
+                        </Menu.Dropdown>
+                      </Menu>
+                    )}
+                    <Button
+                      mt="md"
+                      variant="default"
+                      onClick={tornar}
+                      leftSection={<IconCornerUpLeft size={16} />}
+                    >
+                      {t('comu.tornar')}
+                    </Button>
+                  </Group>
+                </Group>
+
+                <Text c="dimmed">
+                  {t('revisions.subtitol', {
+                    adreca: adreca(immoble),
+                    inici: formatData(contracte.data_inici),
+                    inquilins: nomsInquilins
+                  })}
+                </Text>
+              </div>
+
+              <Text>
+                {t('revisions.actual', {
+                  lloguer: euros.format(contracte.lloguer_actual),
+                  data: formatData(contracte.data_ultima_revisio)
+                })}
               </Text>
-              <ScrollArea.Autosize mah={320} type="auto">
-                <Table striped highlightOnHover stickyHeader>
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th />
-                      <Table.Th>{t('revisions.camps.dataEfecte')}</Table.Th>
-                      <Table.Th>{t('revisions.camps.lloguerAnterior')}</Table.Th>
-                      <Table.Th>%</Table.Th>
-                      <Table.Th>{t('revisions.camps.incrementAplicat')}</Table.Th>
-                      <Table.Th>{t('revisions.camps.lloguerNou')}</Table.Th>
-                      <Table.Th>{t('revisions.historial.carta')}</Table.Th>
-                      <Table.Th>{t('revisions.camps.comentari')}</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {revisions.map((r) => (
-                      <Table.Tr
-                        key={r.id}
-                        style={
-                          revisio?.id === r.id
-                            ? { backgroundColor: 'var(--mantine-color-blue-light)' }
-                            : undefined
-                        }
+
+              {pendent && <Alert color="orange">{t('revisions.pendent')}</Alert>}
+              {tancat && <Alert color="gray">{t('revisions.tancat')}</Alert>}
+
+              <Group justify="space-between">
+                <Group gap="xs">
+                  <Button
+                    leftSection={<IconCheck size={16} />}
+                    disabled={nomesConsulta}
+                    onClick={desarFormulari}
+                  >
+                    {t('comu.desar')}
+                  </Button>
+                  {revisio && (
+                    <>
+                      <Button
+                        variant="default"
+                        disabled={pendent || tancat}
+                        leftSection={<IconPlus size={16} />}
+                        onClick={() => anarAmbGuarda(() => onEdicio('nova'))}
                       >
-                        <Table.Td style={{ width: 1 }}>
-                          {/* Només l'última revisió es pot modificar. */}
-                          {r.id === darrera?.id && revisio?.id !== r.id && (
-                            <Tooltip label={t('comu.editar')}>
-                              <ActionIcon
-                                variant="subtle"
-                                aria-label={t('comu.editar')}
-                                onClick={() => anarAmbGuarda(() => onEdicio(r.id))}
-                              >
-                                <IconPencil size={18} />
-                              </ActionIcon>
-                            </Tooltip>
-                          )}
-                        </Table.Td>
-                        <Table.Td>{formatData(r.data_efecte)}</Table.Td>
-                        <Table.Td>{euros.format(r.lloguer_anterior)}</Table.Td>
-                        <Table.Td>
-                          {r.percentatge === null ? '—' : `${nombre.format(r.percentatge)} %`}
-                        </Table.Td>
-                        <Table.Td>{euros.format(r.increment_aplicat)}</Table.Td>
-                        <Table.Td>{euros.format(r.lloguer_nou)}</Table.Td>
-                        <Table.Td>
-                          {r.data_enviament !== null ? (
-                            formatData(r.data_enviament)
-                          ) : esPendent(r) ? (
-                            <Badge color="orange">{t('revisions.historial.pendent')}</Badge>
-                          ) : (
-                            '—'
-                          )}
-                        </Table.Td>
-                        <Table.Td>{r.comentari}</Table.Td>
-                      </Table.Tr>
-                    ))}
-                  </Table.Tbody>
-                </Table>
-              </ScrollArea.Autosize>
-            </>
+                        {t('revisions.nova')}
+                      </Button>
+                      <Button
+                        variant="default"
+                        color="red"
+                        leftSection={<IconTrash size={16} />}
+                        onClick={() => demanarEliminar(revisio)}
+                      >
+                        {t('comu.eliminar')}
+                      </Button>
+                    </>
+                  )}
+                </Group>
+              </Group>
+            </Stack>
+          </>
+        }
+      >
+        <Stack>
+          {!nomesConsulta && (
+            <Fieldset
+              legend={
+                revisio
+                  ? t('revisions.seccions.editar', { data: formatData(revisio.data_efecte) })
+                  : t('revisions.seccions.nova')
+              }
+            >
+              <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                <CampNumeric
+                  disabled
+                  tipus="import"
+                  label={t('revisions.camps.lloguerAnterior')}
+                  value={lloguerAnterior}
+                />
+                <CampData
+                  disabled
+                  label={t('contractes.camps.dataUltimaRevisio')}
+                  value={contracte.data_ultima_revisio}
+                />
+                {/* El % és un camp numèric amb el sufix canviat; pot ser negatiu (una baixada de lloguer). */}
+                <CampNumeric
+                  tipus="percentatge"
+                  suffix=" %"
+                  decimalScale={4}
+                  allowNegative
+                  label={t('revisions.camps.percentatge')}
+                  {...form.getInputProps('percentatge')}
+                  onChange={canviarPercentatge}
+                />
+                <CampNumeric
+                  disabled
+                  tipus="import"
+                  allowNegative
+                  label={t('revisions.camps.incrementCalculat')}
+                  value={incrementCalculat}
+                />
+                <CampNumeric
+                  withAsterisk
+                  tipus="import"
+                  allowNegative
+                  label={t('revisions.camps.incrementAplicat')}
+                  {...form.getInputProps('increment_aplicat')}
+                />
+                <CampNumeric
+                  disabled
+                  tipus="import"
+                  label={t('revisions.camps.lloguerNou')}
+                  value={lloguerNou}
+                />
+                <CampData
+                  withAsterisk
+                  label={t('revisions.camps.dataEfecte')}
+                  {...form.getInputProps('data_efecte')}
+                />
+                <CampData
+                  clearable
+                  label={
+                    <Group gap={6} wrap="nowrap">
+                      <span>{t('revisions.camps.dataEnviament')}</span>
+                      <DocumentUnicContracte
+                        idContracte={revisio ? contracte.id : null}
+                        tipus="carta_revisio"
+                        doc={carta}
+                        dataDocument={dataEnviamentDesada}
+                        comentari={
+                          revisio
+                            ? t('revisions.cartaComentari', {
+                                data: formatData(revisio.data_efecte)
+                              })
+                            : null
+                        }
+                        bloquejat={dataEnviamentDesada === null}
+                        titolBloqueig={t('revisions.cartaSenseData')}
+                        onCanvi={() => setVersioDocs((v) => v + 1)}
+                      />
+                    </Group>
+                  }
+                  {...form.getInputProps('data_enviament')}
+                />
+              </SimpleGrid>
+              <Textarea
+                mt="md"
+                autosize
+                minRows={2}
+                label={t('revisions.camps.comentari')}
+                {...form.getInputProps('comentari')}
+              />
+            </Fieldset>
           )}
-        </Fieldset>
-      </Stack>
+
+          <Fieldset legend={t('revisions.seccions.historial')}>
+            {revisions.length === 0 && <Text c="dimmed">{t('revisions.historial.buit')}</Text>}
+            {revisions.length > 0 && (
+              <>
+                <Text size="sm" c="dimmed" mb="xs">
+                  {t('revisions.historial.nota')}
+                </Text>
+                <ScrollArea.Autosize mah={320} type="auto">
+                  <Table striped highlightOnHover stickyHeader>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th />
+                        <Table.Th>{t('revisions.camps.dataEfecte')}</Table.Th>
+                        <Table.Th>{t('revisions.camps.lloguerAnterior')}</Table.Th>
+                        <Table.Th>%</Table.Th>
+                        <Table.Th>{t('revisions.camps.incrementAplicat')}</Table.Th>
+                        <Table.Th>{t('revisions.camps.lloguerNou')}</Table.Th>
+                        <Table.Th>{t('revisions.historial.carta')}</Table.Th>
+                        <Table.Th>{t('revisions.camps.comentari')}</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {revisions.map((r) => (
+                        <Table.Tr
+                          key={r.id}
+                          style={
+                            revisio?.id === r.id
+                              ? { backgroundColor: 'var(--mantine-color-blue-light)' }
+                              : undefined
+                          }
+                        >
+                          <Table.Td style={{ width: 1 }}>
+                            {/* Només l'última revisió es pot modificar. */}
+                            {r.id === darrera?.id && revisio?.id !== r.id && (
+                              <Tooltip label={t('comu.editar')}>
+                                <ActionIcon
+                                  variant="subtle"
+                                  aria-label={t('comu.editar')}
+                                  onClick={() => anarAmbGuarda(() => onEdicio(r.id))}
+                                >
+                                  <IconPencil size={18} />
+                                </ActionIcon>
+                              </Tooltip>
+                            )}
+                          </Table.Td>
+                          <Table.Td>{formatData(r.data_efecte)}</Table.Td>
+                          <Table.Td>{euros.format(r.lloguer_anterior)}</Table.Td>
+                          <Table.Td>
+                            {r.percentatge === null ? '—' : `${nombre.format(r.percentatge)} %`}
+                          </Table.Td>
+                          <Table.Td>{euros.format(r.increment_aplicat)}</Table.Td>
+                          <Table.Td>{euros.format(r.lloguer_nou)}</Table.Td>
+                          <Table.Td>
+                            {r.data_enviament !== null ? (
+                              formatData(r.data_enviament)
+                            ) : esPendent(r) ? (
+                              <Badge color="orange">{t('revisions.historial.pendent')}</Badge>
+                            ) : (
+                              '—'
+                            )}
+                          </Table.Td>
+                          <Table.Td>{r.comentari}</Table.Td>
+                        </Table.Tr>
+                      ))}
+                    </Table.Tbody>
+                  </Table>
+                </ScrollArea.Autosize>
+              </>
+            )}
+          </Fieldset>
+        </Stack>
+      </PantallaTaula>
     </>
   )
 }
