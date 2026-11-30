@@ -57,6 +57,27 @@ export interface Representant {
 
 export type RepresentantDades = Omit<Representant, 'id'>
 
+export interface Propietari {
+  id: number
+  nom: string | null
+  cognoms: string | null
+  nif: string | null
+  telefon_1: string | null
+  ck_tel1_wassap: boolean
+  ck_tel1_bizum: boolean
+  email: string | null
+  iban: string | null // sense espais i en majúscules
+  id_representant: number | null
+}
+
+export type PropietariDades = Omit<Propietari, 'id'>
+
+// Un propietari d'un immoble amb el seu percentatge. Els percentatges d'un immoble han de sumar 100.
+export interface PropietariImmoble {
+  id_propietari: number
+  percentatge: number
+}
+
 // Motius de tancament d'un contracte: llista fixa (el nom visible surt de la traducció). El valida el Main.
 export const MOTIUS_FI = ['no_renovacio', 'voluntaria', 'nou_contracte', 'altres'] as const
 export type MotiuFi = (typeof MOTIUS_FI)[number]

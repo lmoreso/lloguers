@@ -55,6 +55,7 @@
     "immobles": "Inmuebles",
     "inquilins": "Inquilinos",
     "representants": "Representantes",    
+    "propietaris": "Propietarios",    
     "contractes": "Contratos",
     "configuracio": "Configuración",
     "revisions": "Cartas de revisiones",    
@@ -170,6 +171,40 @@
       "iban": "El IBAN no es válido."
     }
   },
+  "propietaris": {
+    "nou": "Nuevo propietario",
+    "editar": "Editar propietario",
+    "buit": "Todavía no hay ningún propietario.",
+    "desat": "Propietario guardado.",
+    "eliminat": "Propietario eliminado.",
+    "noTrobat": "No se ha encontrado este propietario.",
+    "senseNom": "(sin nombre)",
+    "senseRepresentant": "Sin representante",
+    "seccions": {
+      "dades": "Datos personales",
+      "representant": "Representante"
+    },
+    "camps": {
+      "nom": "Nombre",
+      "cognoms": "Apellidos",
+      "nif": "NIF",
+      "telefon": "Teléfono",
+      "wassap": "WhatsApp",
+      "bizum": "Bizum",
+      "email": "Correo electrónico",
+      "iban": "IBAN",
+      "representant": "Representante"
+    },
+    "eliminar": {
+      "titol": "Eliminar propietario",
+      "confirmacio": "¿Seguro que quieres eliminar a {{nom}}? Esta acción no se puede deshacer."
+    },
+    "validacio": {
+      "nomOCognoms": "Hace falta el nombre o los apellidos.",
+      "email": "La dirección de correo no es válida.",
+      "iban": "El IBAN no es válido."
+    }
+  },  
   "immobles": {
     "nou": "Nuevo inmueble",
     "editar": "Editar inmueble",

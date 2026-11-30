@@ -55,6 +55,7 @@
     "immobles": "Immobles",
     "inquilins": "Inquilins",
     "representants": "Representants",    
+    "propietaris": "Propietaris",    
     "contractes": "Contractes",
     "configuracio": "Configuració",
     "revisions": "Cartes de revisions",    
@@ -161,6 +162,40 @@
     },
     "eliminar": {
       "titol": "Eliminar representant",
+      "confirmacio": "Segur que vols eliminar {{nom}}? Aquesta acció no es pot desfer."
+    },
+    "validacio": {
+      "nomOCognoms": "Cal el nom o els cognoms.",
+      "email": "L'adreça de correu no és vàlida.",
+      "iban": "L'IBAN no és vàlid."
+    }
+  },  
+  "propietaris": {
+    "nou": "Nou propietari",
+    "editar": "Editar propietari",
+    "buit": "Encara no hi ha cap propietari.",
+    "desat": "Propietari desat.",
+    "eliminat": "Propietari eliminat.",
+    "noTrobat": "No s'ha trobat aquest propietari.",
+    "senseNom": "(sense nom)",
+    "senseRepresentant": "Sense representant",
+    "seccions": {
+      "dades": "Dades personals",
+      "representant": "Representant"
+    },
+    "camps": {
+      "nom": "Nom",
+      "cognoms": "Cognoms",
+      "nif": "NIF",
+      "telefon": "Telèfon",
+      "wassap": "WhatsApp",
+      "bizum": "Bizum",
+      "email": "Correu electrònic",
+      "iban": "IBAN",
+      "representant": "Representant"
+    },
+    "eliminar": {
+      "titol": "Eliminar propietari",
       "confirmacio": "Segur que vols eliminar {{nom}}? Aquesta acció no es pot desfer."
     },
     "validacio": {

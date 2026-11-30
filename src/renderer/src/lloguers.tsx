@@ -17,12 +17,15 @@ import Configuracio from './pantalles/Configuracio'
 import { useEffect, useState } from 'react'
 import { Config, ConfigObtinguda } from '../../shared/tipus'
 import Representants from './pantalles/Representants'
+import Propietaris from './pantalles/Propietaris'
+import FitxaPropietari from './pantalles/FitxaPropietari'
 
 const SECCIONS = [
   { ruta: '/ultims-contractes', clau: 'menu.ultimsContractes' },
   { ruta: '/immobles', clau: 'menu.immobles' },
   { ruta: '/revisions', clau: 'menu.revisions' },
   { ruta: '/inquilins', clau: 'menu.inquilins' },
+  { ruta: '/propietaris', clau: 'menu.propietaris' },
   { ruta: '/representants', clau: 'menu.representants' },
   { ruta: '/configuracio', clau: 'menu.configuracio' },
   { ruta: '/quant-a', clau: 'menu.quantA' }
@@ -63,6 +66,9 @@ function Rutas({ config, onCanviarConfig }: RutasProps): React.JSX.Element {
         />
         <Route path="/inquilins" element={<Inquilins />} />
         <Route path="/representants" element={<Representants />} />
+        <Route path="/propietaris" element={<Propietaris />} />
+        <Route path="/propietaris/nou" element={<FitxaPropietari key="nou" />} />
+        <Route path="/propietaris/:id" element={<FitxaPropietari key="edicio" />} />
         <Route
           path="/configuracio"
           element={<Configuracio config={config} onCanviarConfig={onCanviarConfig} />}

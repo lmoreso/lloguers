@@ -1,0 +1,40 @@
+import { ipcMain } from 'electron'
+import { executar } from '../errors'
+import {
+  actualitzarPropietari,
+  crearPropietari,
+  desarPropietarisImmoble,
+  eliminarPropietari,
+  obtenirPropietari,
+  obtenirPropietaris,
+  obtenirPropietarisImmoble
+} from '../propietaris'
+import type { PropietariDades, PropietariImmoble } from '../../shared/tipus'
+
+export function registrarIpcPropietaris(): void {
+  ipcMain.handle('propietaris:obtenir', () => executar(() => obtenirPropietaris()))
+
+  ipcMain.handle('propietaris:obtenirUn', (_, id: number) =>
+    executar(() => obtenirPropietari(id) ?? null)
+  )
+
+  ipcMain.handle('propietaris:crear', (_, dades: PropietariDades) =>
+    executar(() => crearPropietari(dades))
+  )
+
+  ipcMain.handle('propietaris:actualitzar', (_, id: number, dades: PropietariDades) =>
+    executar(() => actualitzarPropietari(id, dades))
+  )
+
+  ipcMain.handle('propietaris:eliminar', (_, id: number) => executar(() => eliminarPropietari(id)))
+
+  // Els propietaris d'un immoble, amb el seu percentatge.
+  ipcMain.handle('propietaris:deImmoble', (_, idInmoble: number) =>
+    executar(() => obtenirPropietarisImmoble(idInmoble))
+  )
+
+  // Desa tots els propietaris d'un immoble alhora (han de sumar 100, o la llista ha de ser buida).
+  ipcMain.handle('propietaris:desarDeImmoble', (_, idInmoble: number, files: PropietariImmoble[]) =>
+    executar(() => desarPropietarisImmoble(idInmoble, files))
+  )
+}

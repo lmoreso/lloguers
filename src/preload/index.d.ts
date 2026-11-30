@@ -21,7 +21,10 @@ import type {
   RevisioLlistat,
   RevisioDades,
   Representant,
-  RepresentantDades
+  RepresentantDades,
+  Propietari,
+  PropietariDades,
+  PropietariImmoble
 } from '../shared/tipus'
 
 declare global {
@@ -100,6 +103,15 @@ declare global {
         crear: (dades: RepresentantDades) => Promise<Resultat<Representant>>
         actualitzar: (id: number, dades: RepresentantDades) => Promise<Resultat<void>>
         eliminar: (id: number) => Promise<Resultat<void>>
+      }
+      propietaris: {
+        obtenir: () => Promise<Resultat<Propietari[]>>
+        obtenirUn: (id: number) => Promise<Resultat<Propietari | null>>
+        crear: (dades: PropietariDades) => Promise<Resultat<Propietari>>
+        actualitzar: (id: number, dades: PropietariDades) => Promise<Resultat<void>>
+        eliminar: (id: number) => Promise<Resultat<void>>
+        deImmoble: (idInmoble: number) => Promise<Resultat<PropietariImmoble[]>>
+        desarDeImmoble: (idInmoble: number, files: PropietariImmoble[]) => Promise<Resultat<void>>
       }
     }
   }

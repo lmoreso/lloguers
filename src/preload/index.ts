@@ -21,7 +21,10 @@ import type {
   RevisioLlistat,
   RevisioLloguer,
   Representant,
-  RepresentantDades
+  RepresentantDades,
+  Propietari,
+  PropietariDades,
+  PropietariImmoble
 } from '../shared/tipus'
 import { electronAPI } from '@electron-toolkit/preload'
 
@@ -133,6 +136,21 @@ const api = {
       ipcRenderer.invoke('representants:actualitzar', id, dades),
     eliminar: (id: number): Promise<Resultat<void>> =>
       ipcRenderer.invoke('representants:eliminar', id)
+  },
+  propietaris: {
+    obtenir: (): Promise<Resultat<Propietari[]>> => ipcRenderer.invoke('propietaris:obtenir'),
+    obtenirUn: (id: number): Promise<Resultat<Propietari | null>> =>
+      ipcRenderer.invoke('propietaris:obtenirUn', id),
+    crear: (dades: PropietariDades): Promise<Resultat<Propietari>> =>
+      ipcRenderer.invoke('propietaris:crear', dades),
+    actualitzar: (id: number, dades: PropietariDades): Promise<Resultat<void>> =>
+      ipcRenderer.invoke('propietaris:actualitzar', id, dades),
+    eliminar: (id: number): Promise<Resultat<void>> =>
+      ipcRenderer.invoke('propietaris:eliminar', id),
+    deImmoble: (idInmoble: number): Promise<Resultat<PropietariImmoble[]>> =>
+      ipcRenderer.invoke('propietaris:deImmoble', idInmoble),
+    desarDeImmoble: (idInmoble: number, files: PropietariImmoble[]): Promise<Resultat<void>> =>
+      ipcRenderer.invoke('propietaris:desarDeImmoble', idInmoble, files)
   }
 }
 
