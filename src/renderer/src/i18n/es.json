@@ -54,6 +54,7 @@
     "ultimsContractes": "Últimos contratos",    
     "immobles": "Inmuebles",
     "inquilins": "Inquilinos",
+    "representants": "Representantes",    
     "contractes": "Contratos",
     "configuracio": "Configuración",
     "revisions": "Cartas de revisiones",    
@@ -142,6 +143,31 @@
     },
     "validacio": {
       "nomOCognoms": "Hay que rellenar el nombre o los apellidos."
+    }
+  },
+  "representants": {
+    "nou": "Nuevo representante",
+    "editar": "Editar representante",
+    "buit": "Todavía no hay ningún representante.",
+    "desat": "Representante guardado.",
+    "eliminat": "Representante eliminado.",
+    "senseNom": "(sin nombre)",
+    "camps": {
+      "nom": "Nombre",
+      "cognoms": "Apellidos",
+      "nif": "NIF",
+      "telefon": "Teléfono",
+      "email": "Correo electrónico",
+      "iban": "IBAN"
+    },
+    "eliminar": {
+      "titol": "Eliminar representante",
+      "confirmacio": "¿Seguro que quieres eliminar a {{nom}}? Esta acción no se puede deshacer."
+    },
+    "validacio": {
+      "nomOCognoms": "Hace falta el nombre o los apellidos.",
+      "email": "La dirección de correo no es válida.",
+      "iban": "El IBAN no es válido."
     }
   },
   "immobles": {

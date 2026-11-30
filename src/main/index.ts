@@ -12,6 +12,7 @@ import { registrarIpcApp } from './ipc/app'
 import { registrarIpcDocumentsImmoble } from './ipc/documentsImmoble'
 import { registrarIpcExportacio } from './ipc/exportacio'
 import { registrarIpcRevisions } from './ipc/revisions'
+import { registrarIpcRepresentants } from './ipc/representants'
 
 function createWindow(): void {
   // Create the browser window.
@@ -132,6 +133,8 @@ app.whenReady().then(() => {
   registrarIpcExportacio()
 
   registrarIpcRevisions()
+
+  registrarIpcRepresentants()
 
   createWindow()
 

@@ -19,7 +19,9 @@ import type {
   ResultatExportacio,
   RevisioDades,
   RevisioLlistat,
-  RevisioLloguer
+  RevisioLloguer,
+  Representant,
+  RepresentantDades
 } from '../shared/tipus'
 import { electronAPI } from '@electron-toolkit/preload'
 
@@ -122,6 +124,15 @@ const api = {
     actualitzar: (id: number, dades: RevisioDades): Promise<Resultat<void>> =>
       ipcRenderer.invoke('revisions:actualitzar', id, dades),
     eliminar: (id: number): Promise<Resultat<void>> => ipcRenderer.invoke('revisions:eliminar', id)
+  },
+  representants: {
+    obtenir: (): Promise<Resultat<Representant[]>> => ipcRenderer.invoke('representants:obtenir'),
+    crear: (dades: RepresentantDades): Promise<Resultat<Representant>> =>
+      ipcRenderer.invoke('representants:crear', dades),
+    actualitzar: (id: number, dades: RepresentantDades): Promise<Resultat<void>> =>
+      ipcRenderer.invoke('representants:actualitzar', id, dades),
+    eliminar: (id: number): Promise<Resultat<void>> =>
+      ipcRenderer.invoke('representants:eliminar', id)
   }
 }
 

@@ -16,7 +16,12 @@ import type {
   DocumentImmoble,
   DocumentImmobleDades,
   DadesExportacio,
-  ResultatExportacio
+  ResultatExportacio,
+  RevisioLloguer,
+  RevisioLlistat,
+  RevisioDades,
+  Representant,
+  RepresentantDades
 } from '../shared/tipus'
 
 declare global {
@@ -88,6 +93,12 @@ declare global {
         llistat: (nomesPendents: boolean) => Promise<Resultat<RevisioLlistat[]>>
         crear: (idContracte: number, dades: RevisioDades) => Promise<Resultat<RevisioLloguer>>
         actualitzar: (id: number, dades: RevisioDades) => Promise<Resultat<void>>
+        eliminar: (id: number) => Promise<Resultat<void>>
+      }
+      representants: {
+        obtenir: () => Promise<Resultat<Representant[]>>
+        crear: (dades: RepresentantDades) => Promise<Resultat<Representant>>
+        actualitzar: (id: number, dades: RepresentantDades) => Promise<Resultat<void>>
         eliminar: (id: number) => Promise<Resultat<void>>
       }
     }

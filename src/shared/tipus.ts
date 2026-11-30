@@ -45,6 +45,18 @@ export interface Inquili {
 // Camps editables al formulari (sense id)
 export type InquiliDades = Omit<Inquili, 'id'>
 
+export interface Representant {
+  id: number
+  nom: string | null
+  cognoms: string | null
+  nif: string | null
+  telefon: string | null
+  email: string | null
+  iban: string | null // sense espais i en majúscules
+}
+
+export type RepresentantDades = Omit<Representant, 'id'>
+
 // Motius de tancament d'un contracte: llista fixa (el nom visible surt de la traducció). El valida el Main.
 export const MOTIUS_FI = ['no_renovacio', 'voluntaria', 'nou_contracte', 'altres'] as const
 export type MotiuFi = (typeof MOTIUS_FI)[number]

@@ -54,6 +54,7 @@
     "ultimsContractes": "Últims contractes",
     "immobles": "Immobles",
     "inquilins": "Inquilins",
+    "representants": "Representants",    
     "contractes": "Contractes",
     "configuracio": "Configuració",
     "revisions": "Cartes de revisions",    
@@ -143,6 +144,31 @@
       "nomOCognoms": "Cal omplir el nom o els cognoms."
     }
   },
+  "representants": {
+    "nou": "Nou representant",
+    "editar": "Editar representant",
+    "buit": "Encara no hi ha cap representant.",
+    "desat": "Representant desat.",
+    "eliminat": "Representant eliminat.",
+    "senseNom": "(sense nom)",
+    "camps": {
+      "nom": "Nom",
+      "cognoms": "Cognoms",
+      "nif": "NIF",
+      "telefon": "Telèfon",
+      "email": "Correu electrònic",
+      "iban": "IBAN"
+    },
+    "eliminar": {
+      "titol": "Eliminar representant",
+      "confirmacio": "Segur que vols eliminar {{nom}}? Aquesta acció no es pot desfer."
+    },
+    "validacio": {
+      "nomOCognoms": "Cal el nom o els cognoms.",
+      "email": "L'adreça de correu no és vàlida.",
+      "iban": "L'IBAN no és vàlid."
+    }
+  },  
   "immobles": {
     "nou": "Nou immoble",
     "editar": "Editar immoble",

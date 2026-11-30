@@ -16,12 +16,14 @@ import Revisions from './pantalles/Revisions'
 import Configuracio from './pantalles/Configuracio'
 import { useEffect, useState } from 'react'
 import { Config, ConfigObtinguda } from '../../shared/tipus'
+import Representants from './pantalles/Representants'
 
 const SECCIONS = [
   { ruta: '/ultims-contractes', clau: 'menu.ultimsContractes' },
   { ruta: '/immobles', clau: 'menu.immobles' },
   { ruta: '/revisions', clau: 'menu.revisions' },
   { ruta: '/inquilins', clau: 'menu.inquilins' },
+  { ruta: '/representants', clau: 'menu.representants' },
   { ruta: '/configuracio', clau: 'menu.configuracio' },
   { ruta: '/quant-a', clau: 'menu.quantA' }
 ] as const
@@ -60,6 +62,7 @@ function Rutas({ config, onCanviarConfig }: RutasProps): React.JSX.Element {
           element={<RevisionsContracte config={config} />}
         />
         <Route path="/inquilins" element={<Inquilins />} />
+        <Route path="/representants" element={<Representants />} />
         <Route
           path="/configuracio"
           element={<Configuracio config={config} onCanviarConfig={onCanviarConfig} />}
