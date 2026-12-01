@@ -22,7 +22,7 @@ function Configuracio({ config, onCanviarConfig }: Props): React.JSX.Element {
 
         <Stack gap="xs">
           <Text fw={500}>{t('configuracio.idioma')}</Text>
-          <SelectorIdioma />
+          <SelectorIdioma onCanviar={(idioma) => onCanviarConfig({ idioma: idioma })} />
         </Stack>
 
         <Stack gap="xs">

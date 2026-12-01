@@ -1,9 +1,13 @@
 import { SegmentedControl } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import { IDIOMES } from '../../../shared/tipus'
+import { Idioma, IDIOMES } from '../../../shared/tipus'
 import { esOk } from '../utils/resultat'
 
-function SelectorIdioma(): React.JSX.Element {
+interface Props {
+  onCanviar: (idioma: Idioma) => void
+}
+
+function SelectorIdioma({ onCanviar }: Props): React.JSX.Element {
   const { i18n } = useTranslation()
 
   async function canviar(valor: string): Promise<void> {
@@ -14,6 +18,7 @@ function SelectorIdioma(): React.JSX.Element {
     const resposta = await window.api.config.desar({ idioma })
     if (!esOk(resposta)) return
     await i18n.changeLanguage(idioma)
+    onCanviar(idioma)
   }
 
   return (
