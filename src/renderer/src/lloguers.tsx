@@ -3,6 +3,7 @@ import { IconLogout } from '@tabler/icons-react'
 import { HashRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Inquilins from './pantalles/Inquilins'
+import FitxaInquili from './pantalles/FitxaInquili'
 import Immobles from './pantalles/Immobles'
 import FitxaImmoble from './pantalles/FitxaImmoble'
 import Contractes from './pantalles/Contractes'
@@ -65,6 +66,8 @@ function Rutas({ config, onCanviarConfig }: RutasProps): React.JSX.Element {
           element={<RevisionsContracte config={config} />}
         />
         <Route path="/inquilins" element={<Inquilins />} />
+        <Route path="/inquilins/nou" element={<FitxaInquili key="nou" />} />
+        <Route path="/inquilins/:id" element={<FitxaInquili key="edicio" />} />
         <Route path="/representants" element={<Representants />} />
         <Route path="/propietaris" element={<Propietaris />} />
         <Route path="/propietaris/nou" element={<FitxaPropietari key="nou" />} />

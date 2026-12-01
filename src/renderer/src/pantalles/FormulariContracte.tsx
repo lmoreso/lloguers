@@ -40,7 +40,6 @@ import { hiHaCapaOberta } from '../utils/teclat'
 import { ingresPendent } from '../utils/avisosContracte'
 import DocumentUnicContracte from './DocumentUnicContracte'
 import { useTornar } from '../utils/useTornar'
-import FormulariInquili from './FormulariInquili'
 import PantallaTaula from '@renderer/components/PantallaTaula'
 
 // Els selectors treballen amb text (id com a string); les dates són text ISO AAAA-MM-DD; els imports, número
@@ -116,8 +115,6 @@ interface Props {
   onDocumentsCanvi: () => void
   // Configuració de l'aplicació
   config: ConfigObtinguda
-  // Es crida quan s'ha desat un inquilí des de la icona d'edició (la fitxa torna a llegir la llista d'inquilins).
-  onInquilinsCanvi: () => void
 }
 
 function FormulariContracte({
@@ -129,7 +126,6 @@ function FormulariContracte({
   pestanya,
   onPestanya,
   onDocumentsCanvi,
-  onInquilinsCanvi,
   config
 }: Props): React.JSX.Element {
   const { t } = useTranslation()
@@ -160,25 +156,11 @@ function FormulariContracte({
     onDocumentsCanvi()
   }
 
-  // Obre la finestra d'edició d'un inquilí (la mateixa que a la pantalla d'Inquilins). L'inquilí es desa a l'instant,
-  // sense passar per Desar del contracte; després es refresquen els desplegables amb el nom nou. Edita l'inquilí
-  // triat ara al desplegable, encara que el contracte no s'hagi desat.
+  // Porta a la pantalla de l'inquilí triat ara al desplegable (encara que el contracte no s'hagi desat), preguntant
+  // abans si hi ha canvis sense desar. En prémer Tornar allà, s'hi torna aquí.
   function editarInquili(idInquili: string | null): void {
-    const inquili = inquilins.find((i) => String(i.id) === idInquili)
-    if (!inquili) return
-    modals.open({
-      title: t('inquilins.editar'),
-      children: (
-        <FormulariInquili
-          inquili={inquili}
-          onTancar={() => modals.closeAll()}
-          onDesat={() => {
-            modals.closeAll()
-            onInquilinsCanvi()
-          }}
-        />
-      )
-    })
+    if (!idInquili) return
+    anarAmbGuarda(() => navigate(`/inquilins/${idInquili}`))
   }
 
   // Desplegable d'inquilí amb la icona d'edició a la dreta (fora del camp, per no barrejar-se amb la fletxa del

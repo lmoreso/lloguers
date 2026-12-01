@@ -1,6 +1,5 @@
 import { Button, Group, Paper, Stack, Text, Title, Anchor } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import SelectorIdioma from './components/SelectorIdioma'
 import { DatePickerInput } from '@mantine/dates'
 import dayjs from 'dayjs'
 import { useState } from 'react'
@@ -49,7 +48,6 @@ function ProvesMantine({ onTornar }: ProvesMantineProps): React.JSX.Element {
 
           <Stack gap="md">
             <Text>{t('proves.canviIdioma')}</Text>
-            <SelectorIdioma />
             <DatePickerInput label={t('proves.dataPicker')} value={data} onChange={setData} />
             <Button mt="md" onClick={provarError}>
               Frances (error)

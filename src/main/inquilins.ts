@@ -1,4 +1,5 @@
 import { db } from './database'
+import { emailValid, ibanValid, normalitzaIban } from '../shared/dadesPersona'
 import type { Inquili, InquiliDades } from '../shared/tipus'
 
 // Fila tal com surt de SQLite: els indicadors són 0, 1 o NULL.
@@ -7,7 +8,7 @@ type FilaInquili = Omit<Inquili, 'ck_tel1_wassap' | 'ck_tel1_bizum'> & {
   ck_tel1_bizum: number | null
 }
 
-const COLUMNES = 'id, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum'
+const COLUMNES = 'id, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban'
 
 // SQLite -> aplicació: 1 és true; 0 i NULL són false.
 function deFila(f: FilaInquili): Inquili {
@@ -27,11 +28,48 @@ function aParametres(d: InquiliDades): Record<string, string | number | null> {
   }
 }
 
+// Un text, o buit (null/undefined/en blanc -> null).
+function text(nom: string, v: unknown): string | null {
+  if (v === null || v === undefined) return null
+  if (typeof v !== 'string') throw new Error(`${nom} invàlid`)
+  return v.trim() || null
+}
+
+function booleà(nom: string, v: unknown): boolean {
+  if (v === null || v === undefined) return false
+  if (typeof v !== 'boolean') throw new Error(`${nom} invàlid`)
+  return v
+}
+
+// El Renderer no és de fiar: es normalitza i es valida tot aquí. Un objecte sense `email` ni `iban` (codi antic) es
+// desa amb NULL.
+function preparar(d: InquiliDades): InquiliDades {
+  if (!d) throw new Error('Inquilí invàlid')
+  const p: InquiliDades = {
+    nom: text('nom', d.nom),
+    cognoms: text('cognoms', d.cognoms),
+    nif: text('nif', d.nif),
+    telefon_1: text('telefon_1', d.telefon_1),
+    ck_tel1_wassap: booleà('ck_tel1_wassap', d.ck_tel1_wassap),
+    ck_tel1_bizum: booleà('ck_tel1_bizum', d.ck_tel1_bizum),
+    email: text('email', d.email),
+    iban: text('iban', d.iban)
+  }
+  if (p.nom === null && p.cognoms === null) throw new Error('Cal el nom o els cognoms')
+  if (p.email !== null && !emailValid(p.email)) throw new Error('Adreça de correu invàlida')
+  if (p.iban !== null) {
+    if (!ibanValid(p.iban)) throw new Error('IBAN invàlid')
+    p.iban = normalitzaIban(p.iban)
+  }
+  return p
+}
+
+// Ordenats pels cognoms i el nom, amb la col·lació catalana (SQLite ordena en binari: "Àlvarez" quedaria després de "Zamora").
 export function obtenirInquilins(): Inquili[] {
-  const files = db
-    .prepare(`SELECT ${COLUMNES} FROM inquilins ORDER BY cognoms, nom`)
-    .all() as FilaInquili[]
-  return files.map(deFila)
+  const files = (db.prepare(`SELECT ${COLUMNES} FROM inquilins`).all() as FilaInquili[]).map(deFila)
+  const nom = (a: string | null, b: string | null): number =>
+    (a ?? '').localeCompare(b ?? '', 'ca', { sensitivity: 'base' })
+  return files.sort((a, b) => nom(a.cognoms, b.cognoms) || nom(a.nom, b.nom) || a.id - b.id)
 }
 
 export function obtenirInquili(id: number): Inquili | undefined {
@@ -43,21 +81,22 @@ export function obtenirInquili(id: number): Inquili | undefined {
 export function crearInquili(d: InquiliDades): Inquili {
   const r = db
     .prepare(
-      `INSERT INTO inquilins (nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum)
-       VALUES (@nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum)`
+      `INSERT INTO inquilins (nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban)
+       VALUES (@nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email, @iban)`
     )
-    .run(aParametres(d))
+    .run(aParametres(preparar(d)))
   return obtenirInquili(Number(r.lastInsertRowid)) as Inquili
 }
 
 export function actualitzarInquili(id: number, d: InquiliDades): void {
   db.prepare(
     `UPDATE inquilins SET nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
-      ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum
+      ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum, email=@email, iban=@iban
      WHERE id=@id`
-  ).run({ ...aParametres(d), id })
+  ).run({ ...aParametres(preparar(d)), id })
 }
 
+// Un inquilí amb contractes no es pot eliminar (FK_VIOLADA).
 export function eliminarInquili(id: number): void {
   db.prepare('DELETE FROM inquilins WHERE id = ?').run(id)
 }

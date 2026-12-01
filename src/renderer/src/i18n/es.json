@@ -126,11 +126,17 @@
   "inquilins": {
     "nou": "Nuevo inquilino",
     "editar": "Editar inquilino",
+    "noTrobat": "No se ha encontrado este inquilino.",
+    "seccions": {
+      "dades": "Datos personales"
+    },    
     "camps": {
       "nom": "Nombre",
       "cognoms": "Apellidos",
       "nif": "NIF",
       "telefon": "Teléfono",
+      "email": "Correo electrónico",
+      "iban": "IBAN",      
       "wassap": "WhatsApp",
       "bizum": "Bizum"
     },
@@ -143,7 +149,9 @@
       "confirmacio": "¿Seguro que quieres eliminar a {{nom}}? Esta acción no se puede deshacer."
     },
     "validacio": {
-      "nomOCognoms": "Hay que rellenar el nombre o los apellidos."
+      "nomOCognoms": "Hay que rellenar el nombre o los apellidos.",
+      "email": "La dirección de correo no es válida.",
+      "iban": "El IBAN no es válido."      
     }
   },
   "representants": {

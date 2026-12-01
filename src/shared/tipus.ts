@@ -40,6 +40,8 @@ export interface Inquili {
   // A la BD són INTEGER 0/1 (o NULL); el Main els converteix a boolean.
   ck_tel1_wassap: boolean
   ck_tel1_bizum: boolean
+  email: string | null
+  iban: string | null // sense espais i en majúscules
 }
 
 // Camps editables al formulari (sense id)
