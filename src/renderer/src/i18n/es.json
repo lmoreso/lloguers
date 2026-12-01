@@ -224,7 +224,8 @@
       "confirmacio": "¿Seguro que quieres eliminar {{nom}}? Se borrarán también sus documentos. Esta acción no se puede deshacer."    },
     "pestanyes": {
       "adreca": "Dirección y catastro",
-      "certificat": "Certificado y cédula"
+      "certificat": "Certificado y cédula",
+      "propietaris": "Propietarios"
     },     
     "contractesRecents": "Contratos mas recientes",
     "afegirContracte" : "Añadir contrato",
@@ -236,7 +237,8 @@
       "adreca": "Dirección",
       "cadastre": "Catastro",
       "certificat": "Certificado energético",
-      "cedula": "Cédula de habitabilidad"
+      "cedula": "Cédula de habitabilidad",
+      "propietaris": "Propietarios del inmueble"
     },
     "camps": {
       "via": "Vía",
@@ -260,7 +262,9 @@
       "anyConstruccio": "Año de construcción",
       "dataCompra": "Fecha de compra",
       "valorCompra": "Valor de compra",
-      "superficieUtil": "Superficie útil"            
+      "superficieUtil": "Superficie útil",
+      "propietari": "Propietario",
+      "percentatge": "Porcentaje"            
     },
     "titol": "Inmueble",
     "subtitol": "Id {{id}}: {{adreca}}",
@@ -270,7 +274,18 @@
       "construccioMajor": "El valor de la construcción no puede ser superior al valor catastral total.",
       "anyInvalid": "Introduce un año entre 1800 y {{max}}.",
       "compraAnterior": "La fecha de compra no puede ser anterior al año de construcción.",      
-      "numero": "Introduce un número válido."
+      "numero": "Introduce un número válido.",
+      "propietariBuit": "Elige el propietario de cada fila.",
+      "propietariRepetit": "Un mismo propietario no puede aparecer dos veces.",
+      "percentatge": "Cada porcentaje debe ser mayor que 0 y no superior a 100.",
+      "suma100": "Los porcentajes deben sumar exactamente 100 (ahora suman {{suma}})."
+    },
+    "propietaris": {
+      "afegir": "Añadir propietario",
+      "treure": "Quitar este propietario",
+      "total": "Total: {{suma}} %",
+      "cap": "Este inmueble no tiene ningún propietario asignado.",
+      "senseCataleg": "Todavía no hay ningún propietario. Créalos desde la pantalla Propietarios."
     },
     "filtres": {
       "municipi": "Municipio",

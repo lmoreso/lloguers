@@ -1,15 +1,30 @@
 import { useEffect, useState } from 'react'
-import { Fieldset, Group, SimpleGrid, Stack, Tabs, TextInput } from '@mantine/core'
+import {
+  ActionIcon,
+  Button,
+  Fieldset,
+  Group,
+  Select,
+  SimpleGrid,
+  Stack,
+  Tabs,
+  Text,
+  TextInput
+} from '@mantine/core'
 import { useForm } from '@mantine/form'
+import { randomId } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
+import { IconPlus, IconTrash } from '@tabler/icons-react'
 import CanvisSenseDesar from '../components/CanvisSenseDesar'
 import { esOk } from '../utils/resultat'
 import type {
   DocumentImmoble,
   Immoble,
   ImmobleDades,
+  Propietari,
+  PropietariImmoble,
   TipusDocumentImmoble
 } from '../../../shared/tipus'
 import { aNumeroForm, buitANull } from '../utils/formulari'
@@ -47,7 +62,19 @@ interface Valors {
   ced_hab_superficie_util: number | string
   ced_hab_data: string | null
   ced_hab_caduc: string | null
+  propietaris: FilaPropietari[]
 }
+
+// Una fila de la pestanya Propietaris. `clau` només serveix per a la `key` de React; el propietari és text (és el
+// que fa servir Select) i el percentatge, com els altres camps numèrics.
+interface FilaPropietari {
+  clau: string
+  id_propietari: string | null
+  percentatge: number | string
+}
+
+// Un percentatge en centèsimes (enter), per sumar sense errors de decimals (33,33 + 33,33 + 33,34). Igual que el Main.
+const centesimes = (v: number | string): number => Math.round((aNumeroForm(v) ?? 0) * 100)
 
 // Camps de la primera pestanya ("Adreça i cadastre"). Els de la segona són la resta.
 const CAMPS_ADRECA = [
@@ -68,9 +95,12 @@ const CAMPS_ADRECA = [
   'valor_compra'
 ]
 
-// Pestanya on hi ha el primer camp amb error: si n'hi ha cap a la primera, aquesta; si no, la segona.
+// Pestanya on hi ha el primer camp amb error: la primera, la segona o, si només n'hi ha als propietaris, la tercera.
 function pestanyaDelPrimerError(errors: Record<string, unknown>): string {
-  return CAMPS_ADRECA.some((k) => k in errors) ? 'adreca' : 'certificat'
+  if (CAMPS_ADRECA.some((k) => k in errors)) return 'adreca'
+  return Object.keys(errors).every((k) => k.startsWith('propietaris'))
+    ? 'propietaris'
+    : 'certificat'
 }
 
 // Què rep la capçalera (que dibuixa la fitxa) del formulari.
@@ -85,6 +115,9 @@ export interface AccionsCapcalera {
 
 interface Props {
   immoble: Immoble | null
+  // Tots els propietaris (per triar-los) i els que té ara l'immoble, amb el seu percentatge.
+  propietaris: Propietari[]
+  propietarisImmoble: PropietariImmoble[]
   // Es crida després de desar (alta o edició) amb l'immoble tal com ha quedat a la BD.
   onDesat: (immoble: Immoble) => void
   // La fitxa dibuixa la capçalera (títol, avisos i botons) a dalt del formulari.
@@ -96,12 +129,14 @@ interface Props {
 
 function FormulariImmoble({
   immoble,
+  propietaris,
+  propietarisImmoble,
   onDesat,
   capcalera,
   pestanya,
   onPestanya
 }: Props): React.JSX.Element {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const anyActual = new Date().getFullYear()
 
   // Documents de l'immoble (els de tipus únic són els que es mostren a les icones de les seccions). Es desen a
@@ -145,6 +180,18 @@ function FormulariImmoble({
     return n === null || n < 0 ? t('immobles.validacio.numero') : null
   }
 
+  // Un percentatge en centèsimes, amb els decimals de l'idioma actiu (p. ex. "99,5").
+  const formatPercentatge = (cent: number): string =>
+    new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(cent / 100)
+
+  // Opcions del desplegable de propietaris: nom i cognoms (i el NIF, si en té), com a la fitxa del propietari.
+  const nomComplet = (p: Propietari): string =>
+    [p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom')
+  const opcionsPropietaris = propietaris.map((p) => ({
+    value: String(p.id),
+    label: nomComplet(p) + (p.nif ? ` (${p.nif})` : '')
+  }))
+
   const form = useForm<Valors>({
     initialValues: {
       via: immoble?.via ?? '',
@@ -169,7 +216,12 @@ function FormulariImmoble({
       ced_hab_reg: immoble?.ced_hab_reg ?? '',
       ced_hab_superficie_util: immoble?.ced_hab_superficie_util ?? '',
       ced_hab_data: immoble?.ced_hab_data ?? null,
-      ced_hab_caduc: immoble?.ced_hab_caduc ?? null
+      ced_hab_caduc: immoble?.ced_hab_caduc ?? null,
+      propietaris: propietarisImmoble.map((p) => ({
+        clau: randomId(),
+        id_propietari: String(p.id_propietari),
+        percentatge: p.percentatge
+      }))
     },
 
     validate: {
@@ -221,6 +273,27 @@ function FormulariImmoble({
         return util !== null && sup !== null && util > sup
           ? t('immobles.validacio.utilMajor')
           : null
+      },
+      // Cap propietari és obligatori; però si n'hi ha, cada fila ha d'estar completa, sense repetits, i la suma ha
+      // de ser exactament 100. El Main torna a comprovar el mateix.
+      propietaris: (files) => {
+        if (files.length === 0) return null
+        if (files.some((f) => !f.id_propietari)) return t('immobles.validacio.propietariBuit')
+        if (new Set(files.map((f) => f.id_propietari)).size !== files.length) {
+          return t('immobles.validacio.propietariRepetit')
+        }
+        if (
+          files.some((f) => {
+            const n = aNumeroForm(f.percentatge)
+            return n === null || n <= 0 || n > 100
+          })
+        ) {
+          return t('immobles.validacio.percentatge')
+        }
+        const suma = files.reduce((acc, f) => acc + centesimes(f.percentatge), 0)
+        return suma === 10000
+          ? null
+          : t('immobles.validacio.suma100', { suma: formatPercentatge(suma) })
       }
     }
   })
@@ -264,6 +337,18 @@ function FormulariImmoble({
     }
     if (desat === null) return null
 
+    // Els propietaris es desen tots alhora (ja validats), només si han canviat o si l'immoble és nou i en té.
+    if (form.isDirty('propietaris') || (!immoble && v.propietaris.length > 0)) {
+      const files: PropietariImmoble[] = v.propietaris.map((f) => ({
+        id_propietari: Number(f.id_propietari),
+        percentatge: aNumeroForm(f.percentatge) as number
+      }))
+      const r = await window.api.propietaris.desarDeImmoble(desat.id, files)
+      // En una edició, ens quedem al formulari amb el que s'ha escrit (l'error ja s'ha notificat). En un alta,
+      // l'immoble ja existeix: se segueix, perquè tornar a desar no en creï un altre.
+      if (!esOk(r) && immoble) return null
+    }
+
     notifications.show({ color: 'green', message: t('immobles.desat') })
     return desat
   }
@@ -271,6 +356,19 @@ function FormulariImmoble({
   async function desar(v: Valors): Promise<void> {
     const desat = await desarValors(v)
     if (desat !== null) onDesat(desat)
+  }
+
+  // Suma dels percentatges de les files, en centèsimes (per a la línia de total).
+  const sumaPropietaris = form.values.propietaris.reduce(
+    (acc, f) => acc + centesimes(f.percentatge),
+    0
+  )
+  // Els propietaris triats a les altres files no es poden tornar a triar.
+  const opcionsFila = (index: number): { value: string; label: string }[] => {
+    const altres = new Set(
+      form.values.propietaris.filter((_, i) => i !== index).map((f) => f.id_propietari)
+    )
+    return opcionsPropietaris.filter((o) => !altres.has(o.value))
   }
 
   // Executa una acció que canvia de pantalla; si hi ha canvis sense desar, pregunta abans.
@@ -350,6 +448,7 @@ function FormulariImmoble({
             <Tabs.List>
               <Tabs.Tab value="adreca">{t('immobles.pestanyes.adreca')}</Tabs.Tab>
               <Tabs.Tab value="certificat">{t('immobles.pestanyes.certificat')}</Tabs.Tab>
+              <Tabs.Tab value="propietaris">{t('immobles.pestanyes.propietaris')}</Tabs.Tab>
             </Tabs.List>
 
             <Tabs.Panel value="adreca" pt="md">
@@ -485,6 +584,85 @@ function FormulariImmoble({
                   </SimpleGrid>
                 </Fieldset>
               </Stack>
+            </Tabs.Panel>
+
+            <Tabs.Panel value="propietaris" pt="md">
+              <Fieldset legend={t('immobles.seccions.propietaris')}>
+                <Stack gap="sm">
+                  {propietaris.length === 0 && (
+                    <Text c="dimmed" size="sm">
+                      {t('immobles.propietaris.senseCataleg')}
+                    </Text>
+                  )}
+                  {propietaris.length > 0 && form.values.propietaris.length === 0 && (
+                    <Text c="dimmed" size="sm">
+                      {t('immobles.propietaris.cap')}
+                    </Text>
+                  )}
+
+                  {form.values.propietaris.map((fila, index) => (
+                    <Group key={fila.clau} gap="xs" align="flex-end" wrap="nowrap">
+                      <Select
+                        style={{ flex: 1 }}
+                        withAsterisk
+                        searchable
+                        data={opcionsFila(index)}
+                        nothingFoundMessage={t('comu.capResultat')}
+                        label={t('immobles.camps.propietari')}
+                        {...form.getInputProps(`propietaris.${index}.id_propietari`)}
+                      />
+                      <CampNumeric
+                        w={140}
+                        withAsterisk
+                        tipus="percentatge"
+                        label={t('immobles.camps.percentatge')}
+                        {...form.getInputProps(`propietaris.${index}.percentatge`)}
+                      />
+                      <ActionIcon
+                        variant="default"
+                        size={36}
+                        color="red"
+                        aria-label={t('immobles.propietaris.treure')}
+                        title={t('immobles.propietaris.treure')}
+                        onClick={() => form.removeListItem('propietaris', index)}
+                      >
+                        <IconTrash size={18} />
+                      </ActionIcon>
+                    </Group>
+                  ))}
+
+                  {form.values.propietaris.length > 0 && (
+                    <Text size="sm" fw={500} c={sumaPropietaris === 10000 ? undefined : 'red'}>
+                      {t('immobles.propietaris.total', {
+                        suma: formatPercentatge(sumaPropietaris)
+                      })}
+                    </Text>
+                  )}
+
+                  {form.errors.propietaris && (
+                    <Text c="red" size="sm">
+                      {form.errors.propietaris}
+                    </Text>
+                  )}
+
+                  <Group>
+                    <Button
+                      variant="default"
+                      leftSection={<IconPlus size={16} />}
+                      disabled={form.values.propietaris.length >= propietaris.length}
+                      onClick={() =>
+                        form.insertListItem('propietaris', {
+                          clau: randomId(),
+                          id_propietari: null,
+                          percentatge: ''
+                        })
+                      }
+                    >
+                      {t('immobles.propietaris.afegir')}
+                    </Button>
+                  </Group>
+                </Stack>
+              </Fieldset>
             </Tabs.Panel>
           </Tabs>
         </div>

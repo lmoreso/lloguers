@@ -18,7 +18,7 @@ import { teAvisos } from '../utils/avisosContracte'
 import { esOk } from '../utils/resultat'
 import FormulariImmoble from './FormulariImmoble'
 import type { AccionsCapcalera } from './FormulariImmoble'
-import type { ConfigObtinguda, Immoble } from '../../../shared/tipus'
+import type { ConfigObtinguda, Immoble, Propietari, PropietariImmoble } from '../../../shared/tipus'
 import { useTornar } from '../utils/useTornar'
 
 interface Props {
@@ -29,7 +29,11 @@ function FitxaImmoble({ config }: Props): React.JSX.Element {
   const navigate = useNavigate()
   const { id } = useParams() // undefined a /immobles/nou
   const [immoble, setImmoble] = useState<Immoble | null>(null)
-  const [carregant, setCarregant] = useState(id !== undefined)
+  // També un immoble nou carrega: cal la llista de propietaris per al desplegable.
+  const [carregant, setCarregant] = useState(true)
+  // Tots els propietaris (per triar-los) i els d'aquest immoble amb el seu percentatge.
+  const [propietaris, setPropietaris] = useState<Propietari[]>([])
+  const [propietarisImmoble, setPropietarisImmoble] = useState<PropietariImmoble[]>([])
   // Algun dels contractes que surten a "Últims contractes" d'aquest immoble té algun avís.
   const [contractesAmbAvisos, setContractesAmbAvisos] = useState(false)
   // Canvia després de desar: el formulari es torna a muntar amb les dades noves (i sense canvis pendents).
@@ -40,22 +44,36 @@ function FitxaImmoble({ config }: Props): React.JSX.Element {
   const tornarEnrere = useTornar('/immobles')
 
   useEffect(() => {
-    if (id === undefined) return
     let cancelat = false
-    Promise.all([window.api.inmobles.obtenirUn(Number(id)), window.api.contractes.ultims()]).then(
-      ([rImmoble, rUltims]) => {
+    if (id === undefined) {
+      window.api.propietaris.obtenir().then((rPropietaris) => {
         if (cancelat) return
-        if (esOk(rImmoble)) setImmoble(rImmoble.dades)
-        if (esOk(rUltims)) {
-          setContractesAmbAvisos(
-            rUltims.dades.some(
-              (x) => x.immoble.id === Number(id) && x.contractes.some((c) => teAvisos(c, config))
-            )
-          )
-        }
+        if (esOk(rPropietaris)) setPropietaris(rPropietaris.dades)
         setCarregant(false)
+      })
+      return () => {
+        cancelat = true
       }
-    )
+    }
+    Promise.all([
+      window.api.inmobles.obtenirUn(Number(id)),
+      window.api.contractes.ultims(),
+      window.api.propietaris.obtenir(),
+      window.api.propietaris.deImmoble(Number(id))
+    ]).then(([rImmoble, rUltims, rPropietaris, rPropietarisImmoble]) => {
+      if (cancelat) return
+      if (esOk(rImmoble)) setImmoble(rImmoble.dades)
+      if (esOk(rUltims)) {
+        setContractesAmbAvisos(
+          rUltims.dades.some(
+            (x) => x.immoble.id === Number(id) && x.contractes.some((c) => teAvisos(c, config))
+          )
+        )
+      }
+      if (esOk(rPropietaris)) setPropietaris(rPropietaris.dades)
+      if (esOk(rPropietarisImmoble)) setPropietarisImmoble(rPropietarisImmoble.dades)
+      setCarregant(false)
+    })
     // Si el component es desmunta abans que arribin les respostes, no s'actualitza l'estat.
     return () => {
       cancelat = true
@@ -71,8 +89,13 @@ function FitxaImmoble({ config }: Props): React.JSX.Element {
       navigate(`/immobles/${desat.id}`, { replace: true })
       return
     }
-    setImmoble(desat)
-    setVersioForm((v) => v + 1)
+    // El formulari es torna a muntar un cop han arribat els propietaris desats: si es fes abans, començaria amb
+    // els d'abans de desar.
+    window.api.propietaris.deImmoble(desat.id).then((r) => {
+      if (esOk(r)) setPropietarisImmoble(r.dades)
+      setImmoble(desat)
+      setVersioForm((v) => v + 1)
+    })
   }
 
   function demanarEliminar(i: Immoble): void {
@@ -204,6 +227,8 @@ function FitxaImmoble({ config }: Props): React.JSX.Element {
         <FormulariImmoble
           key={versioForm}
           immoble={immoble}
+          propietaris={propietaris}
+          propietarisImmoble={propietarisImmoble}
           onDesat={alDesar}
           capcalera={capcalera}
           pestanya={pestanya}

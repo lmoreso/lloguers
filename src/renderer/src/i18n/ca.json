@@ -223,7 +223,8 @@
       "confirmacio": "Segur que vols eliminar {{nom}}? S'esborraran també els seus documents. Aquesta acció no es pot desfer."    },
     "pestanyes": {
       "adreca": "Adreça i cadastre",
-      "certificat": "Certificat i cèdula"
+      "certificat": "Certificat i cèdula",
+      "propietaris": "Propietaris"
     },    
     "contractesRecents": "Contractes mes recents",
     "afegirContracte" : "Afegir contracte",
@@ -235,7 +236,8 @@
       "adreca": "Adreça",
       "cadastre": "Cadastre",
       "certificat": "Certificat energètic",
-      "cedula": "Cèdula d'habitabilitat"
+      "cedula": "Cèdula d'habitabilitat",
+      "propietaris": "Propietaris de l'immoble"
     },
     "camps": {
       "via": "Via",
@@ -259,7 +261,9 @@
       "anyConstruccio": "Any de construcció",
       "dataCompra": "Data de compra",
       "valorCompra": "Valor de compra",
-      "superficieUtil": "Superfície útil"      
+      "superficieUtil": "Superfície útil",
+      "propietari": "Propietari",
+      "percentatge": "Percentatge"      
     },
     "titol": "Immoble",
     "subtitol": "Id {{id}}: {{adreca}}",
@@ -269,7 +273,18 @@
       "construccioMajor": "El valor de la construcció no pot ser superior al valor cadastral total.",
       "anyInvalid": "Introdueix un any entre 1800 i {{max}}.",
       "compraAnterior": "La data de compra no pot ser anterior a l'any de construcció.",      
-      "numero": "Introdueix un número vàlid."
+      "numero": "Introdueix un número vàlid.",
+      "propietariBuit": "Tria el propietari de cada fila.",
+      "propietariRepetit": "Un mateix propietari no pot sortir dues vegades.",
+      "percentatge": "Cada percentatge ha de ser més gran que 0 i no més de 100.",
+      "suma100": "Els percentatges han de sumar exactament 100 (ara sumen {{suma}})."
+    },
+    "propietaris": {
+      "afegir": "Afegir propietari",
+      "treure": "Treure aquest propietari",
+      "total": "Total: {{suma}} %",
+      "cap": "Aquest immoble no té cap propietari assignat.",
+      "senseCataleg": "Encara no hi ha cap propietari. Crea'n des de la pantalla Propietaris."
     },
     "filtres": {
       "municipi": "Municipi",
