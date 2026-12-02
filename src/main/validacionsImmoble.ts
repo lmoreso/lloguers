@@ -22,6 +22,11 @@ export function validarImmoble(d: ImmobleDades): void {
   nombreOpcional('val_cadastral_total', d.val_cadastral_total)
   nombreOpcional('val_cadastral_constr', d.val_cadastral_constr)
   nombreOpcional('valor_compra', d.valor_compra)
+  nombreOpcional('superficie_llocs_comuns', d.superficie_llocs_comuns)
+  nombreOpcional('percentatge_finca', d.percentatge_finca)
+
+  const percFinca = d.percentatge_finca ?? null
+  if (percFinca !== null && percFinca > 100) throw new Error('Percentatge de finca invàlid')
 
   const anyConstr = d.any_construccio ?? null
   if (

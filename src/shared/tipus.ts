@@ -13,6 +13,8 @@ export interface Immoble {
   ref_catastral: string
   superficie_m2: number
   superficie_pati: number | null
+  superficie_llocs_comuns: number | null
+  percentatge_finca: number | null // 0-100
   cert_en_reg: string | null
   cert_en_class: string | null
   cert_en_data: string | null // ISO AAAA-MM-DD

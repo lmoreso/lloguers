@@ -222,7 +222,8 @@
       "titol": "Eliminar immoble",
       "confirmacio": "Segur que vols eliminar {{nom}}? S'esborraran també els seus documents. Aquesta acció no es pot desfer."    },
     "pestanyes": {
-      "adreca": "Adreça i cadastre",
+      "adreca": "Adreça",
+      "cadastre": "Cadastre",
       "certificat": "Certificat i cèdula",
       "propietaris": "Propietaris"
     },    
@@ -249,6 +250,7 @@
       "provincia": "Província",
       "refCatastral": "Referència cadastral",
       "superficie": "Superfície",
+      "superficieVivenda": "Superfície de la vivenda",
       "superficiePati": "Superfície del pati",
       "registre": "Registre",
       "classe": "Classe",
@@ -262,6 +264,8 @@
       "dataCompra": "Data de compra",
       "valorCompra": "Valor de compra",
       "superficieUtil": "Superfície útil",
+      "superficieLlocsComuns": "Superfície de llocs comuns",
+      "percentatgeFinca": "Percentatge de finca",
       "propietari": "Propietari",
       "percentatge": "Percentatge"      
     },
@@ -274,6 +278,7 @@
       "anyInvalid": "Introdueix un any entre 1800 i {{max}}.",
       "compraAnterior": "La data de compra no pot ser anterior a l'any de construcció.",      
       "numero": "Introdueix un número vàlid.",
+      "percentatgeFinca": "Introdueix un percentatge entre 0 i 100.",
       "propietariBuit": "Tria el propietari de cada fila.",
       "propietariRepetit": "Un mateix propietari no pot sortir dues vegades.",
       "percentatge": "Cada percentatge ha de ser més gran que 0 i no més de 100.",

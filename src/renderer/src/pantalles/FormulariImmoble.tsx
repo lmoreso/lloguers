@@ -49,6 +49,8 @@ interface Valors {
   ref_catastral: string
   superficie_m2: number | string
   superficie_pati: number | string
+  superficie_llocs_comuns: number | string
+  percentatge_finca: number | string
   val_cadastral_total: number | string
   val_cadastral_constr: number | string
   any_construccio: string
@@ -76,18 +78,15 @@ interface FilaPropietari {
 // Un percentatge en centèsimes (enter), per sumar sense errors de decimals (33,33 + 33,33 + 33,34). Igual que el Main.
 const centesimes = (v: number | string): number => Math.round((aNumeroForm(v) ?? 0) * 100)
 
-// Camps de la primera pestanya ("Adreça i cadastre"). Els de la segona són la resta.
-const CAMPS_ADRECA = [
-  'via',
-  'num_via',
-  'pis',
-  'porta',
-  'codi_postal',
-  'localitat',
-  'provincia',
+// Camps de la pestanya "Adreça" i de la pestanya "Cadastre". Els de "Certificat i cèdula" són la resta, i els
+// propietaris tenen la seva pestanya.
+const CAMPS_ADRECA = ['via', 'num_via', 'pis', 'porta', 'codi_postal', 'localitat', 'provincia']
+const CAMPS_CADASTRE = [
   'ref_catastral',
   'superficie_m2',
   'superficie_pati',
+  'superficie_llocs_comuns',
+  'percentatge_finca',
   'val_cadastral_total',
   'val_cadastral_constr',
   'any_construccio',
@@ -95,9 +94,10 @@ const CAMPS_ADRECA = [
   'valor_compra'
 ]
 
-// Pestanya on hi ha el primer camp amb error: la primera, la segona o, si només n'hi ha als propietaris, la tercera.
+// Pestanya on hi ha el primer camp amb error, en l'ordre de les pestanyes (els propietaris, els últims).
 function pestanyaDelPrimerError(errors: Record<string, unknown>): string {
   if (CAMPS_ADRECA.some((k) => k in errors)) return 'adreca'
+  if (CAMPS_CADASTRE.some((k) => k in errors)) return 'cadastre'
   return Object.keys(errors).every((k) => k.startsWith('propietaris'))
     ? 'propietaris'
     : 'certificat'
@@ -204,6 +204,8 @@ function FormulariImmoble({
       ref_catastral: immoble?.ref_catastral ?? '',
       superficie_m2: immoble?.superficie_m2 ?? '',
       superficie_pati: immoble?.superficie_pati ?? '',
+      superficie_llocs_comuns: immoble?.superficie_llocs_comuns ?? '',
+      percentatge_finca: immoble?.percentatge_finca ?? '',
       val_cadastral_total: immoble?.val_cadastral_total ?? '',
       val_cadastral_constr: immoble?.val_cadastral_constr ?? '',
       any_construccio: String(immoble?.any_construccio ?? ''),
@@ -238,6 +240,13 @@ function FormulariImmoble({
         return n === null || n < 0 ? t('immobles.validacio.numero') : null
       },
       superficie_pati: nombreOpcional,
+      superficie_llocs_comuns: nombreOpcional,
+      percentatge_finca: (v) => {
+        const e = nombreOpcional(v)
+        if (e) return e
+        const n = aNumeroForm(v)
+        return n !== null && n > 100 ? t('immobles.validacio.percentatgeFinca') : null
+      },
       valor_compra: nombreOpcional,
       val_cadastral_total: nombreOpcional,
       // La construcció no pot valer més que el total (si hi són els dos).
@@ -312,6 +321,8 @@ function FormulariImmoble({
       ref_catastral: v.ref_catastral.trim(),
       superficie_m2: aNumeroForm(v.superficie_m2) as number, // ja validat: no és buit
       superficie_pati: aNumeroForm(v.superficie_pati),
+      superficie_llocs_comuns: aNumeroForm(v.superficie_llocs_comuns),
+      percentatge_finca: aNumeroForm(v.percentatge_finca),
       cert_en_reg: buitANull(v.cert_en_reg),
       cert_en_class: buitANull(v.cert_en_class),
       cert_en_data: v.cert_en_data,
@@ -447,6 +458,7 @@ function FormulariImmoble({
           >
             <Tabs.List>
               <Tabs.Tab value="adreca">{t('immobles.pestanyes.adreca')}</Tabs.Tab>
+              <Tabs.Tab value="cadastre">{t('immobles.pestanyes.cadastre')}</Tabs.Tab>
               <Tabs.Tab value="certificat">{t('immobles.pestanyes.certificat')}</Tabs.Tab>
               <Tabs.Tab value="propietaris">{t('immobles.pestanyes.propietaris')}</Tabs.Tab>
             </Tabs.List>
@@ -488,7 +500,11 @@ function FormulariImmoble({
                     />
                   </SimpleGrid>
                 </Fieldset>
+              </Stack>
+            </Tabs.Panel>
 
+            <Tabs.Panel value="cadastre" pt="md">
+              <Stack>
                 <Fieldset legend={legenda(t('immobles.seccions.cadastre'), 'fitxa_cadastral')}>
                   <SimpleGrid cols={{ base: 1, sm: 2 }}>
                     <TextInput
@@ -499,13 +515,23 @@ function FormulariImmoble({
                     <CampNumeric
                       withAsterisk
                       tipus="superficie"
-                      label={t('immobles.camps.superficie')}
+                      label={t('immobles.camps.superficieVivenda')}
                       {...form.getInputProps('superficie_m2')}
                     />
                     <CampNumeric
                       tipus="superficie"
                       label={t('immobles.camps.superficiePati')}
                       {...form.getInputProps('superficie_pati')}
+                    />
+                    <CampNumeric
+                      tipus="superficie"
+                      label={t('immobles.camps.superficieLlocsComuns')}
+                      {...form.getInputProps('superficie_llocs_comuns')}
+                    />
+                    <CampNumeric
+                      tipus="percentatge"
+                      label={t('immobles.camps.percentatgeFinca')}
+                      {...form.getInputProps('percentatge_finca')}
                     />
                     <div />
                     <CampNumeric

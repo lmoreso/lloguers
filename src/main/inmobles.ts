@@ -7,7 +7,7 @@ const COLUMNES = `id, via, num_via, pis, porta, codi_postal, localitat, provinci
   ref_catastral, superficie_m2, superficie_pati, cert_en_reg, cert_en_class,
   cert_en_data, cert_en_caduc, ced_hab_reg, ced_hab_data, ced_hab_caduc,
   ced_hab_superficie_util, val_cadastral_total, val_cadastral_constr, any_construccio,
-  data_compra, valor_compra`
+  data_compra, valor_compra, superficie_llocs_comuns, percentatge_finca`
 
 // better-sqlite3 exigeix totes les claus d'un objecte de paràmetres: un objecte sense els camps nous
 // (codi antic) es desa amb NULL en lloc de fallar.
@@ -19,7 +19,9 @@ function parametres(d: ImmobleDades): ImmobleDades {
     val_cadastral_constr: d.val_cadastral_constr ?? null,
     any_construccio: d.any_construccio ?? null,
     data_compra: d.data_compra ?? null,
-    valor_compra: d.valor_compra ?? null
+    valor_compra: d.valor_compra ?? null,
+    superficie_llocs_comuns: d.superficie_llocs_comuns ?? null,
+    percentatge_finca: d.percentatge_finca ?? null
   }
 }
 
@@ -42,12 +44,12 @@ export function crearInmoble(d: ImmobleDades): Immoble {
         ref_catastral, superficie_m2, superficie_pati, cert_en_reg, cert_en_class,
         cert_en_data, cert_en_caduc, ced_hab_reg, ced_hab_data, ced_hab_caduc,
         ced_hab_superficie_util, val_cadastral_total, val_cadastral_constr, any_construccio,
-        data_compra, valor_compra)
+        data_compra, valor_compra, superficie_llocs_comuns, percentatge_finca)
        VALUES (@via, @num_via, @pis, @porta, @codi_postal, @localitat, @provincia,
         @ref_catastral, @superficie_m2, @superficie_pati, @cert_en_reg, @cert_en_class,
         @cert_en_data, @cert_en_caduc, @ced_hab_reg, @ced_hab_data, @ced_hab_caduc,
         @ced_hab_superficie_util, @val_cadastral_total, @val_cadastral_constr, @any_construccio,
-        @data_compra, @valor_compra)`
+        @data_compra, @valor_compra, @superficie_llocs_comuns, @percentatge_finca)`
     )
     .run(p)
   return obtenirInmoble(Number(r.lastInsertRowid)) as Immoble
@@ -66,7 +68,8 @@ export function actualitzarInmoble(id: number, d: ImmobleDades): void {
       ced_hab_data=@ced_hab_data, ced_hab_caduc=@ced_hab_caduc,
       ced_hab_superficie_util=@ced_hab_superficie_util,
       val_cadastral_total=@val_cadastral_total, val_cadastral_constr=@val_cadastral_constr,
-      any_construccio=@any_construccio, data_compra=@data_compra, valor_compra=@valor_compra
+      any_construccio=@any_construccio, data_compra=@data_compra, valor_compra=@valor_compra,
+      superficie_llocs_comuns=@superficie_llocs_comuns, percentatge_finca=@percentatge_finca
      WHERE id=@id`
   ).run({ ...p, id })
 }
