@@ -170,10 +170,16 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
     <PantallaTaula
       capcalera={
         <Stack gap="sm" mb="md">
-          <div>
-            <Title order={2}>{inquili ? t('inquilins.editar') : t('inquilins.nou')}</Title>
-            {inquili && <Text c="dimmed">{nomComplet(inquili)}</Text>}
-          </div>
+          <Group justify="space-between">
+            <div>
+              <Title order={2}>{inquili ? t('inquilins.editar') : t('inquilins.nou')}</Title>
+              {inquili && <Text c="dimmed">{nomComplet(inquili)}</Text>}
+            </div>
+            <Button variant="default" leftSection={<IconCornerUpLeft size={16} />} onClick={tornar}>
+              {t('comu.tornar')}
+            </Button>
+          </Group>
+
           <Group justify="space-between">
             <Group gap="xs">
               <Button leftSection={<IconCheck size={16} />} onClick={desarFormulari}>
@@ -190,9 +196,6 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
                 </Button>
               )}
             </Group>
-            <Button variant="default" leftSection={<IconCornerUpLeft size={16} />} onClick={tornar}>
-              {t('comu.tornar')}
-            </Button>
           </Group>
         </Stack>
       }
