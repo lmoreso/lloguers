@@ -82,6 +82,14 @@ export interface PropietariImmoble {
   percentatge: number
 }
 
+// El nom d'un propietari d'un immoble, per a la llista d'Immobles (sense el percentatge).
+export interface NomPropietariImmoble {
+  id_inmoble: number
+  id_propietari: number
+  nom: string | null
+  cognoms: string | null
+}
+
 // Motius de tancament d'un contracte: llista fixa (el nom visible surt de la traducció). El valida el Main.
 export const MOTIUS_FI = ['no_renovacio', 'voluntaria', 'nou_contracte', 'altres'] as const
 export type MotiuFi = (typeof MOTIUS_FI)[number]

@@ -5,6 +5,7 @@ import {
   crearPropietari,
   desarPropietarisImmoble,
   eliminarPropietari,
+  obtenirNomsPropietarisImmobles,
   obtenirPropietari,
   obtenirPropietaris,
   obtenirPropietarisImmoble
@@ -31,6 +32,11 @@ export function registrarIpcPropietaris(): void {
   // Els propietaris d'un immoble, amb el seu percentatge.
   ipcMain.handle('propietaris:deImmoble', (_, idInmoble: number) =>
     executar(() => obtenirPropietarisImmoble(idInmoble))
+  )
+
+  // Els noms dels propietaris de tots els immobles, per a la llista d'Immobles.
+  ipcMain.handle('propietaris:nomsPerImmoble', () =>
+    executar(() => obtenirNomsPropietarisImmobles())
   )
 
   // Desa tots els propietaris d'un immoble alhora (han de sumar 100, o la llista ha de ser buida).

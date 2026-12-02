@@ -1,13 +1,18 @@
 
 ## Pantalla d'immobles (llista)
 Aquesta pantalla mostra una fila per cada immoble.
-- Addicionalment, mostra informació del contracte amb la data d'inici més recent, si l'immoble té algun contracte registrat.
+- A la columna **Propietaris** surten el nom i els cognoms de cada propietari de l'immoble, un per línia, començant pel que hi té més percentatge. El percentatge no es mostra: el pots consultar a l'edició de l'immoble.
+- Addicionalment, mostra informació del contracte amb la data d'inici més recent, si l'immoble té algun contracte registrat. Els inquilins d'aquest contracte es poden veure amb la icona d'informació.
 - Mostra avisos sobre la caducitat de la cèdula d'habitabilitat i del certificat d'eficiència energètica.
 - També mostra un avís genèric si algun dels contractes de l'immoble té avisos pendents.
 - Per veure tots els contractes de tots els immobles (els vigents, els més recents o tots), fes servir la pantalla **Contractes** del menú.
 
 ### Què pots fer en aquesta pantalla?
-- **Aplicar i treure filtres** per reduir el nombre d'immobles que es mostren.
+- **Aplicar i treure filtres** per reduir el nombre d'immobles que es mostren:
+  - **Municipi**: un o més municipis.
+  - **Adreça**: carrer, número, pis...
+  - **Propietaris**: nom o cognoms d'algun dels propietaris. Pots escriure diverses paraules; totes han de sortir als noms dels propietaris de l'immoble. No cal posar accents ni majúscules.
+  - Els dos interruptors mostren només els immobles amb el certificat energètic o la cèdula d'habitabilitat caducats o a punt de caducar.
 - **Editar un immoble** amb el botó del llapis de la primera columna.
 - **Afegir un immoble nou** amb el botó blau situat a la cantonada superior dreta.
 - **Accedir a diverses accions** mitjançant el botó dels tres punts (`...`) de l'última columna:

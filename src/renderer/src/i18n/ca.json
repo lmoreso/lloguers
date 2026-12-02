@@ -295,6 +295,8 @@
       "municipi": "Municipi",
       "adreca": "Adreça",
       "cerca": "Carrer, número, pis...",
+      "propietaris": "Propietaris",
+      "cercaPropietaris": "Nom o cognoms",
       "tots": "Tots",
       "neteja": "Netejar filtres",
       "comptador": "Mostrant {{visibles}} de {{total}} immobles",

@@ -24,7 +24,8 @@ import type {
   RepresentantDades,
   Propietari,
   PropietariDades,
-  PropietariImmoble
+  PropietariImmoble,
+  NomPropietariImmoble
 } from '../shared/tipus'
 import { electronAPI } from '@electron-toolkit/preload'
 
@@ -150,6 +151,8 @@ const api = {
       ipcRenderer.invoke('propietaris:eliminar', id),
     deImmoble: (idInmoble: number): Promise<Resultat<PropietariImmoble[]>> =>
       ipcRenderer.invoke('propietaris:deImmoble', idInmoble),
+    nomsPerImmoble: (): Promise<Resultat<NomPropietariImmoble[]>> =>
+      ipcRenderer.invoke('propietaris:nomsPerImmoble'),
     desarDeImmoble: (idInmoble: number, files: PropietariImmoble[]): Promise<Resultat<void>> =>
       ipcRenderer.invoke('propietaris:desarDeImmoble', idInmoble, files)
   }

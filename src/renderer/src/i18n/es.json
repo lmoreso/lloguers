@@ -296,6 +296,8 @@
       "municipi": "Municipio",
       "adreca": "Dirección",
       "cerca": "Calle, número, piso...",
+      "propietaris": "Propietarios",
+      "cercaPropietaris": "Nombre o apellidos",
       "tots": "Todos",
       "neteja": "Limpiar filtros",
       "comptador": "Mostrando {{visibles}} de {{total}} inmuebles",

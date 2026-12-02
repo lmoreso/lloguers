@@ -1,6 +1,11 @@
 import { db } from './database'
 import { emailValid, ibanValid, normalitzaIban } from '../shared/dadesPersona'
-import type { Propietari, PropietariDades, PropietariImmoble } from '../shared/tipus'
+import type {
+  NomPropietariImmoble,
+  Propietari,
+  PropietariDades,
+  PropietariImmoble
+} from '../shared/tipus'
 
 const COLUMNES =
   'id, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, id_representant'
@@ -112,6 +117,19 @@ export function obtenirPropietarisImmoble(idInmoble: number): PropietariImmoble[
        WHERE id_inmoble = ? ORDER BY percentatge DESC, id`
     )
     .all(idInmoble) as PropietariImmoble[]
+}
+
+// Els noms dels propietaris de tots els immobles, en una sola consulta (per a la llista d'Immobles). Dins de cada
+// immoble, el mateix ordre que `obtenirPropietarisImmoble`: el de més percentatge primer.
+export function obtenirNomsPropietarisImmobles(): NomPropietariImmoble[] {
+  return db
+    .prepare(
+      `SELECT ip.id_inmoble, ip.id_propietari, p.nom, p.cognoms
+       FROM immoble_propietaris ip
+       JOIN propietaris p ON p.id = ip.id_propietari
+       ORDER BY ip.id_inmoble, ip.percentatge DESC, ip.id`
+    )
+    .all() as NomPropietariImmoble[]
 }
 
 // Desa TOTS els propietaris d'un immoble alhora, en una transacció: substitueix els que hi havia. La llista ha de

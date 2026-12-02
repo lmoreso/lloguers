@@ -24,7 +24,8 @@ import type {
   RepresentantDades,
   Propietari,
   PropietariDades,
-  PropietariImmoble
+  PropietariImmoble,
+  NomPropietariImmoble
 } from '../shared/tipus'
 
 declare global {
@@ -112,6 +113,7 @@ declare global {
         actualitzar: (id: number, dades: PropietariDades) => Promise<Resultat<void>>
         eliminar: (id: number) => Promise<Resultat<void>>
         deImmoble: (idInmoble: number) => Promise<Resultat<PropietariImmoble[]>>
+        nomsPerImmoble: () => Promise<Resultat<NomPropietariImmoble[]>>
         desarDeImmoble: (idInmoble: number, files: PropietariImmoble[]) => Promise<Resultat<void>>
       }
     }

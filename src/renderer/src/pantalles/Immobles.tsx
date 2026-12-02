@@ -23,7 +23,8 @@ import type {
   ConfigObtinguda,
   Immoble,
   ContracteLlistat,
-  ImmobleAmbContractes
+  ImmobleAmbContractes,
+  NomPropietariImmoble
 } from '../../../shared/tipus'
 import {
   IconDots,
@@ -65,6 +66,17 @@ function Immobles({ config }: Props): React.JSX.Element {
   // Cada cop que canvia, l'efecte torna a llegir la llista de la BD.
   const [versio, setVersio] = useState(0)
   const [ultimsContractes, setUltimsContractes] = useState<ImmobleAmbContractes[]>([])
+  const [nomsPropietaris, setNomsPropietaris] = useState<NomPropietariImmoble[]>([])
+  // Noms ("Nom Cognoms") dels propietaris de cada immoble, el de més percentatge primer.
+  const propietaris = useMemo(() => {
+    const perImmoble = new Map<number, string[]>()
+    for (const p of nomsPropietaris) {
+      const llista = perImmoble.get(p.id_inmoble) ?? []
+      llista.push([p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom'))
+      perImmoble.set(p.id_inmoble, llista)
+    }
+    return perImmoble
+  }, [nomsPropietaris, t])
 
   // Les dades es llegeixen de la BD una sola vegada (`immobles`); els immobles visibles són una llista derivada que es
   // recalcula en canviar un filtre, sense tornar a llegir res. Els filtres viuen en memòria (`utils/filtresImmobles`).
@@ -74,8 +86,11 @@ function Immobles({ config }: Props): React.JSX.Element {
     setFiltres(f)
   }
   const immoblesVisibles = useMemo(
-    () => immobles.filter((i) => passaFiltresImmoble(i, filtres, config.diesAvisDocumentCaducat)),
-    [immobles, filtres, config.diesAvisDocumentCaducat]
+    () =>
+      immobles.filter((i) =>
+        passaFiltresImmoble(i, filtres, config.diesAvisDocumentCaducat, propietaris.get(i.id) ?? [])
+      ),
+    [immobles, filtres, config.diesAvisDocumentCaducat, propietaris]
   )
   const municipis = useMemo(
     () =>
@@ -99,23 +114,26 @@ function Immobles({ config }: Props): React.JSX.Element {
 
   useEffect(() => {
     let cancelat = false
-    Promise.all([window.api.inmobles.obtenir(), window.api.contractes.ultims()]).then(
-      ([rImmobles, rUltims]) => {
-        if (cancelat) return
-        if (esOk(rImmobles)) setImmobles(rImmobles.dades)
-        if (esOk(rUltims)) {
-          setAmbAvisosContractes(
-            new Set(
-              rUltims.dades
-                .filter((x) => x.contractes.some((c) => teAvisos(c, config)))
-                .map((x) => x.immoble.id)
-            )
+    Promise.all([
+      window.api.inmobles.obtenir(),
+      window.api.contractes.ultims(),
+      window.api.propietaris.nomsPerImmoble()
+    ]).then(([rImmobles, rUltims, rPropietaris]) => {
+      if (cancelat) return
+      if (esOk(rImmobles)) setImmobles(rImmobles.dades)
+      if (esOk(rPropietaris)) setNomsPropietaris(rPropietaris.dades)
+      if (esOk(rUltims)) {
+        setAmbAvisosContractes(
+          new Set(
+            rUltims.dades
+              .filter((x) => x.contractes.some((c) => teAvisos(c, config)))
+              .map((x) => x.immoble.id)
           )
-          setUltimsContractes(rUltims.dades)
-        }
-        setCarregant(false)
+        )
+        setUltimsContractes(rUltims.dades)
       }
-    )
+      setCarregant(false)
+    })
     // Si el component es desmunta abans que arribin les respostes, no s'actualitza l'estat.
     return () => {
       cancelat = true
@@ -284,7 +302,7 @@ function Immobles({ config }: Props): React.JSX.Element {
               {/* Fila d'agrupació */}
               <Table.Tr>
                 <Table.Th
-                  colSpan={5}
+                  colSpan={6}
                   ta="center"
                   // bg="var(--mantine-color-gray-light)"
                   // style={{
@@ -294,7 +312,7 @@ function Immobles({ config }: Props): React.JSX.Element {
                   {t('menu.immobles')}
                 </Table.Th>
                 <Table.Th
-                  colSpan={4}
+                  colSpan={3}
                   ta="center"
                   // style={{
                   //   // borderTop: '2px solid var(--mantine-color-default-border)',
@@ -360,16 +378,15 @@ function Immobles({ config }: Props): React.JSX.Element {
                 >
                   {t('immobles.camps.localitat')}
                 </Table.Th>
+                <Table.Th ta="right" pr="sm">
+                  {t('immobles.camps.superficie')}
+                </Table.Th>
                 <Table.Th
-                  ta="right"
-                  pr="sm"
-                  //  bg="var(--mantine-color-gray-light)"
                   style={{
-                    // borderBottom: '2px solid var(--mantine-color-default-border)',
                     borderRight: '1px solid var(--mantine-color-default-border)'
                   }}
                 >
-                  {t('immobles.camps.superficie')}
+                  {t('menu.propietaris')}
                 </Table.Th>
                 <Table.Th
                   style={
@@ -388,15 +405,6 @@ function Immobles({ config }: Props): React.JSX.Element {
                   }
                 >
                   {t('contractes.camps.dataFi')}
-                </Table.Th>
-                <Table.Th
-                  style={
-                    {
-                      // borderBottom: '2px solid var(--mantine-color-default-border)'
-                    }
-                  }
-                >
-                  {t('inquilins.camps.nom')} {t('contractes.camps.inquili')}
                 </Table.Th>
                 <Table.Th
                 // style={{
@@ -426,21 +434,25 @@ function Immobles({ config }: Props): React.JSX.Element {
                     <Table.Td>{i.id}</Table.Td>
                     <Table.Td>{adreca(i)}</Table.Td>
                     <Table.Td>{i.localitat}</Table.Td>
+                    <Table.Td ta="right" pr="sm">
+                      {formatM2(i.superficie_m2)}
+                    </Table.Td>
+                    {/* Un propietari per línia; sense el percentatge. */}
                     <Table.Td
-                      ta="right"
-                      pr="sm"
                       style={{
-                        // borderTop: '2px solid var(--mantine-color-default-border)',
                         borderRight: '1px solid var(--mantine-color-default-border)'
                       }}
                     >
-                      {formatM2(i.superficie_m2)}
+                      {(propietaris.get(i.id) ?? []).map((nom, index) => (
+                        <Text key={index} size="sm">
+                          {nom}
+                        </Text>
+                      ))}
                     </Table.Td>
                     {contracte ? (
                       <>
                         <Table.Td>{formatData(contracte.data_inici)}</Table.Td>
                         <Table.Td>{formatData(contracte.data_fi)}</Table.Td>
-                        <Table.Td>{contracte.inquili_nom}</Table.Td>
                         <Table.Td
                           style={{
                             borderRight: '1px solid var(--mantine-color-default-border)'
@@ -451,7 +463,7 @@ function Immobles({ config }: Props): React.JSX.Element {
                       </>
                     ) : (
                       <Table.Td
-                        colSpan={4}
+                        colSpan={3}
                         ta="center"
                         style={{
                           borderRight: '1px solid var(--mantine-color-default-border)'

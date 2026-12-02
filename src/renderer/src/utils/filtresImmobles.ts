@@ -9,6 +9,7 @@ import type { Immoble } from '../../../shared/tipus'
 export interface FiltresImmoble {
   municipis: string[]
   adrecaText: string
+  propietarisText: string
   certificat: boolean
   cedula: boolean
 }
@@ -16,12 +17,17 @@ export interface FiltresImmoble {
 export const filtresImmobleBuits = (): FiltresImmoble => ({
   municipis: [],
   adrecaText: '',
+  propietarisText: '',
   certificat: false,
   cedula: false
 })
 
 export const hiHaFiltresImmoble = (f: FiltresImmoble): boolean =>
-  f.municipis.length > 0 || f.adrecaText.trim() !== '' || f.certificat || f.cedula
+  f.municipis.length > 0 ||
+  f.adrecaText.trim() !== '' ||
+  f.propietarisText.trim() !== '' ||
+  f.certificat ||
+  f.cedula
 
 // En memòria mentre l'app és oberta: sobreviuen a anar i tornar entre pantalles i es perden en tancar l'app.
 let guardats: FiltresImmoble = filtresImmobleBuits()
@@ -31,9 +37,17 @@ export const desarFiltresImmobles = (f: FiltresImmoble): void => {
 }
 
 // `diesAvis` és el termini dels avisos dels documents de l'immoble (el mateix que fan servir les etiquetes).
-export function passaFiltresImmoble(i: Immoble, f: FiltresImmoble, diesAvis: number): boolean {
+// `nomsPropietaris` són els noms ("Nom Cognoms") dels propietaris de l'immoble: totes les paraules de la cerca
+// han de ser als noms de l'un o l'altre propietari.
+export function passaFiltresImmoble(
+  i: Immoble,
+  f: FiltresImmoble,
+  diesAvis: number,
+  nomsPropietaris: string[]
+): boolean {
   if (f.municipis.length > 0 && !f.municipis.includes(i.localitat)) return false
   if (!conteTotesLesParaules(adreca(i), f.adrecaText)) return false
+  if (!conteTotesLesParaules(nomsPropietaris.join(' '), f.propietarisText)) return false
   if (f.certificat || f.cedula) {
     const dels = alertes(i, diesAvis)
     if (f.certificat && !dels.some((a) => a.clau === 'certificat')) return false

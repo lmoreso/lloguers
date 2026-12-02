@@ -56,6 +56,14 @@ function FiltresImmobles({
             value={filtres.adrecaText}
             onChange={(e) => onCanvi({ ...filtres, adrecaText: e.currentTarget.value })}
           />
+          <TextInput
+            miw={220}
+            label={t('immobles.filtres.propietaris')}
+            placeholder={t('immobles.filtres.cercaPropietaris')}
+            leftSection={<IconSearch size={16} />}
+            value={filtres.propietarisText}
+            onChange={(e) => onCanvi({ ...filtres, propietarisText: e.currentTarget.value })}
+          />
           <Stack gap="md">
             {INTERRUPTORS.map((k) => (
               <Switch
