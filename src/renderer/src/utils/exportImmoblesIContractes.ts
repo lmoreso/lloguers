@@ -62,6 +62,8 @@ export function DadesExportacioDetallades(dades: FilaDades[], t: TFunction): Col
     { titol: t('immobles.camps.refCatastral'), tipus: 'text' },
     { titol: t('immobles.camps.superficie'), tipus: 'decimal' },
     { titol: t('immobles.camps.superficiePati'), tipus: 'decimal' },
+    { titol: t('immobles.camps.superficieLlocsComuns'), tipus: 'decimal' },
+    { titol: t('immobles.camps.percentatgeFinca'), tipus: 'decimal' },
     {
       titol: `${t('immobles.seccions.certificat')} - ${t('immobles.camps.registre')}`,
       tipus: 'text'
@@ -161,6 +163,8 @@ export function DadesExportacioDetallades(dades: FilaDades[], t: TFunction): Col
       i.ref_catastral,
       i.superficie_m2,
       i.superficie_pati,
+      i.superficie_llocs_comuns,
+      i.percentatge_finca,
       i.cert_en_reg,
       i.cert_en_class,
       i.cert_en_data,
