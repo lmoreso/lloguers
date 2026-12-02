@@ -60,6 +60,7 @@ const api = {
       ipcRenderer.invoke('contractes:obtenir', idInmoble),
     ultims: (): Promise<Resultat<ImmobleAmbContractes[]>> =>
       ipcRenderer.invoke('contractes:ultims'),
+    tots: (): Promise<Resultat<ImmobleAmbContractes[]>> => ipcRenderer.invoke('contractes:tots'),
     obtenirUn: (id: number): Promise<Resultat<Contracte | null>> =>
       ipcRenderer.invoke('contractes:obtenirUn', id),
     ultimImmoble: (id: number): Promise<Resultat<ContracteLlistat | null>> =>

@@ -51,7 +51,7 @@
     "confirmar": "Continuar"
   },
   "menu": {
-    "ultimsContractes": "Últims contractes",
+    "ultimsContractes": "Contractes",
     "immobles": "Immobles",
     "inquilins": "Inquilins",
     "representants": "Representants",    
@@ -380,8 +380,14 @@
     "noTrobat": "No s'ha trobat aquest contracte.",
     "desat": "Contracte desat.",
     "ultims": {
-      "titol": "Últims contractes",
+      "titol": "Contractes",
       "senseContracte": "Immoble sense contractes informats",
+      "vistes": {
+        "recentsIVigents": "Més recents + vigents",
+        "recents": "Només els més recents",
+        "vigents": "Només els vigents",
+        "tots": "Tots"
+      },
       "mesDadesImmoble": "Mes dades del Immoble",
       "filtres": {
         "estat": "Estat del contracte",
@@ -397,7 +403,7 @@
         "tots": "Tots",
         "neteja": "Netejar filtres",
         "comptador": "Mostrant {{visibles}} de {{total}} contractes",
-        "cap": "Cap fila compleix els filtres.",
+        "cap": "Cap fila compleix la vista i els filtres triats.",
         "interruptors": {
           "fiPrevista": "Fi prevista passada o pròxima",
           "revisio": "Revisió del lloguer passada o pròxima"
@@ -553,8 +559,8 @@
     "odsDescripcio": "Document OpenDocument",
     "xlsxDescripcio": "Llibre de Microsoft Excel",
     "ultimsContractes": {
-      "nomFitxer": "ultims_contractes",
-      "titolDialog": "Exportació dels contractes més recents"
+      "nomFitxer": "contractes",
+      "titolDialog": "Exportació dels contractes"
     },
     "revisions": {
       "nomFitxer": "revisions_lloguer",

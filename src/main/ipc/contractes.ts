@@ -8,6 +8,7 @@ import {
   obtenirContracteExt,
   obtenirContractes,
   obtenirUltimContracteImmoble,
+  obtenirTotsContractes,
   obtenirUltimsContractes
 } from '../contractes'
 import type { ContracteDades } from '../../shared/tipus'
@@ -19,6 +20,9 @@ export function registrarIpcContractes(): void {
   )
 
   ipcMain.handle('contractes:ultims', () => executar(() => obtenirUltimsContractes()))
+
+  // Tots els contractes, per a la pantalla Contractes.
+  ipcMain.handle('contractes:tots', () => executar(() => obtenirTotsContractes()))
 
   ipcMain.handle('contractes:obtenirUn', (_, id: number) =>
     executar(() => obtenirContracte(id) ?? null)

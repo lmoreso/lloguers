@@ -459,7 +459,7 @@ function FormulariContracte({
     })
   }
 
-  // Torna a la pantalla que ha cridat aquesta (la llista de contractes, "Últims contractes"...), preguntant abans si
+  // Torna a la pantalla que ha cridat aquesta (la llista de contractes, "Contractes"...), preguntant abans si
   // hi ha canvis sense desar. Si no hi ha cap pantalla anterior, va a la llista de contractes de l'immoble.
   const tornarEnrere = useTornar(`/immobles/${immoble.id}/contractes`)
   const tornar = (): void => anarAmbGuarda(tornarEnrere)

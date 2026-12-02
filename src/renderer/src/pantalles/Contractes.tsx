@@ -28,7 +28,7 @@ function Contractes({ config }: Props): React.JSX.Element {
   // Cada cop que canvia, l'efecte torna a llegir la llista de la BD.
   const [versio, setVersio] = useState(0)
   const editarContracte = useEditarContracte()
-  // Torna a la pantalla que ha cridat aquesta (la llista d'Immobles, l'edició de l'immoble, "Últims contractes"...).
+  // Torna a la pantalla que ha cridat aquesta (la llista d'Immobles, l'edició de l'immoble, la pantalla "Contractes"...).
   const tornar = useTornar('/immobles')
 
   useEffect(() => {

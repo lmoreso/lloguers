@@ -14,7 +14,7 @@ interface Props {
   visibles: number
 }
 
-// Barra de filtres de "Últims contractes". No llegeix res de la BD: només edita l'objecte de filtres.
+// Barra de filtres de la pantalla "Contractes". No llegeix res de la BD: només edita l'objecte de filtres.
 function FiltresUltimsContractes({
   filtres,
   onCanvi,

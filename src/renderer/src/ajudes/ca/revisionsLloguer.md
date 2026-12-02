@@ -78,7 +78,7 @@ Es troba al menú de l'esquerra. És **només de consulta**: no s'hi modifica re
 
 ### 5. Llistes i avisos
 
-- L'etiqueta **Carta pendent** surt a la llista de contractes d'un immoble i a *Últims contractes*. També hi ha una línia a la barra taronja de l'edició del contracte, i compta per a l'etiqueta *Contractes amb avisos* de la llista d'Immobles.
+- L'etiqueta **Carta pendent** surt a la llista de contractes d'un immoble i a la pantalla *Contractes*. També hi ha una línia a la barra taronja de l'edició del contracte, i compta per a l'etiqueta *Contractes amb avisos* de la llista d'Immobles.
 - Surt també als contractes tancats. Desapareix quan la revisió té data d'enviament o quan s'elimina.
 
 

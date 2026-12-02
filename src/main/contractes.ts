@@ -141,6 +141,32 @@ export function obtenirUltimsContractes(): ImmobleAmbContractes[] {
   }))
 }
 
+// Tots els contractes de cada immoble, per a la pantalla Contractes (que en filtra la vista al Renderer). Dins
+// d'un immoble, el més recent primer (data d'inici descendent; en empat, l'id més alt). Els immobles, ordenats
+// com a Immobles; els que no tenen contracte hi surten amb la llista buida.
+export function obtenirTotsContractes(): ImmobleAmbContractes[] {
+  const files = db
+    .prepare(
+      `SELECT ${COLUMNES_LLISTAT}
+       FROM contractes c
+       JOIN inquilins q ON q.id = c.id_inquili
+       LEFT JOIN inquilins q2 ON q2.id = c.id_inquili_2
+       ORDER BY c.data_inici DESC, c.id DESC`
+    )
+    .all() as FilaLlistat[]
+
+  const perImmoble = new Map<number, ContracteLlistat[]>()
+  for (const f of files) {
+    const llista = perImmoble.get(f.id_inmoble) ?? []
+    llista.push(aLlistat(f))
+    perImmoble.set(f.id_inmoble, llista)
+  }
+  return obtenirInmobles().map((immoble) => ({
+    immoble,
+    contractes: perImmoble.get(immoble.id) ?? []
+  }))
+}
+
 // Últim contracte d'un immoble (només un x immoble)
 export function obtenirUltimContracteImmoble(id_inmoble: number): ContracteLlistat | undefined {
   return db

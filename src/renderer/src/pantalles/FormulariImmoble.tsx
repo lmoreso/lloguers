@@ -410,7 +410,7 @@ function FormulariImmoble({
     })
   }
 
-  // Torna a la pantalla que ha cridat aquesta (la llista d'Immobles, un altre immoble, "Últims contractes"...),
+  // Torna a la pantalla que ha cridat aquesta (la llista d'Immobles, un altre immoble, "Contractes"...),
   // preguntant abans si hi ha canvis sense desar. Si no n'hi ha cap, va a la llista d'Immobles.
   const tornarEnrere = useTornar('/immobles')
   const tornar = (): void => anarAmbGuarda(tornarEnrere)

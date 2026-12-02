@@ -51,7 +51,7 @@
     "confirmar": "Continuar"
   },
   "menu": {
-    "ultimsContractes": "Últimos contratos",    
+    "ultimsContractes": "Contratos",    
     "immobles": "Inmuebles",
     "inquilins": "Inquilinos",
     "representants": "Representantes",    
@@ -381,8 +381,14 @@
     "noTrobat": "No se ha encontrado este contrato.",    
     "desat": "Contrato guardado.",
     "ultims": {
-      "titol": "Últimos contratos",
+      "titol": "Contratos",
       "senseContracte": "Inmueble sin contratos informados",
+      "vistes": {
+        "recentsIVigents": "Más recientes + vigentes",
+        "recents": "Solo los más recientes",
+        "vigents": "Solo los vigentes",
+        "tots": "Todos"
+      },
       "mesDadesImmoble": "Mas datos del Immueble",
       "filtres": {
         "estat": "Estado del contrato",
@@ -398,7 +404,7 @@
         "tots": "Todos",
         "neteja": "Limpiar filtros",
         "comptador": "Mostrando {{visibles}} de {{total}} contratos",
-        "cap": "Ninguna fila cumple los filtros.",
+        "cap": "Ninguna fila cumple la vista y los filtros elegidos.",
         "interruptors": {
           "fiPrevista": "Fin prevista vencida o próxima",
           "revisio": "Revisión del alquiler vencida o próxima"
@@ -553,8 +559,8 @@
     "odsDescripcio": "Documento OpenDocument",
     "xlsxDescripcio": "Libro de Microsoft Excel",
     "ultimsContractes": {
-      "nomFitxer": "ultimos_contratos",
-      "titolDialog": "Exportación de los contratos más recientes"
+      "nomFitxer": "contratos",
+      "titolDialog": "Exportación de los contratos"
     },
     "revisions": {
       "nomFitxer": "revisiones_alquiler",

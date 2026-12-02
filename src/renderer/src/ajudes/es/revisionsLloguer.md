@@ -81,7 +81,7 @@ Se encuentra en el menú de la izquierda. Es **solo de consulta**: no se modific
 
 ### 5. Listas y avisos
 
-- La etiqueta **Carta pendiente** aparece en la lista de contratos de un inmueble y en *Últimos contratos*. También se muestra una línea en la barra naranja de edición del contrato y cuenta para la etiqueta *Contratos con avisos* de la lista de inmuebles.
+- La etiqueta **Carta pendiente** aparece en la lista de contratos de un inmueble y en la pantalla *Contratos*. También se muestra una línea en la barra naranja de edición del contrato y cuenta para la etiqueta *Contratos con avisos* de la lista de inmuebles.
 - También aparece en los contratos cerrados. Desaparece cuando la revisión tiene fecha de envío o cuando se elimina.
 
 ### El proceso, en cinco pasos

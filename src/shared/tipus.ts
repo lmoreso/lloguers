@@ -144,7 +144,8 @@ export interface ContracteLlistat extends Contracte {
   caducitat_revisio: EstatCaducitat | null
 }
 
-// Una entrada de la vista "Últims contractes": un immoble amb els seus contractes en curs o l'últim.
+// Un immoble amb una llista dels seus contractes: els en curs i l'últim (`contractes.ultims`) o tots
+// (`contractes.tots`, per a la pantalla "Contractes").
 // La llista és buida si l'immoble no té cap contracte.
 export interface ImmobleAmbContractes {
   immoble: Immoble

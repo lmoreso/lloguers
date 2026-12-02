@@ -34,7 +34,7 @@ function FitxaImmoble({ config }: Props): React.JSX.Element {
   // Tots els propietaris (per triar-los) i els d'aquest immoble amb el seu percentatge.
   const [propietaris, setPropietaris] = useState<Propietari[]>([])
   const [propietarisImmoble, setPropietarisImmoble] = useState<PropietariImmoble[]>([])
-  // Algun dels contractes que surten a "Últims contractes" d'aquest immoble té algun avís.
+  // Algun dels contractes que surten a la vista per defecte de "Contractes" d'aquest immoble té algun avís.
   const [contractesAmbAvisos, setContractesAmbAvisos] = useState(false)
   // Canvia després de desar: el formulari es torna a muntar amb les dades noves (i sense canvis pendents).
   const [versioForm, setVersioForm] = useState(0)

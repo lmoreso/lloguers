@@ -15,7 +15,7 @@ interface Props {
 }
 
 // Etiquetes d'avís d'un contracte, apilades. Compartit per la llista de contractes d'un immoble
-// i per la vista "Últims contractes".
+// i per la vista "Contractes".
 function AvisosContracte({ contracte: c, config }: Props): React.JSX.Element {
   const { t } = useTranslation()
   return (

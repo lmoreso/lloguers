@@ -1,10 +1,11 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
 import {
   ActionIcon,
   Badge,
   Button,
   Grid,
   Group,
+  SegmentedControl,
   Stack,
   Table,
   Text,
@@ -21,7 +22,6 @@ import { esOk } from '../utils/resultat'
 import { AccionsContracte, AccionsSenseContracte } from './AccionsContracte'
 import type {
   ContracteLlistat,
-  FilaDades,
   Immoble,
   ImmobleAmbContractes,
   DadesExportacio,
@@ -36,8 +36,16 @@ import ModalExportacio from '../components/ModalExportacio'
 import { DadesExportacioDetallades } from '../utils/exportImmoblesIContractes'
 import dayjs from 'dayjs'
 import FiltresUltimsContractes from '../components/FiltresUltimsContractes'
-import { desarFiltres, llegirFiltresGuardats, passaFiltres } from '../utils/filtresUltimsContractes'
-import type { Filtres } from '../utils/filtresUltimsContractes'
+import {
+  desarFiltres,
+  desarVista,
+  filesDeLaVista,
+  llegirFiltresGuardats,
+  llegirVistaGuardada,
+  passaFiltres,
+  VISTES_CONTRACTES
+} from '../utils/filtresUltimsContractes'
+import type { Filtres, VistaContractes } from '../utils/filtresUltimsContractes'
 import AjudaContextual from '@renderer/components/AjudaContextual'
 import exportarDades from '@renderer/utils/exportarDades'
 import PantallaTaula from '@renderer/components/PantallaTaula'
@@ -45,8 +53,9 @@ import PantallaTaula from '@renderer/components/PantallaTaula'
 interface Props {
   config: ConfigObtinguda
 }
-// Vista "Últims contractes": per a cada immoble, els contractes en curs (vigents o tancats a futur) i,
-// si ja han acabat tots, l'últim. Els immobles sense contracte també hi són.
+// Pantalla "Contractes": tots els contractes, ordenats per immoble (com a Immobles) i, dins de cada immoble, el més
+// recent primer. La vista (control segmentat) tria quins es veuen; per defecte, els en curs (vigents o tancats a
+// futur) i el més recent, el mateix criteri que `contractes.ultims`. Els filtres s'apliquen a sobre de la vista.
 function UltimsContractes({ config }: Props): React.JSX.Element {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
@@ -59,7 +68,7 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
 
   useEffect(() => {
     let cancelat = false
-    window.api.contractes.ultims().then((resposta) => {
+    window.api.contractes.tots().then((resposta) => {
       if (cancelat) return
       if (esOk(resposta)) setDades(resposta.dades)
       setCarregant(false)
@@ -80,14 +89,20 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
     setFiltres(f)
   }
 
+  // La vista es recorda mentre l'app és oberta, com els filtres.
+  const [vista, setVista] = useState<VistaContractes>(llegirVistaGuardada)
+  const refScroll = useRef<HTMLDivElement>(null)
+  function canviarVista(valor: string): void {
+    const v = VISTES_CONTRACTES.find((x) => x === valor)
+    if (!v) return
+    desarVista(v)
+    setVista(v)
+    refScroll.current?.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
   const files = useMemo(
-    () =>
-      dades.flatMap<FilaDades>((d) =>
-        d.contractes.length > 0
-          ? d.contractes.map((c) => ({ immoble: d.immoble, contracte: c }))
-          : [{ immoble: d.immoble, contracte: null }]
-      ),
-    [dades]
+    () => filesDeLaVista(dades, vista, dayjs().format('YYYY-MM-DD')),
+    [dades, vista]
   )
 
   const filesVisibles = useMemo(() => {
@@ -95,12 +110,13 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
     return files.filter((fila) => passaFiltres(fila, filtres, avui, config))
   }, [files, filtres, config])
 
+  // Sobre tots els immobles, no només els de la vista: la llista no canvia en canviar de vista.
   const municipis = useMemo(
     () =>
-      [...new Set(files.map((f) => f.immoble.localitat))].sort((a, b) =>
+      [...new Set(dades.map((d) => d.immoble.localitat))].sort((a, b) =>
         a.localeCompare(b, 'ca', { sensitivity: 'base' })
       ),
-    [files]
+    [dades]
   )
 
   async function exportar(format: FormatExportacio): Promise<void> {
@@ -198,6 +214,7 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
   return (
     <>
       <PantallaTaula
+        refScroll={refScroll}
         capcalera={
           <>
             <Group justify="space-between" mb="md">
@@ -215,9 +232,21 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
               )}
             </Group>
             {carregant && <Text c="dimmed">{t('comu.carregant')}</Text>}
-            {!carregant && files.length === 0 && <Text c="dimmed">{t('immobles.buit')}</Text>}
+            {!carregant && dades.length === 0 && <Text c="dimmed">{t('immobles.buit')}</Text>}
 
-            {files.length > 0 && (
+            {dades.length > 0 && (
+              <SegmentedControl
+                mb="sm"
+                value={vista}
+                onChange={canviarVista}
+                data={VISTES_CONTRACTES.map((v) => ({
+                  value: v,
+                  label: t(`contractes.ultims.vistes.${v}`)
+                }))}
+              />
+            )}
+
+            {dades.length > 0 && (
               <FiltresUltimsContractes
                 filtres={filtres}
                 onCanvi={canviarFiltres}
@@ -226,7 +255,7 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
                 visibles={filesVisibles.length}
               />
             )}
-            {files.length > 0 && filesVisibles.length === 0 && (
+            {dades.length > 0 && filesVisibles.length === 0 && (
               <Text c="dimmed">{t('contractes.ultims.filtres.cap')}</Text>
             )}
           </>
