@@ -11,7 +11,7 @@
     "desat": "Documento guardado.",
     "eliminat": "Documento eliminado.",
     "tipus": {
-      "fitxa_cadastral": "Ficha catastral",      
+      "fitxa_cadastral": "Ficha catastral",
       "certificat_energetic": "Certificado energético",
       "cedula_habitabilitat": "Cédula de habitabilidad",
       "fotos": "Fotos",
@@ -30,7 +30,7 @@
       "triar": "Elegir archivo",
       "amb": "Documento adjuntado",
       "sense": "Sin documento adjuntado"
-    },    
+    },
     "afegir": {
       "titol": "Añadir documentos",
       "triar": "Elegir archivos",
@@ -44,21 +44,21 @@
       "titol": "Eliminar documento",
       "confirmacio": "¿Seguro que quieres eliminar {{nom}}? Se borrará también el archivo del disco. Esta acción no se puede deshacer."
     }
-  },  
+  },
   "idiomaNom": "Castellano",
   "seleccioIdioma": {
     "titol": "Elige el idioma",
     "confirmar": "Continuar"
   },
   "menu": {
-    "ultimsContractes": "Contratos",    
+    "ultimsContractes": "Contratos",
     "immobles": "Inmuebles",
     "inquilins": "Inquilinos",
-    "representants": "Representantes",    
-    "propietaris": "Propietarios",    
+    "representants": "Representantes",
+    "propietaris": "Propietarios",
     "contractes": "Contratos",
     "configuracio": "Configuración",
-    "revisions": "Cartas de revisiones",    
+    "revisions": "Cartas de revisiones",
     "quantA": "Acerca de"
   },
   "comu": {
@@ -66,15 +66,14 @@
       "titol": "Cambios sin guardar",
       "text": "Hay cambios sin guardar. ¿Qué quieres hacer?",
       "desarContinuar": "Guardar y continuar",
-      "descartar": "Descartar"      
-    },    
-    "accions": "Acciones",    
+      "descartar": "Descartar"
+    },
+    "accions": "Acciones",
     "afegir": "Añadir",
     "editar": "Editar",
     "eliminar": "Eliminar",
     "desar": "Guardar",
     "cancellar": "Cancelar",
-    "tancar": "Cerrar",
     "cercar": "Buscar",
     "si": "Sí",
     "no": "No",
@@ -84,14 +83,14 @@
     "capResultat": "Sin resultados",
     "acceptar": "Aceptar",
     "i": " y ",
-    "filtres" : "Filtres",
-    "anarA" : "Ir a ..."    
+    "filtres": "Filtres",
+    "anarA": "Ir a ..."
   },
   "errors": {
     "CONTRACTE_SOLAPAT": "El período se solapa con otro contrato de este inmueble.",
     "FK_VIOLADA": "La operación no es posible porque hay datos relacionados.",
     "CHECK_VIOLAT": "Alguno de los datos introducidos no es válido.",
-    "FITXER_NO_TROBAT": "No se ha encontrado el archivo en el disco.",    
+    "FITXER_NO_TROBAT": "No se ha encontrado el archivo en el disco.",
     "DESCONEGUT": "Se ha producido un error inesperado."
   },
   "configuracio": {
@@ -104,19 +103,16 @@
     "diesDocumentCaducat": "Documentos caducados (días de antelación)",
     "diesFiContracte": "Fin de contrato (días de antelación)",
     "diesRevisioLloguer": "Revisión del alquiler (días de antelación)"
-
   },
   "quantA": {
     "titol": "Acerca de",
     "versio": "Versión",
     "descripcio": "Aplicación de escritorio para gestionar inmuebles, inquilinos y contratos de alquiler, con la fianza y los documentos adjuntos de cada contrato.",
     "caracteristiques": "Características principales",
-    "autor": "Autor",
     "tecnologies": "Tecnologías",
     "claudeAbans": "Desarrollada con la ayuda de",
     "claudeDespres": ", el asistente de IA de Anthropic.",
     "llicenciaAbans": "Este software se distribuye bajo la licencia MIT",
-    "llicencia": "Licencia MIT",
     "gitHubTitol": "Colabora i Comparte",
     "gitHubAbans": "Colabora i comparte el proyecto en ",
     "disclaimerTitol": "Aviso legal y limitación de responsabilidad",
@@ -129,14 +125,14 @@
     "noTrobat": "No se ha encontrado este inquilino.",
     "seccions": {
       "dades": "Datos personales"
-    },    
+    },
     "camps": {
       "nom": "Nombre",
       "cognoms": "Apellidos",
       "nif": "NIF",
       "telefon": "Teléfono",
       "email": "Correo electrónico",
-      "iban": "IBAN",      
+      "iban": "IBAN",
       "wassap": "WhatsApp",
       "bizum": "Bizum"
     },
@@ -151,7 +147,7 @@
     "validacio": {
       "nomOCognoms": "Hay que rellenar el nombre o los apellidos.",
       "email": "La dirección de correo no es válida.",
-      "iban": "El IBAN no es válido."      
+      "iban": "El IBAN no es válido."
     }
   },
   "representants": {
@@ -212,7 +208,7 @@
       "email": "La dirección de correo no es válida.",
       "iban": "El IBAN no es válido."
     }
-  },  
+  },
   "immobles": {
     "nou": "Nuevo inmueble",
     "editar": "Editar inmueble",
@@ -221,16 +217,17 @@
     "eliminat": "Inmueble eliminado.",
     "eliminar": {
       "titol": "Eliminar inmueble",
-      "confirmacio": "¿Seguro que quieres eliminar {{nom}}? Se borrarán también sus documentos. Esta acción no se puede deshacer."    },
+      "confirmacio": "¿Seguro que quieres eliminar {{nom}}? Se borrarán también sus documentos. Esta acción no se puede deshacer."
+    },
     "pestanyes": {
       "adreca": "Dirección",
       "cadastre": "Catastro",
       "certificat": "Certificado y cédula",
       "propietaris": "Propietarios"
-    },     
+    },
     "contractesRecents": "Contratos mas recientes",
-    "afegirContracte" : "Añadir contrato",
-    "llistaContractes" : "Lista contratos",
+    "afegirContracte": "Añadir contrato",
+    "llistaContractes": "Lista contratos",
     "mesDadesContracte": "Mas datos del último contrato",
     "inquili1": "Primer Inquilino",
     "inquili2": "Segundo inquilino",
@@ -268,16 +265,16 @@
       "superficieLlocsComuns": "Superficie de zonas comunes",
       "percentatgeFinca": "Porcentaje de finca",
       "propietari": "Propietario",
-      "percentatge": "Porcentaje"            
+      "percentatge": "Porcentaje"
     },
     "titol": "Inmueble",
     "subtitol": "Id {{id}}: {{adreca}}",
-    "nouBoto": "Inmueble nuevo",    
+    "nouBoto": "Inmueble nuevo",
     "validacio": {
       "utilMajor": "La superficie útil no puede ser superior a la superficie.",
       "construccioMajor": "El valor de la construcción no puede ser superior al valor catastral total.",
       "anyInvalid": "Introduce un año entre 1800 y {{max}}.",
-      "compraAnterior": "La fecha de compra no puede ser anterior al año de construcción.",      
+      "compraAnterior": "La fecha de compra no puede ser anterior al año de construcción.",
       "numero": "Introduce un número válido.",
       "percentatgeFinca": "Introduce un porcentaje entre 0 y 100.",
       "propietariBuit": "Elige el propietario de cada fila.",
@@ -306,11 +303,10 @@
         "certificat": "Certificado energético caducado o próximo",
         "cedula": "Cédula de habitabilidad caducada o próxima"
       }
-    },    
+    },
     "noTrobat": "No se ha encontrado este inmueble.",
     "caducitats": {
-      "contractesAmbAvisos": "Contratos con avisos",      
-      "titol": "Caducidades",
+      "contractesAmbAvisos": "Contratos con avisos",
       "certificat": "Certificado",
       "cedula": "Cédula",
       "caducat": "caducado",
@@ -320,7 +316,6 @@
     }
   },
   "documents": {
-    "obrir": "Abrir",
     "desat": "Documento guardado.",
     "eliminat": "Documento eliminado.",
     "editar": {
@@ -330,11 +325,11 @@
       "dialeg": "Elige el documento a adjuntar",
       "amb": "Documento adjuntado",
       "sense": "Sin documento adjuntado"
-    },    
+    },
     "eliminar": {
       "titol": "Eliminar documento",
       "confirmacio": "¿Seguro que quieres eliminar {{nom}}? Se borrará también el archivo del disco. Esta acción no se puede deshacer."
-    },    
+    },
     "tipus": {
       "contracte": "Contrato",
       "annex": "Anexo",
@@ -344,14 +339,13 @@
       "rebut": "Recibo",
       "altres": "Otros",
       "documents_inquili": "Documentos del inquilino",
-      "carta_revisio": "Carta de revisió del lloguer"
+      "carta_revisio": "Carta de revisión del alquiler"
     },
     "adjuntar": {
-      "boto": "Adjuntar",
       "dialeg": "Elige los documentos a adjuntar"
     },
     "adjuntats_one": "{{count}} documento adjuntado.",
-    "adjuntats_other": "{{count}} documentos adjuntados.",    
+    "adjuntats_other": "{{count}} documentos adjuntados.",
     "buit": "Este contrato todavía no tiene ningún documento.",
     "camps": {
       "tipus": "Tipo",
@@ -368,11 +362,11 @@
       "ajuda": "Opcional. Si eliges más de un archivo, se añadirá un número al principio (1. …, 2. …)."
     },
     "avis": {
-      "model3": "Hay fecha de solicitud de la devolución, pero falta adjuntar su documento (modelo 3).",      
+      "model3": "Hay fecha de solicitud de la devolución, pero falta adjuntar su documento (modelo 3).",
       "model2": "Hay fecha del modelo 2, pero falta adjuntar su documento.",
       "notificacio": "Hay fecha de la notificación, pero falta adjuntar su documento.",
       "rebut": "Hay fecha de ingreso de la fianza, pero falta adjuntar su recibo."
-    }        
+    }
   },
   "contractes": {
     "titol": "Contratos",
@@ -380,7 +374,7 @@
     "nou": "Nuevo contrato",
     "editar": "Editar contrato",
     "buit": "Este inmueble todavía no tiene ningún contrato.",
-    "noTrobat": "No se ha encontrado este contrato.",    
+    "noTrobat": "No se ha encontrado este contrato.",
     "desat": "Contrato guardado.",
     "ultims": {
       "titol": "Contratos",
@@ -410,12 +404,12 @@
         "interruptors": {
           "fiPrevista": "Fin prevista vencida o próxima",
           "revisio": "Revisión del alquiler vencida o próxima"
-        }        
-      }      
-    }, 
-    "editarInquili": "Editar el inquilino",    
-    "avisIngres": "Hay que gestionar el ingreso de la fianza en el INCASOL: todavía no consta la fecha del ingreso.",    
-    "avisCarta": "Hay una carta de revisión del alquiler pendiente de enviar.",    
+        }
+      }
+    },
+    "editarInquili": "Editar el inquilino",
+    "avisIngres": "Hay que gestionar el ingreso de la fianza en el INCASOL: todavía no consta la fecha del ingreso.",
+    "avisCarta": "Hay una carta de revisión del alquiler pendiente de enviar.",
     "desatTancat": "Contrato guardado. Queda pendiente gestionar la devolución de la fianza.",
     "nota": {
       "senseFi": "Disponible cuando el contrato tiene fecha de fin."
@@ -425,33 +419,22 @@
       "voluntaria": "Voluntaria",
       "nou_contracte": "Nuevo contrato",
       "altres": "Otros"
-    },       
+    },
     "estat": {
       "vigent": "Vigente",
       "tancat": "Cerrado"
     },
-    "devolucio": {
-      "titol": "Devolución de la fianza",
-      "fianca": "Importe de la fianza: {{import}}",
-      "dataSollicitud": "Fecha de la solicitud",
-      "dataCobrament": "Fecha del cobro",
-      "import": "Importe devuelto",
-      "motiu": "Motivo (por qué se ha devuelto entera o no)",
-      "fet": "Devolución guardada."
-    },    
     "pestanyes": {
       "dades": "Datos",
-      "documents": "Documentos",
-      "fianca": "Fianza INCASOL"      
-    },    
+      "fianca": "Fianza INCASOL"
+    },
     "seccions": {
       "dades": "Datos del contrato",
       "lloguer": "Alquiler",
-      "fianca": "Fianza",
       "tancament": "Cierre",
       "ingres": "Ingreso de la fianza",
       "devolucio": "Devolución de la fianza",
-      "comentari": "Comentario"      
+      "comentari": "Comentario"
     },
     "camps": {
       "estat": "Estado",
@@ -471,7 +454,7 @@
       "fiancaDataModel2": "Fecha del modelo 2",
       "fiancaDataIngres": "Fecha del ingreso",
       "fiancaDataNotificacio": "Fecha de la notificación",
-      "avisos": "Avisos",      
+      "avisos": "Avisos",
       "fiancaNumRegistre": "N.º de registro de la notificación",
       "fiancaAdicional": "Fianza adicional",
       "motiuFi": "Motivo de fin",
@@ -480,21 +463,19 @@
       "fiancaComentari": "Comentario (incidencias con el INCASOL)",
       "devolucioNc": "NC de la devolución",
       "devolucioDataSollicitud": "Fecha de solicitud",
-      "devolucioDataCobrament": "Fecha de abono"      
+      "devolucioDataCobrament": "Fecha de abono"
     },
     "cercarInquili": "Busca un inquilino…",
     "validacio": {
-      "reobrirAmbDevolucio": "Este contrato tiene datos de devolución de la fianza: no se puede reabrir.",
-      "finPosteriorSollicitud": "La fecha de fin no puede ser posterior a la solicitud de devolución.",      
       "solAnterior": "La solicitud no puede ser anterior al fin del contrato.",
-      "cobAnterior": "El cobro no puede ser anterior a la solicitud.",      
+      "cobAnterior": "El cobro no puede ser anterior a la solicitud.",
       "dataFiAnterior": "La fecha de fin no puede ser anterior al inicio.",
       "fiPrevistaAnterior": "El fin previsto no puede ser anterior al inicio.",
       "mateixInquili": "El segundo inquilino debe ser distinto del primero.",
       "parellaModel2": "El NC y la fecha del modelo 2 deben informarse juntos.",
       "parellaNotificacio": "El número de registro y la fecha de la notificación deben informarse juntos.",
       "revisioAnterior": "La fecha de la revisión no puede ser anterior al inicio del contrato.",
-      "parellaDevolucio": "El NC y la fecha de solicitud de la devolución deben informarse juntos."            
+      "parellaDevolucio": "El NC y la fecha de solicitud de la devolución deben informarse juntos."
     },
     "editarTancat": {
       "titol": "Contrato cerrado",
@@ -507,32 +488,26 @@
     },
     "accions": {
       "titol": "Acciones",
-      "tancar": "Cerrar contrato",
       "revisarLloguer": "Revisar alquiler",
-      "documents": "Documentos",
-      "devolucio": "Devolución de la fianza"      
+      "documents": "Documentos"
     },
     "revisar": {
-      "titol": "Revisar alquiler",
-      "lloguerNou": "Nuevo alquiler",
-      "data": "Fecha de la revisión",
-      "actual": "Alquiler actual: {{lloguer}} (última revisión: {{data}})",
-      "fet": "Alquiler revisado."
+      "titol": "Revisar alquiler"
     },
     "avisos": {
-      "devolucioPendent": "Devolución pendiente",      
-      "estatCaducitat" : {
+      "devolucioPendent": "Devolución pendiente",
+      "estatCaducitat": {
         "fi": {
           "literal": "Fin Prevista",
           "caducat": "Pasada",
-          "aviat": "Pròxima"
+          "aviat": "Próxima"
         },
         "revisio": {
           "literal": "Revisión Alquiler",
           "caducat": "Pasada",
-          "aviat": "Pròxima"        
+          "aviat": "Próxima"
         }
-      },  
+      },
       "fi": {
         "caducat": "Fin previsto pasado",
         "aviat": "Fin previsto próximo"
@@ -543,19 +518,11 @@
       },
       "documents": "Faltan documentos",
       "ingresPendent": "Ingreso pendiente",
-      "cartaPendent": "Carta pendiente"         
-    },        
-    "tancar": {
-      "titol": "Cerrar contrato",
-      "dataFi": "Fecha de fin",
-      "fet": "Contrato cerrado."
-    }        
+      "cartaPendent": "Carta pendiente"
+    }
   },
   "exportacio": {
     "titol": "Exportar",
-    "csvTitol": "Exportar a CSV",
-    "odsTitol": "Exportar a ODS",
-    "xlsxTitol": "Exportar a XLSX",
     "format": "Selecciona el formato en el que quieres guardar los datos",
     "csvDescripcio": "Documento de texto CSV",
     "odsDescripcio": "Documento OpenDocument",
@@ -583,9 +550,9 @@
       "inquilins": "Inquilinos",
       "immoble": "Inmueble",
       "obrir": "Abrir las revisiones del contrato"
-    },    
+    },
     "cartaComentari": "Carta de la revisión del {{data}}",
-    "cartaSenseData": "Guarda primero la revisión con la fecha de envío para poder adjuntar la carta.",    
+    "cartaSenseData": "Guarda primero la revisión con la fecha de envío para poder adjuntar la carta.",
     "titol": "Cartas de revisiones de alquiler",
     "subtitol": "{{adreca}} · Inquilinos: {{inquilins}} · Contrato del {{inici}}",
     "actual": "Alquiler actual: {{lloguer}}, vigente desde el {{data}}.",
@@ -593,7 +560,7 @@
     "pendent": "La carta de la última revisión todavía no se ha enviado: no se puede crear una revisión nueva hasta que se envíe.",
     "desada": "Revisión guardada.",
     "eliminada": "Revisión eliminada.",
-    "tancat": "Contrato cerrado: no se pueden crear revisiones nuevas. Se puede consultar el historial y modificar o eliminar la última revisión.",    
+    "tancat": "Contrato cerrado: no se pueden crear revisiones nuevas. Se puede consultar el historial y modificar o eliminar la última revisión.",
     "seccions": {
       "nova": "Nueva revisión",
       "editar": "Revisión del {{data}}",
@@ -624,7 +591,7 @@
       "efecteAnterior": "El día de efecto no puede ser anterior al {{data}}.",
       "lloguerNegatiu": "El alquiler nuevo no puede ser negativo."
     }
-  },  
+  },
   "ajuda": {
     "obrir": "Abrir ayuda",
     "titol": "Ayuda",

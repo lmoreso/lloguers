@@ -11,7 +11,7 @@
     "desat": "Document desat.",
     "eliminat": "Document eliminat.",
     "tipus": {
-      "fitxa_cadastral": "Fitxa cadastral",      
+      "fitxa_cadastral": "Fitxa cadastral",
       "certificat_energetic": "Certificat energètic",
       "cedula_habitabilitat": "Cèdula d'habitabilitat",
       "fotos": "Fotos",
@@ -30,7 +30,7 @@
       "triar": "Triar fitxer",
       "amb": "Document adjuntat",
       "sense": "Sense document adjuntat"
-    },    
+    },
     "afegir": {
       "titol": "Afegir documents",
       "triar": "Triar fitxers",
@@ -44,7 +44,7 @@
       "titol": "Eliminar document",
       "confirmacio": "Segur que vols eliminar {{nom}}? S'esborrarà també el fitxer del disc. Aquesta acció no es pot desfer."
     }
-  },  
+  },
   "idiomaNom": "Català",
   "seleccioIdioma": {
     "titol": "Tria l'idioma",
@@ -54,11 +54,11 @@
     "ultimsContractes": "Contractes",
     "immobles": "Immobles",
     "inquilins": "Inquilins",
-    "representants": "Representants",    
-    "propietaris": "Propietaris",    
+    "representants": "Representants",
+    "propietaris": "Propietaris",
     "contractes": "Contractes",
     "configuracio": "Configuració",
-    "revisions": "Cartes de revisions",    
+    "revisions": "Cartes de revisions",
     "quantA": "Quant a"
   },
   "comu": {
@@ -67,14 +67,13 @@
       "text": "Hi ha canvis sense desar. Què vols fer?",
       "desarContinuar": "Desar i continuar",
       "descartar": "Descartar"
-    },    
-    "accions": "Accions",    
+    },
+    "accions": "Accions",
     "afegir": "Afegir",
     "editar": "Editar",
     "eliminar": "Eliminar",
     "desar": "Desar",
     "cancellar": "Cancel·lar",
-    "tancar": "Tancar",
     "cercar": "Cercar",
     "si": "Sí",
     "no": "No",
@@ -84,8 +83,8 @@
     "capResultat": "Cap resultat",
     "acceptar": "Acceptar",
     "i": " i ",
-    "filtres" : "Filtres",
-    "anarA" : "Anar a ..."
+    "filtres": "Filtres",
+    "anarA": "Anar a ..."
   },
   "errors": {
     "CONTRACTE_SOLAPAT": "El període se solapa amb un altre contracte d'aquest immoble.",
@@ -110,17 +109,15 @@
     "versio": "Versió",
     "descripcio": "Aplicació d'escriptori per gestionar immobles, inquilins i contractes de lloguer, amb la fiança i els documents adjunts de cada contracte.",
     "caracteristiques": "Característiques principals",
-    "autor": "Autor",
     "tecnologies": "Tecnologies",
     "claudeAbans": "Desenvolupada amb l'ajuda de",
     "claudeDespres": ", l'assistent d'IA d'Anthropic.",
     "llicenciaAbans": "Aquest programari es distribuieix sota la llicència MIT",
-    "llicencia": "Llicència MIT",
     "gitHubTitol": "Col·labora i Comparteix",
     "gitHubAbans": "Col·labora i comparteix el projecte a ",
     "disclaimerTitol": "Avís legal i limitació de responsabilitat",
     "disclaimer": "Aquesta aplicació es proporciona «tal com és», sense garanties de cap tipus, expresses o implícites. L'autor no es fa responsable de possibles errors, pèrdues de dades, danys o perjudicis derivats del seu ús. L'usuari és responsable de verificar l'exactitud de la informació introduïda, mantenir còpies de seguretat i comprovar el compliment de la normativa legal vigent. Aquesta aplicació és una eina de gestió i no substitueix l'assessorament professional, jurídic, fiscal o immobiliari.",
-    "disclaimer2":  "L'usuari és l'únic responsable de les dades personals i dels documents que introdueixi o emmagatzemi a l'aplicació, així com de garantir que el seu tractament compleixi el Reglament general de protecció de dades (RGPD) i la Llei orgànica de protecció de dades personals i garantia dels drets digitals (LOPDGDD). Ha de garantir la licitud del tractament, la confidencialitat, la seguretat i l'accés restringit a aquestes dades, especialment quan continguin informació sensible o categories especials de dades. Així mateix, és responsabilitat seva mantenir el registre d'activitats de tractament quan sigui legalment exigible."
+    "disclaimer2": "L'usuari és l'únic responsable de les dades personals i dels documents que introdueixi o emmagatzemi a l'aplicació, així com de garantir que el seu tractament compleixi el Reglament general de protecció de dades (RGPD) i la Llei orgànica de protecció de dades personals i garantia dels drets digitals (LOPDGDD). Ha de garantir la licitud del tractament, la confidencialitat, la seguretat i l'accés restringit a aquestes dades, especialment quan continguin informació sensible o categories especials de dades. Així mateix, és responsabilitat seva mantenir el registre d'activitats de tractament quan sigui legalment exigible."
   },
   "inquilins": {
     "nou": "Nou inquilí",
@@ -128,14 +125,14 @@
     "noTrobat": "No s'ha trobat aquest inquilí.",
     "seccions": {
       "dades": "Dades personals"
-    },    
+    },
     "camps": {
       "nom": "Nom",
       "cognoms": "Cognoms",
       "nif": "NIF",
       "telefon": "Telèfon",
       "email": "Correu electrònic",
-      "iban": "IBAN",      
+      "iban": "IBAN",
       "wassap": "WhatsApp",
       "bizum": "Bizum"
     },
@@ -150,7 +147,7 @@
     "validacio": {
       "nomOCognoms": "Cal omplir el nom o els cognoms.",
       "email": "L'adreça de correu no és vàlida.",
-      "iban": "L'IBAN no és vàlid."      
+      "iban": "L'IBAN no és vàlid."
     }
   },
   "representants": {
@@ -177,7 +174,7 @@
       "email": "L'adreça de correu no és vàlida.",
       "iban": "L'IBAN no és vàlid."
     }
-  },  
+  },
   "propietaris": {
     "nou": "Nou propietari",
     "editar": "Editar propietari",
@@ -211,7 +208,7 @@
       "email": "L'adreça de correu no és vàlida.",
       "iban": "L'IBAN no és vàlid."
     }
-  },  
+  },
   "immobles": {
     "nou": "Nou immoble",
     "editar": "Editar immoble",
@@ -220,16 +217,17 @@
     "eliminat": "Immoble eliminat.",
     "eliminar": {
       "titol": "Eliminar immoble",
-      "confirmacio": "Segur que vols eliminar {{nom}}? S'esborraran també els seus documents. Aquesta acció no es pot desfer."    },
+      "confirmacio": "Segur que vols eliminar {{nom}}? S'esborraran també els seus documents. Aquesta acció no es pot desfer."
+    },
     "pestanyes": {
       "adreca": "Adreça",
       "cadastre": "Cadastre",
       "certificat": "Certificat i cèdula",
       "propietaris": "Propietaris"
-    },    
+    },
     "contractesRecents": "Contractes mes recents",
-    "afegirContracte" : "Afegir contracte",
-    "llistaContractes" : "Llista contractes",
+    "afegirContracte": "Afegir contracte",
+    "llistaContractes": "Llista contractes",
     "mesDadesContracte": "Mes dades del últim contracte",
     "inquili1": "Primer Inquilí",
     "inquili2": "Segon inquilí",
@@ -267,16 +265,16 @@
       "superficieLlocsComuns": "Superfície de llocs comuns",
       "percentatgeFinca": "Percentatge de finca",
       "propietari": "Propietari",
-      "percentatge": "Percentatge"      
+      "percentatge": "Percentatge"
     },
     "titol": "Immoble",
     "subtitol": "Id {{id}}: {{adreca}}",
-    "nouBoto": "Immoble nou",    
+    "nouBoto": "Immoble nou",
     "validacio": {
       "utilMajor": "La superfície útil no pot ser superior a la superfície.",
       "construccioMajor": "El valor de la construcció no pot ser superior al valor cadastral total.",
       "anyInvalid": "Introdueix un any entre 1800 i {{max}}.",
-      "compraAnterior": "La data de compra no pot ser anterior a l'any de construcció.",      
+      "compraAnterior": "La data de compra no pot ser anterior a l'any de construcció.",
       "numero": "Introdueix un número vàlid.",
       "percentatgeFinca": "Introdueix un percentatge entre 0 i 100.",
       "propietariBuit": "Tria el propietari de cada fila.",
@@ -305,11 +303,10 @@
         "certificat": "Certificat energètic caducat o pròxim",
         "cedula": "Cèdula d'habitabilitat caducada o pròxima"
       }
-    },    
+    },
     "noTrobat": "No s'ha trobat aquest immoble.",
     "caducitats": {
-      "contractesAmbAvisos": "Contractes amb avisos",      
-      "titol": "Caducitats",
+      "contractesAmbAvisos": "Contractes amb avisos",
       "certificat": "Certificat",
       "cedula": "Cèdula",
       "caducat": "caducat",
@@ -319,7 +316,6 @@
     }
   },
   "documents": {
-    "obrir": "Obrir",
     "desat": "Document desat.",
     "eliminat": "Document eliminat.",
     "editar": {
@@ -329,7 +325,7 @@
       "dialeg": "Tria el document a adjuntar",
       "amb": "Document adjuntat",
       "sense": "Sense document adjuntat"
-    },    
+    },
     "eliminar": {
       "titol": "Eliminar document",
       "confirmacio": "Segur que vols eliminar {{nom}}? S'esborrarà també el fitxer del disc. Aquesta acció no es pot desfer."
@@ -346,7 +342,6 @@
       "carta_revisio": "Carta de revisió del lloguer"
     },
     "adjuntar": {
-      "boto": "Adjuntar",
       "dialeg": "Tria els documents a adjuntar"
     },
     "adjuntats_one": "{{count}} document adjuntat.",
@@ -365,7 +360,7 @@
       "titol": "Afegir documents",
       "triar": "Triar fitxers",
       "ajuda": "Opcional. Si tries més d'un fitxer, s'hi afegirà un número al principi (1. …, 2. …)."
-    },    
+    },
     "avis": {
       "model3": "Hi ha la data de sol·licitud de la devolució, però falta adjuntar-ne el document (model 3).",
       "model2": "Hi ha la data del model 2, però falta adjuntar-ne el document.",
@@ -409,12 +404,12 @@
         "interruptors": {
           "fiPrevista": "Fi prevista passada o pròxima",
           "revisio": "Revisió del lloguer passada o pròxima"
-        }        
-      }      
-    },   
+        }
+      }
+    },
     "editarInquili": "Editar l'inquilí",
-    "avisIngres": "Cal gestionar l'ingrés de la fiança a l'INCASOL: encara no consta la data de l'ingrés.",   
-    "avisCarta": "Hi ha una carta de revisió del lloguer pendent d'enviar.",     
+    "avisIngres": "Cal gestionar l'ingrés de la fiança a l'INCASOL: encara no consta la data de l'ingrés.",
+    "avisCarta": "Hi ha una carta de revisió del lloguer pendent d'enviar.",
     "desatTancat": "Contracte desat. Queda pendent gestionar la devolució de la fiança.",
     "nota": {
       "senseFi": "Disponible quan el contracte té data de fi."
@@ -424,33 +419,22 @@
       "voluntaria": "Voluntària",
       "nou_contracte": "Nou contracte",
       "altres": "Altres"
-    },     
+    },
     "estat": {
       "vigent": "Vigent",
       "tancat": "Tancat"
     },
-    "devolucio": {
-      "titol": "Devolució de la fiança",
-      "fianca": "Import de la fiança: {{import}}",
-      "dataSollicitud": "Data de la sol·licitud",
-      "dataCobrament": "Data del cobrament",
-      "import": "Import retornat",
-      "motiu": "Motiu (per què s'ha retornat sencera o no)",
-      "fet": "Devolució desada."
-    },
     "pestanyes": {
       "dades": "Dades",
-      "documents": "Documents",
-      "fianca": "Fiança INCASOL"      
+      "fianca": "Fiança INCASOL"
     },
     "seccions": {
       "dades": "Dades del contracte",
       "lloguer": "Lloguer",
-      "fianca": "Fiança",
       "tancament": "Tancament",
       "ingres": "Ingrés de la fiança",
       "devolucio": "Devolució de la fiança",
-      "comentari": "Comentari"      
+      "comentari": "Comentari"
     },
     "camps": {
       "estat": "Estat",
@@ -479,12 +463,10 @@
       "fiancaComentari": "Comentari (incidències amb l'INCASOL)",
       "devolucioNc": "NC de la devolució",
       "devolucioDataSollicitud": "Data de sol·licitud",
-      "devolucioDataCobrament": "Data d'abonament"      
+      "devolucioDataCobrament": "Data d'abonament"
     },
     "cercarInquili": "Cerca un inquilí…",
     "validacio": {
-      "reobrirAmbDevolucio": "Aquest contracte té dades de devolució de la fiança: no es pot reobrir.",
-      "finPosteriorSollicitud": "La data de fi no pot ser posterior a la sol·licitud de devolució.",
       "solAnterior": "La sol·licitud no pot ser anterior a la fi del contracte.",
       "cobAnterior": "El cobrament no pot ser anterior a la sol·licitud.",
       "dataFiAnterior": "La data de fi no pot ser anterior a l'inici.",
@@ -493,7 +475,7 @@
       "parellaModel2": "El NC i la data del model 2 s'han d'informar junts.",
       "parellaNotificacio": "El número de registre i la data de la notificació s'han d'informar junts.",
       "revisioAnterior": "La data de la revisió no pot ser anterior a l'inici del contracte.",
-      "parellaDevolucio": "El NC i la data de sol·licitud de la devolució s'han d'informar junts."      
+      "parellaDevolucio": "El NC i la data de sol·licitud de la devolució s'han d'informar junts."
     },
     "editarTancat": {
       "titol": "Contracte tancat",
@@ -506,21 +488,15 @@
     },
     "accions": {
       "titol": "Accions",
-      "tancar": "Tancar contracte",
       "revisarLloguer": "Revisar lloguer",
-      "documents": "Documents",      
-      "devolucio": "Devolució de la fiança"
+      "documents": "Documents"
     },
     "revisar": {
-      "titol": "Revisar lloguer",
-      "lloguerNou": "Nou lloguer",
-      "data": "Data de la revisió",
-      "actual": "Lloguer actual: {{lloguer}} (última revisió: {{data}})",
-      "fet": "Lloguer revisat."
+      "titol": "Revisar lloguer"
     },
     "avisos": {
       "devolucioPendent": "Devolució pendent",
-      "estatCaducitat" : {
+      "estatCaducitat": {
         "fi": {
           "literal": "Fi Prevista",
           "caducat": "Passada",
@@ -529,9 +505,9 @@
         "revisio": {
           "literal": "Revisió Lloguer",
           "caducat": "Passada",
-          "aviat": "Pròxima"        
+          "aviat": "Pròxima"
         }
-      }, 
+      },
       "fi": {
         "caducat": "Fi prevista passada",
         "aviat": "Fi prevista pròxima"
@@ -542,20 +518,11 @@
       },
       "documents": "Falten documents",
       "ingresPendent": "Ingrés pendent",
-      "cartaPendent": "Carta pendent"      
-    },
-    "tancar": {
-      "titol": "Tancar contracte",
-      "dataFi": "Data de fi",
-      "fet": "Contracte tancat."
+      "cartaPendent": "Carta pendent"
     }
   },
-
   "exportacio": {
     "titol": "Exportar",
-    "csvTitol": "Exportar a CSV",
-    "odsTitol": "Exportar a ODS",
-    "xlsxTitol": "Exportar a XLSX",
     "format": "Selecciona el format en què vols desar les dades",
     "csvDescripcio": "Document de text CSV",
     "odsDescripcio": "Document OpenDocument",
@@ -583,7 +550,7 @@
       "inquilins": "Inquilins",
       "immoble": "Immoble",
       "obrir": "Obrir les revisions del contracte"
-    },    
+    },
     "cartaComentari": "Carta de la revisió del {{data}}",
     "cartaSenseData": "Desa primer la revisió amb la data d'enviament per poder adjuntar-hi la carta.",
     "titol": "Cartes de revisions de lloguer",
@@ -593,7 +560,7 @@
     "pendent": "La carta de l'última revisió encara no s'ha enviat: no es pot crear una revisió nova fins que s'enviï.",
     "desada": "Revisió desada.",
     "eliminada": "Revisió eliminada.",
-    "tancat": "Contracte tancat: no es poden crear revisions noves. Es pot consultar l'historial i modificar o eliminar l'última revisió.",    
+    "tancat": "Contracte tancat: no es poden crear revisions noves. Es pot consultar l'historial i modificar o eliminar l'última revisió.",
     "seccions": {
       "nova": "Nova revisió",
       "editar": "Revisió del {{data}}",
@@ -624,7 +591,7 @@
       "efecteAnterior": "El dia d'efecte no pot ser anterior al {{data}}.",
       "lloguerNegatiu": "El lloguer nou no pot ser negatiu."
     }
-  },  
+  },
   "ajuda": {
     "obrir": "Obrir ajuda",
     "titol": "Ajuda",

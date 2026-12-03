@@ -139,7 +139,7 @@ export function DadesExportacioDetallades(dades: FilaDades[], t: TFunction): Col
     const caducitat_revisio_txt =
       !c || !c.caducitat_revisio
         ? null
-        : t(`contractes.avisos.estatCaducitat.fi.${c.caducitat_revisio}`)
+        : t(`contractes.avisos.estatCaducitat.revisio.${c.caducitat_revisio}`)
 
     console.log(
       i.id,
