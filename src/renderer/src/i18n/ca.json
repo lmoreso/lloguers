@@ -390,7 +390,7 @@
         "estat": "Estat del contracte",
         "estats": {
           "senseContracte": "Sense contracte",
-          "vigent": "Vigent",
+          "vigent": "Obert",
           "futur": "Futur (inici posterior a avui)",
           "tancat": "Tancat"
         },

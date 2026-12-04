@@ -390,7 +390,7 @@
         "estat": "Estado del contrato",
         "estats": {
           "senseContracte": "Sin contrato",
-          "vigent": "Vigente",
+          "vigent": "Abierto",
           "futur": "Futuro (inicio posterior a hoy)",
           "tancat": "Cerrado"
         },
