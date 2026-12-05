@@ -25,8 +25,15 @@ Aquesta pantalla té a dalt el lloguer actual, a sota el formulari de la revisi�
 - El **dia d'efecte** no pot ser anterior a l'última revisió. La **data d'enviament** i el **comentari** són opcionals.
 
 **Els botons**
-- **Desar**, **Nova revisió**, **Eliminar** i **Tornar**. *Nova revisió* i *Eliminar* només hi són quan edites una revisió ja desada.
+- **Desar**, **Nova revisió**, **Eliminar**, **Exportar última revisió** i **Tornar**. *Nova revisió* i *Eliminar* només hi són quan edites una revisió ja desada.
 - `Ctrl+S` desa i `Escape` torna. `Intro` no desa.
+
+**Exportar última revisió**
+- Obre un menú amb les mateixes dues opcions que el botó *Exportar* de la llista global, però sempre amb una sola fila: l'última revisió registrada del contracte (no la del formulari si no l'has desada).
+- **Desar les dades en un fitxer…**: tries el format i on desar-lo.
+- **Actualitzar les dades de les cartes**: substitueix tot el contingut del fitxer de les cartes (`~/Lloguers/cartes/revisions.<ext>`) per aquesta carta sola. Si hi tenies un lot preparat des de la llista global, es perd.
+- Si el formulari té canvis sense desar, abans pregunta com en sortir: *Desar i continuar* desa i exporta la revisió desada; *Descartar* desfà els canvis i exporta l'última revisió registrada; *Cancel·lar* no fa res.
+- El botó està desactivat si el contracte encara no té cap revisió registrada. Funciona també amb el contracte tancat.
 
 **Quina revisió s'obre**
 - Si l'última carta és pendent, s'obre aquella, perquè la completis o la corregeixis.

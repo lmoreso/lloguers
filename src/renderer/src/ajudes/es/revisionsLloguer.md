@@ -25,8 +25,15 @@ Esta pantalla muestra arriba el alquiler actual, debajo el formulario de la revi
 
 **Los botones**
 
-- **Guardar**, **Nueva revisión**, **Eliminar** y **Volver**. *Nueva revisión* y *Eliminar* solo aparecen cuando editas una revisión ya guardada.
+- **Guardar**, **Nueva revisión**, **Eliminar**, **Exportar última revisión** y **Volver**. *Nueva revisión* y *Eliminar* solo aparecen cuando editas una revisión ya guardada.
 - `Ctrl+S` guarda y `Escape` vuelve. `Intro` no guarda.
+
+**Exportar última revisión**
+- Abre un menú con las mismas dos opciones que el botón *Exportar* de la lista global, pero siempre con una sola fila: la última revisión registrada del contrato (no la del formulario si no la has guardado).
+- **Guardar los datos en un archivo…**: eliges el formato y dónde guardarlo.
+- **Actualizar los datos de las cartas**: sustituye todo el contenido del archivo de las cartas (`~/Lloguers/cartes/revisions.<ext>`) por esta carta sola. Si tenías un lote preparado desde la lista global, se pierde.
+- Si el formulario tiene cambios sin guardar, antes pregunta como al salir: *Guardar y continuar* guarda y exporta la revisión guardada; *Descartar* deshace los cambios y exporta la última revisión registrada; *Cancelar* no hace nada.
+- El botón está desactivado si el contrato todavía no tiene ninguna revisión registrada. Funciona también con el contrato cerrado.
 
 **Qué revisión se abre**
 

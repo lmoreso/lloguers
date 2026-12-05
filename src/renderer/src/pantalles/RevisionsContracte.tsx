@@ -22,7 +22,11 @@ import { notifications } from '@mantine/notifications'
 import {
   IconArrowRight,
   IconCheck,
+  IconChevronDown,
   IconCornerUpLeft,
+  IconDeviceFloppy,
+  IconFileExport,
+  IconMailForward,
   IconPencil,
   IconPlus,
   IconTrash
@@ -43,8 +47,10 @@ import type {
   ConfigObtinguda,
   ContracteLlistat,
   DocumentContracte,
+  FormatExportacio,
   Immoble,
   RevisioDades,
+  RevisioLlistat,
   RevisioLloguer
 } from '../../../shared/tipus'
 import { nomsInquilinsContracte } from '../utils/inquilins'
@@ -53,6 +59,9 @@ import DocumentUnicContracte from './DocumentUnicContracte'
 import AjudaContextual from '@renderer/components/AjudaContextual'
 import { navegarContractes } from '@renderer/utils/navegarContractes'
 import PantallaTaula from '@renderer/components/PantallaTaula'
+import ModalExportacio from '@renderer/components/ModalExportacio'
+import exportarDades from '@renderer/utils/exportarDades'
+import { DadesCartesRevisions, DadesExportacioRevisions } from '@renderer/utils/exportCartesRevisio'
 
 // Els imports i el percentatge són número (o text mentre s'escriu); les dates, text ISO AAAA-MM-DD.
 interface Valors {
@@ -69,6 +78,8 @@ const esPendent = (r: RevisioLloguer): boolean =>
 
 const cts = (n: number): number => Math.round(n * 100)
 
+type OpcioExportacio = 'fitxer' | 'cartes'
+
 interface PantallaProps {
   immoble: Immoble
   contracte: ContracteLlistat
@@ -79,6 +90,9 @@ interface PantallaProps {
   onEdicio: (edicio: number | 'nova') => void
   onDesat: (id: number) => void
   onEliminada: () => void
+  // Exporta l'última revisió registrada (la llegeix de la BD el pare, que no es torna a muntar en desar).
+  onExportar: (opcio: OpcioExportacio) => void
+  exportantCartes: boolean
   config: ConfigObtinguda
 }
 
@@ -93,6 +107,8 @@ function PantallaRevisions({
   onEdicio,
   onDesat,
   onEliminada,
+  onExportar,
+  exportantCartes,
   config
 }: PantallaProps): React.JSX.Element {
   const { t, i18n } = useTranslation()
@@ -218,8 +234,10 @@ function PantallaRevisions({
     })()
   }
 
-  // Executa una acció que canvia de pantalla o de revisió; si hi ha canvis sense desar, pregunta abans.
-  function anarAmbGuarda(accio: () => void): void {
+  // Executa una acció que canvia de pantalla o de revisió; si hi ha canvis sense desar, pregunta abans. Amb
+  // `reiniciarEnDescartar`, "Descartar" també torna el formulari als valors carregats (per a les accions que no
+  // surten de la pantalla, com exportar).
+  function anarAmbGuarda(accio: () => void, reiniciarEnDescartar = false): void {
     if (!form.isDirty()) {
       accio()
       return
@@ -237,6 +255,7 @@ function PantallaRevisions({
           }}
           onDescartar={() => {
             modals.closeAll()
+            if (reiniciarEnDescartar) form.reset()
             accio()
           }}
         />
@@ -389,6 +408,43 @@ function PantallaRevisions({
                       </Button>
                     </>
                   )}
+                  {/* El mateix menú que el de la llista global de Revisions, amb l'última revisió registrada sola. */}
+                  <Tooltip label={t('revisions.exportarSenseRevisio')} disabled={darrera !== null}>
+                    <div>
+                      <Menu position="bottom-end" width={340} disabled={darrera === null}>
+                        <Menu.Target>
+                          <Button
+                            disabled={darrera === null}
+                            leftSection={<IconFileExport size={16} />}
+                            rightSection={<IconChevronDown size={16} />}
+                          >
+                            {t('revisions.exportarUltima')}
+                          </Button>
+                        </Menu.Target>
+                        <Menu.Dropdown>
+                          <Menu.Item
+                            leftSection={<IconDeviceFloppy size={16} />}
+                            onClick={() => anarAmbGuarda(() => onExportar('fitxer'), true)}
+                          >
+                            <Text size="sm">{t('exportacio.menu.desar')}</Text>
+                            <Text size="xs" c="dimmed">
+                              {t('exportacio.menu.desarAjuda')}
+                            </Text>
+                          </Menu.Item>
+                          <Menu.Item
+                            leftSection={<IconMailForward size={16} />}
+                            disabled={exportantCartes}
+                            onClick={() => anarAmbGuarda(() => onExportar('cartes'), true)}
+                          >
+                            <Text size="sm">{t('exportacio.menu.cartes')}</Text>
+                            <Text size="xs" c="dimmed">
+                              {t('exportacio.menu.cartesAjuda')}
+                            </Text>
+                          </Menu.Item>
+                        </Menu.Dropdown>
+                      </Menu>
+                    </div>
+                  </Tooltip>
                 </Group>
               </Group>
             </Stack>
@@ -580,6 +636,70 @@ function RevisionsContracte({ config }: { config: ConfigObtinguda }): React.JSX.
   const [versioDades, setVersioDades] = useState(0)
   // Per al missatge de "no trobat": si no n'hi ha cap pantalla anterior, a la llista de contractes (o a Immobles, si l'immoble no existeix).
   const tornarNoTrobat = useTornar(immoble === null ? '/immobles' : `/immobles/${id}/contractes`)
+  // Exportació de l'última revisió. Viu aquí i no al formulari, que es torna a muntar en desar (amb "Desar i
+  // continuar" el modal de format es perdria).
+  const [modalExportacioObert, setModalExportacioObert] = useState(false)
+  const [exportantCartes, setExportantCartes] = useState(false)
+
+  // L'última revisió registrada del contracte, llegida ara de la BD (després de "Desar i continuar" ja hi és), amb
+  // les mateixes dades que la llista global: dia d'efecte més alt i, en empat, l'id més alt. Si no n'hi ha cap,
+  // avisa i retorna null.
+  async function llegirUltimaRevisio(): Promise<RevisioLlistat | null> {
+    const resposta = await window.api.revisions.llistat(false)
+    if (!esOk(resposta)) return null
+    const ultima = resposta.dades
+      .filter((r) => r.id_contracte === Number(idContracte))
+      .reduce<RevisioLlistat | null>(
+        (millor, r) =>
+          millor === null ||
+          r.data_efecte > millor.data_efecte ||
+          (r.data_efecte === millor.data_efecte && r.id_revisio > millor.id_revisio)
+            ? r
+            : millor,
+        null
+      )
+    if (ultima === null) {
+      notifications.show({ color: 'orange', message: t('revisions.capRevisioRegistrada') })
+    }
+    return ultima
+  }
+
+  // "Desar les dades en un fitxer…" (mode usuari, amb el modal de format i el diàleg del sistema).
+  async function exportarFitxer(format: FormatExportacio): Promise<void> {
+    const ultima = await llegirUltimaRevisio()
+    if (ultima === null) return
+    const dades = DadesExportacioRevisions([ultima], t)
+    await exportarDades(
+      {
+        nomFitxer: t('exportacio.revisions.nomFitxer'),
+        titolDialog: t('exportacio.revisions.titolDialog'),
+        format,
+        columnes: dades.columnes,
+        files: dades.files
+      },
+      t
+    )
+  }
+
+  // "Actualitzar les dades de les cartes" (mode cartes): el fitxer de les cartes passa a tenir només aquesta carta.
+  async function actualitzarCartes(): Promise<void> {
+    setExportantCartes(true)
+    try {
+      const ultima = await llegirUltimaRevisio()
+      if (ultima === null) return
+      const resposta = await window.api.cartes.actualitzar(
+        'revisions',
+        DadesCartesRevisions([ultima], t)
+      )
+      if (!esOk(resposta)) return
+      notifications.show({
+        color: 'green',
+        message: t('exportacio.cartesActualitzades', { count: resposta.dades.files })
+      })
+    } finally {
+      setExportantCartes(false)
+    }
+  }
 
   useEffect(() => {
     let cancelat = false
@@ -654,9 +774,24 @@ function RevisionsContracte({ config }: { config: ConfigObtinguda }): React.JSX.
             setEdicio(null)
             setVersio((v) => v + 1)
           }}
+          onExportar={(opcio) => {
+            if (opcio === 'fitxer') setModalExportacioObert(true)
+            else void actualitzarCartes()
+          }}
+          exportantCartes={exportantCartes}
           config={config}
         />
       )}
+
+      <ModalExportacio
+        obert={modalExportacioObert}
+        titol={t('exportacio.revisions.titolDialog')}
+        onAcceptar={(format) => {
+          setModalExportacioObert(false)
+          void exportarFitxer(format)
+        }}
+        onCancellar={() => setModalExportacioObert(false)}
+      />
     </>
   )
 }
