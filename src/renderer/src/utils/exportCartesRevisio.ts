@@ -1,91 +1,225 @@
-import type { ColumnaExportacio, ColumnaIFilesExport, RevisioLlistat } from '../../../shared/tipus'
 import type { TFunction } from 'i18next'
+import type { ColumnaIFilesExport, RevisioLlistat } from '../../../shared/tipus'
+import { netejarNomFitxer } from '../../../shared/formatExportacio'
 import { nomsInquilins1i2 } from './inquilins'
+import { construirExportacio, errorsNomsCartes } from './exportacio'
+import type { DefColumna } from './exportacio'
 
+// Separador de les parts de `nom_fitxer` (revisions_<inquilí>_<data>).
+export const SEPARADOR_NOM_FITXER = '_'
+const PREFIX_NOM_FITXER = 'revisions' // fix: no es tradueix
+
+// Nom per als documents que genera la combinació de correspondència: revisions_<nom i cognoms del primer
+// inquilí>_<data d'efecte>; sense nom ni cognoms, revisions_<id de la revisió>_<data>.
+function nomFitxer(r: RevisioLlistat): string {
+  const inquili = [r.inquili_nom, r.inquili_cognoms]
+    .map((s) => (s ?? '').trim())
+    .filter(Boolean)
+    .join(' ')
+  const nom = [PREFIX_NOM_FITXER, inquili || String(r.id_revisio), r.data_efecte].join(
+    SEPARADOR_NOM_FITXER
+  )
+  return netejarNomFitxer(nom, PREFIX_NOM_FITXER)
+}
+
+const ambInquili1 =
+  (
+    clau:
+      | 'inquilins.camps.nom'
+      | 'inquilins.camps.cognoms'
+      | 'inquilins.camps.nif'
+      | 'inquilins.camps.telefon'
+  ) =>
+  (t: TFunction): string =>
+    `${t('immobles.inquili1')} - ${t(clau)}`
+
+const ambInquili2 =
+  (
+    clau:
+      | 'inquilins.camps.nom'
+      | 'inquilins.camps.cognoms'
+      | 'inquilins.camps.nif'
+      | 'inquilins.camps.telefon'
+  ) =>
+  (t: TFunction): string =>
+    `${t('immobles.inquili2')} - ${t(clau)}`
+
+// Les columnes de l'exportació de revisions. Els noms fixos són els camps de `RevisioLlistat`, que es diuen igual que
+// les columnes de `v_revisions_lloguer`. Els `_text` no es defineixen aquí: els genera `construirExportacio`.
+export const COLUMNES_REVISIONS: DefColumna<RevisioLlistat>[] = [
+  { titol: () => 'Id.Rev.', nom: 'id_revisio', tipus: 'numero', valor: 'id_revisio' },
+  { titol: () => 'Id.Contr.', nom: 'id_contracte', tipus: 'numero', valor: 'id_contracte' },
+  { titol: 'revisions.camps.dataEfecte', nom: 'data_efecte', tipus: 'data', valor: 'data_efecte' },
+  {
+    titol: 'revisions.camps.lloguerAnterior',
+    nom: 'lloguer_anterior',
+    tipus: 'moneda',
+    valor: 'lloguer_anterior'
+  },
+  {
+    titol: 'revisions.camps.percentatge',
+    nom: 'percentatge',
+    tipus: 'decimal',
+    valor: 'percentatge'
+  },
+  {
+    titol: 'revisions.camps.percentatgeEfectiu',
+    nom: 'percentatge_efectiu',
+    tipus: 'decimal',
+    valor: 'percentatge_efectiu'
+  },
+  {
+    titol: 'revisions.camps.incrementAplicat',
+    nom: 'increment_aplicat',
+    nomText: 'increment_text',
+    tipus: 'moneda',
+    valor: 'increment_aplicat'
+  },
+  {
+    titol: 'revisions.camps.lloguerNou',
+    nom: 'lloguer_nou',
+    tipus: 'moneda',
+    valor: 'lloguer_nou'
+  },
+  {
+    titol: 'revisions.camps.dataEnviament',
+    nom: 'data_enviament',
+    tipus: 'data',
+    valor: 'data_enviament'
+  },
+  { titol: 'revisions.camps.comentari', nom: 'comentari', tipus: 'text', valor: 'comentari' },
+
+  {
+    titol: 'contractes.camps.dataInici',
+    nom: 'contracte_data_inici',
+    tipus: 'data',
+    valor: 'contracte_data_inici'
+  },
+
+  {
+    titol: ambInquili1('inquilins.camps.nom'),
+    nom: 'inquili_nom',
+    tipus: 'text',
+    valor: 'inquili_nom'
+  },
+  {
+    titol: ambInquili1('inquilins.camps.cognoms'),
+    nom: 'inquili_cognoms',
+    tipus: 'text',
+    valor: 'inquili_cognoms'
+  },
+  // Només mode cartes: nom i cognoms, per a l'encapçalament de la carta.
+  { nom: 'inquili_nom_complet', tipus: 'text', valor: 'inquili_nom_complet' },
+  {
+    titol: ambInquili1('inquilins.camps.nif'),
+    nom: 'inquili_nif',
+    tipus: 'text',
+    valor: 'inquili_nif'
+  },
+  {
+    titol: ambInquili1('inquilins.camps.telefon'),
+    nom: 'inquili_telefon',
+    tipus: 'text',
+    valor: 'inquili_telefon'
+  },
+
+  {
+    titol: ambInquili2('inquilins.camps.nom'),
+    nom: 'inquili2_nom',
+    tipus: 'text',
+    valor: 'inquili2_nom'
+  },
+  {
+    titol: ambInquili2('inquilins.camps.cognoms'),
+    nom: 'inquili2_cognoms',
+    tipus: 'text',
+    valor: 'inquili2_cognoms'
+  },
+  // Només mode cartes (buit si no hi ha segon inquilí).
+  { nom: 'inquili2_nom_complet', tipus: 'text', valor: 'inquili2_nom_complet' },
+  {
+    titol: ambInquili2('inquilins.camps.nif'),
+    nom: 'inquili2_nif',
+    tipus: 'text',
+    valor: 'inquili2_nif'
+  },
+  {
+    titol: ambInquili2('inquilins.camps.telefon'),
+    nom: 'inquili2_telefon',
+    tipus: 'text',
+    valor: 'inquili2_telefon'
+  },
+  {
+    titol: 'revisions.global.inquilins',
+    nom: 'inquilins_noms',
+    tipus: 'text',
+    valor: (r) =>
+      nomsInquilins1i2(r.inquili_nom, r.inquili_cognoms, r.inquili2_nom, r.inquili2_cognoms)
+  },
+  {
+    titol: (t) => `Id. ${t('immobles.titol')}`,
+    nom: 'immoble_id',
+    tipus: 'numero',
+    valor: 'immoble_id'
+  },
+  { titol: 'immobles.camps.via', nom: 'immoble_via', tipus: 'text', valor: 'immoble_via' },
+  {
+    titol: 'immobles.camps.numVia',
+    nom: 'immoble_num_via',
+    tipus: 'text',
+    valor: 'immoble_num_via'
+  },
+  { titol: 'immobles.camps.pis', nom: 'immoble_pis', tipus: 'text', valor: 'immoble_pis' },
+  { titol: 'immobles.camps.porta', nom: 'immoble_porta', tipus: 'text', valor: 'immoble_porta' },
+  {
+    titol: 'immobles.seccions.adreca',
+    nom: 'immoble_adreca',
+    tipus: 'text',
+    valor: 'immoble_adreca'
+  },
+  {
+    titol: 'immobles.camps.codiPostal',
+    nom: 'immoble_codi_postal',
+    tipus: 'text',
+    valor: 'immoble_codi_postal'
+  },
+  {
+    titol: 'immobles.camps.localitat',
+    nom: 'immoble_localitat',
+    tipus: 'text',
+    valor: 'immoble_localitat'
+  },
+  {
+    titol: 'immobles.camps.provincia',
+    nom: 'immoble_provincia',
+    tipus: 'text',
+    valor: 'immoble_provincia'
+  },
+  {
+    titol: 'immobles.camps.refCatastral',
+    nom: 'immoble_ref_catastral',
+    tipus: 'text',
+    valor: 'immoble_ref_catastral'
+  },
+
+  // Només mode cartes: nom per als documents de la combinació.
+  { nom: 'nom_fitxer', tipus: 'text', valor: nomFitxer }
+]
+
+// En desenvolupament, es comproven els noms fixos en carregar el mòdul.
+if (import.meta.env.DEV) {
+  for (const error of errorsNomsCartes(COLUMNES_REVISIONS)) console.assert(false, error)
+}
+
+// Exportació per a l'usuari (modal de format i diàleg del sistema): columnes amb títols traduïts.
 export function DadesExportacioRevisions(
   dades: RevisioLlistat[],
   t: TFunction
 ): ColumnaIFilesExport {
-  const columnes = [
-    { titol: 'Id.Rev.', tipus: 'numero' },
-    { titol: 'Id.Contr.', tipus: 'numero' },
-    { titol: t('revisions.camps.dataEfecte'), tipus: 'data' },
-    { titol: t('revisions.camps.lloguerAnterior'), tipus: 'moneda' },
-    { titol: t('revisions.camps.percentatge'), tipus: 'decimal' },
-    { titol: t('revisions.camps.percentatgeEfectiu'), tipus: 'decimal' },
-    { titol: t('revisions.camps.incrementAplicat'), tipus: 'moneda' },
-    { titol: t('revisions.camps.lloguerNou'), tipus: 'moneda' },
-    { titol: t('revisions.camps.dataEnviament'), tipus: 'data' },
-    { titol: t('revisions.camps.comentari'), tipus: 'text' },
+  return construirExportacio(COLUMNES_REVISIONS, dades, 'usuari', t)
+}
 
-    { titol: t('contractes.camps.dataInici'), tipus: 'data' },
-
-    { titol: `${t('immobles.inquili1')} - ${t('inquilins.camps.nom')}`, tipus: 'text' },
-    { titol: `${t('immobles.inquili1')} - ${t('inquilins.camps.cognoms')}`, tipus: 'text' },
-    { titol: `${t('immobles.inquili1')} - ${t('inquilins.camps.nif')}`, tipus: 'text' },
-    { titol: `${t('immobles.inquili1')} - ${t('inquilins.camps.telefon')}`, tipus: 'text' },
-
-    { titol: `${t('immobles.inquili2')} - ${t('inquilins.camps.nom')}`, tipus: 'text' },
-    { titol: `${t('immobles.inquili2')} - ${t('inquilins.camps.cognoms')}`, tipus: 'text' },
-    { titol: `${t('immobles.inquili2')} - ${t('inquilins.camps.nif')}`, tipus: 'text' },
-    { titol: `${t('immobles.inquili2')} - ${t('inquilins.camps.telefon')}`, tipus: 'text' },
-
-    { titol: t('revisions.global.inquilins'), tipus: 'text' },
-
-    { titol: `Id. ${t('immobles.titol')}`, tipus: 'numero' },
-    { titol: t('immobles.camps.via'), tipus: 'text' },
-    { titol: t('immobles.camps.numVia'), tipus: 'text' },
-    { titol: t('immobles.camps.pis'), tipus: 'text' },
-    { titol: t('immobles.camps.porta'), tipus: 'text' },
-    { titol: t('immobles.seccions.adreca'), tipus: 'text' },
-    { titol: t('immobles.camps.codiPostal'), tipus: 'text' },
-    { titol: t('immobles.camps.localitat'), tipus: 'text' },
-    { titol: t('immobles.camps.provincia'), tipus: 'text' },
-    { titol: t('immobles.camps.refCatastral'), tipus: 'text' }
-  ] as ColumnaExportacio[]
-
-  const filesExportades = dades.map((r) => [
-    r.id_revisio,
-    r.id_contracte,
-    r.data_efecte,
-    r.lloguer_anterior,
-    r.percentatge,
-    r.percentatge_efectiu,
-    r.increment_aplicat,
-    r.lloguer_nou,
-    r.data_enviament,
-    r.comentari,
-
-    r.contracte_data_inici,
-
-    r.inquili_nom,
-    r.inquili_cognoms,
-    r.inquili_nif,
-    r.inquili_telefon,
-
-    r.inquili2_nom,
-    r.inquili2_cognoms,
-    r.inquili2_nif,
-    r.inquili2_telefon,
-
-    //r.inquilins_noms,
-    nomsInquilins1i2(r.inquili_nom, r.inquili_cognoms, r.inquili2_nom, r.inquili2_cognoms),
-
-    r.immoble_id,
-    r.immoble_via,
-    r.immoble_num_via,
-    r.immoble_pis,
-    r.immoble_porta,
-    r.immoble_adreca,
-    r.immoble_codi_postal,
-    r.immoble_localitat,
-    r.immoble_provincia,
-    r.immoble_ref_catastral
-  ])
-
-  // console.log(columnes, filesExportades)
-  return {
-    columnes,
-    files: filesExportades
-  }
+// Exportació per a les cartes: columnes de nom fix, amb els `_text`.
+export function DadesCartesRevisions(dades: RevisioLlistat[], t: TFunction): ColumnaIFilesExport {
+  return construirExportacio(COLUMNES_REVISIONS, dades, 'cartes', t)
 }
