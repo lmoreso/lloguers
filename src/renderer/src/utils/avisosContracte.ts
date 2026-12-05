@@ -34,15 +34,23 @@ export function avisos(
     c.caducitat_fi = estatFi
   }
 
-  const estatRev = estatCaducitat(
-    aniversariRevisio(c.data_ultima_revisio),
-    config.diesAvisRevisioLloguer
-  )
+  const estatRev = estatRevisio(c, config)
   if (estatRev) {
     llista.push({ clau: 'revisio', estat: estatRev })
     c.caducitat_revisio = estatRev
   }
   return llista
+}
+
+// Estat de la revisió del lloguer d'un contracte: 'caducat' si l'aniversari de l'última revisió ja ha passat, 'aviat'
+// si en falten `config.diesAvisRevisioLloguer` dies o menys, i null si encara no toca o el contracte està tancat. És
+// l'únic lloc on es decideix: el fan servir l'avís de revisió, el filtre de Contractes i "Per fer" de Revisions.
+export function estatRevisio(
+  c: Pick<Contracte, 'data_fi' | 'data_ultima_revisio'>,
+  config: ConfigObtinguda
+): EstatCaducitat | null {
+  if (c.data_fi !== null) return null
+  return estatCaducitat(aniversariRevisio(c.data_ultima_revisio), config.diesAvisRevisioLloguer)
 }
 
 export function AvisosContracteTxt(

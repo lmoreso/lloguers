@@ -58,7 +58,7 @@
     "propietaris": "Propietaris",
     "contractes": "Contractes",
     "configuracio": "Configuració",
-    "revisions": "Cartes de revisions",
+    "revisions": "Revisions de lloguer",
     "quantA": "Quant a"
   },
   "comu": {
@@ -542,18 +542,39 @@
   },
   "revisions": {
     "global": {
-      "nomesPendents": "Només pendents",
-      "pendents_one": "{{count}} carta pendent d'enviar",
-      "pendents_other": "{{count}} cartes pendents d'enviar",
       "capPendent": "No hi ha cap carta pendent d'enviar.",
       "cap": "No hi ha cap revisió de lloguer.",
       "inquilins": "Inquilins",
       "immoble": "Immoble",
-      "obrir": "Obrir les revisions del contracte"
+      "obrir": "Obrir les revisions del contracte",
+      "estats": {
+        "perFer": "Per fer",
+        "pendents": "Cartes pendents",
+        "enviades": "Enviades",
+        "totes": "Totes"
+      },
+      "comptador": "Mostrant {{visibles}} de {{total}}",
+      "capPerFer": "No hi ha cap contracte vigent amb la revisió del lloguer pròxima o passada.",
+      "capEnviada": "No hi ha cap carta enviada.",
+      "capFiltres": "Cap fila compleix els filtres triats.",
+      "propera": "Propera revisió",
+      "iniciContracte": "Inici del contracte",
+      "ultimaEfecte": "Última revisió",
+      "filtres": {
+        "inquilins": "Inquilins",
+        "cerca": "Nom o cognoms",
+        "desDe": "Des de",
+        "finsA": "Fins a",
+        "aquestMes": "Aquest mes",
+        "mesVinent": "Mes vinent",
+        "netejarRang": "Netejar el rang",
+        "rangInvers": "No pot ser anterior a «Des de».",
+        "netejarInquilins": "Esborrar la cerca"
+      }
     },
     "cartaComentari": "Carta de la revisió del {{data}}",
     "cartaSenseData": "Desa primer la revisió amb la data d'enviament per poder adjuntar-hi la carta.",
-    "titol": "Cartes de revisions de lloguer",
+    "titol": "Revisions de lloguer",
     "subtitol": "{{adreca}} · Inquilins: {{inquilins}} · Contracte del {{inici}}",
     "actual": "Lloguer actual: {{lloguer}}, vigent des del {{data}}.",
     "nova": "Nova revisió",

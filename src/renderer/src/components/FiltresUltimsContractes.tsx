@@ -27,7 +27,7 @@ function FiltresUltimsContractes({
     <Fieldset
       legend={
         <Group gap={4}>
-          <span style={{ fontWeight: 700 }}> Filtres - </span>
+          <span style={{ fontWeight: 700 }}>{t('comu.filtres')} - </span>
           <Text size="sm" c="dimmed">
             {t('contractes.ultims.filtres.comptador', { visibles, total })}
           </Text>

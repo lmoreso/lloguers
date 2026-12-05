@@ -22,8 +22,8 @@ import Propietaris from './pantalles/Propietaris'
 import FitxaPropietari from './pantalles/FitxaPropietari'
 
 const SECCIONS = [
-  { ruta: '/ultims-contractes', clau: 'menu.ultimsContractes' },
   { ruta: '/immobles', clau: 'menu.immobles' },
+  { ruta: '/ultims-contractes', clau: 'menu.ultimsContractes' },
   { ruta: '/revisions', clau: 'menu.revisions' },
   { ruta: '/inquilins', clau: 'menu.inquilins' },
   { ruta: '/propietaris', clau: 'menu.propietaris' },

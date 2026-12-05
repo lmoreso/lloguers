@@ -58,7 +58,7 @@
     "propietaris": "Propietarios",
     "contractes": "Contratos",
     "configuracio": "Configuración",
-    "revisions": "Cartas de revisiones",
+    "revisions": "Revisiones de alquiler",
     "quantA": "Acerca de"
   },
   "comu": {
@@ -83,7 +83,7 @@
     "capResultat": "Sin resultados",
     "acceptar": "Aceptar",
     "i": " y ",
-    "filtres": "Filtres",
+    "filtres": "Filtros",
     "anarA": "Ir a ..."
   },
   "errors": {
@@ -542,18 +542,39 @@
   },
   "revisions": {
     "global": {
-      "nomesPendents": "Solo pendientes",
-      "pendents_one": "{{count}} carta pendiente de enviar",
-      "pendents_other": "{{count}} cartas pendientes de enviar",
       "capPendent": "No hay ninguna carta pendiente de enviar.",
       "cap": "No hay ninguna revisión de alquiler.",
       "inquilins": "Inquilinos",
       "immoble": "Inmueble",
-      "obrir": "Abrir las revisiones del contrato"
+      "obrir": "Abrir las revisiones del contrato",
+      "estats": {
+        "perFer": "Por hacer",
+        "pendents": "Cartas pendientes",
+        "enviades": "Enviadas",
+        "totes": "Todas"
+      },
+      "comptador": "Mostrando {{visibles}} de {{total}}",
+      "capPerFer": "No hay ningún contrato vigente con la revisión del alquiler próxima o pasada.",
+      "capEnviada": "No hay ninguna carta enviada.",
+      "capFiltres": "Ninguna fila cumple los filtros elegidos.",
+      "propera": "Próxima revisión",
+      "iniciContracte": "Inicio del contrato",
+      "ultimaEfecte": "Última revisión",
+      "filtres": {
+        "inquilins": "Inquilinos",
+        "cerca": "Nombre o apellidos",
+        "desDe": "Desde",
+        "finsA": "Hasta",
+        "aquestMes": "Este mes",
+        "mesVinent": "Mes que viene",
+        "netejarRang": "Borrar el rango",
+        "rangInvers": "No puede ser anterior a «Desde».",
+        "netejarInquilins": "Borrar la búsqueda"
+      }
     },
     "cartaComentari": "Carta de la revisión del {{data}}",
     "cartaSenseData": "Guarda primero la revisión con la fecha de envío para poder adjuntar la carta.",
-    "titol": "Cartas de revisiones de alquiler",
+    "titol": "Revisiones de alquiler",
     "subtitol": "{{adreca}} · Inquilinos: {{inquilins}} · Contrato del {{inici}}",
     "actual": "Alquiler actual: {{lloguer}}, vigente desde el {{data}}.",
     "nova": "Nueva revisión",

@@ -61,10 +61,42 @@ Esta pantalla muestra arriba el alquiler actual, debajo el formulario de la revi
 
 Se encuentra en el menú de la izquierda. Es **solo de consulta**: no se modifica nada desde aquí.
 
-- El interruptor **Solo pendientes** (activado por defecto) muestra las cartas pendientes de envío. Desactivado, muestra todas las revisiones, incluidas las enviadas y las de 0 €. Al lado aparece el recuento de cartas pendientes.
-- Las filas se ordenan por el día de efecto y, dentro del mismo día, por los apellidos y el nombre del primer inquilino.
-- En la columna del porcentaje aparece el valor que has introducido; si no hay ninguno, aparece el porcentaje efectivo en gris.
-- El icono de la primera columna abre las revisiones de ese contrato, que es donde se pueden modificar.
+Todo se elige en el recuadro de **Filtros**. Junto al título del recuadro aparece el recuento de las filas que se ven con los filtros aplicados (por ejemplo, «Mostrando 3 de 12»). La opción, el rango y el texto se recuerdan mientras la aplicación está abierta: si vas a otra pantalla y vuelves, los encuentras como los habías dejado. Al cerrar la aplicación, se vuelve a «Por hacer» sin filtros.
+
+**Las cuatro opciones**
+
+El selector de arriba sigue el circuito del trabajo: **Por hacer → Cartas pendientes → Enviadas**, y además **Todas**. Al entrar, aparece **Por hacer**.
+
+- **Por hacer**: los contratos a los que toca revisar el alquiler. Para cada inmueble, el contrato más reciente, si está vigente (sin fecha de fin) y la revisión está próxima o ya ha pasado. Sigue **el mismo criterio que el aviso de revisión** de las demás pantallas: hasta el aniversario de la última revisión faltan, como mucho, los días de aviso de revisión de *Configuración*, o ya ha pasado. Aparecen:
+  - la **próxima revisión** (la fecha en la que toca revisar de nuevo), con la etiqueta **Pasada** (roja) o **Próxima** (naranja);
+  - la **fecha de inicio** del contrato, como referencia;
+  - la **última revisión** registrada: día de efecto, %, incremento aplicado y alquiler nuevo.
+
+  Los contratos que **nunca se han revisado** también aparecen: la última revisión queda vacía («—») y la fecha de inicio sirve de referencia. Las filas se ordenan por la próxima revisión, de la más antigua a la más reciente (primero las pasadas).
+- **Cartas pendientes**: las revisiones con la carta por enviar (sin fecha de envío y con un incremento distinto de 0 €).
+- **Enviadas**: las revisiones con fecha de envío. La columna de la carta muestra la fecha de envío; las filas se ordenan por esa fecha, la más reciente primero.
+- **Todas**: todas las revisiones, incluidas las enviadas y las de 0 €.
+
+En *Cartas pendientes* y *Todas*, las filas se ordenan por el día de efecto y, dentro del mismo día, por los apellidos y el nombre del primer inquilino. En la columna del porcentaje aparece el valor que has introducido; si no hay ninguno, aparece el porcentaje efectivo en gris. El icono de la primera columna abre las revisiones de ese contrato, que es donde se pueden modificar. Ninguna opción escribe nada en la base de datos. El botón **Exportar** de arriba saca las filas que se ven (en *Por hacer* no aparece).
+
+**Inquilinos**
+
+Escribe un nombre o un apellido (o un fragmento): se busca en el nombre y los apellidos de los dos inquilinos del contrato, sin distinguir mayúsculas ni acentos. Con más de una palabra, tienen que estar todas. Funciona en todas las opciones. La cruz a la derecha del campo borra la búsqueda.
+
+**Rango de fechas**
+
+- **Desde** y **Hasta** filtran por el **día de efecto** de la revisión; en *Por hacer*, por la fecha de la **próxima revisión**. Los dos días están incluidos y cada uno es opcional.
+- Al elegir **Enviadas**, el rango pasa a ser del primer día del mes actual al último del mes que viene. Puedes cambiarlo o borrarlo.
+- **Este mes** y **Mes que viene** rellenan el rango con el primer y el último día del mes. **Borrar el rango** lo vacía.
+- Si *Hasta* es anterior a *Desde*, el campo lo marca en rojo y el rango no se aplica hasta que lo corrijas.
+
+**Preparar recordatorios por lotes**
+
+Puedes usar los filtros para preparar recordatorios (un correo, un mensaje, una llamada) por lotes. Por ejemplo:
+- **Por hacer** + **Mes que viene**: los contratos que habrá que revisar el mes que viene.
+- **Enviadas** con **Desde** = hoy: las revisiones ya comunicadas que todavía no han entrado en vigor.
+
+La aplicación **no guarda** que un recordatorio se haya enviado: solo guarda la fecha de envío de la carta de cada revisión. Por eso, lleva tú el control de los lotes (por ejemplo, anota el rango de fechas que ya has avisado) para no enviar dos veces el mismo recordatorio.
 
 **Preparar las cartas con LibreOffice**
 
@@ -86,8 +118,8 @@ Se encuentra en el menú de la izquierda. Es **solo de consulta**: no se modific
 
 ### El proceso, en cinco pasos
 
-1. El aviso de revisión te indica que toca revisar el alquiler de un contrato.
+1. El aviso de revisión (o la opción **Por hacer** de la lista global) te indica que toca revisar el alquiler de un contrato.
 2. Abres el contrato, pulsas **Revisiones del alquiler**, introduces el porcentaje (o el incremento) y guardas. La carta queda pendiente.
-3. Consultas las cartas pendientes en la lista global y preparas la carta con LibreOffice.
+3. Consultas las cartas pendientes en la lista global (opción **Cartas pendientes**) y preparas la carta con LibreOffice.
 4. Envías la carta.
 5. Vuelves a la revisión, introduces la fecha de envío y guardas. Si quieres, adjuntas una copia con el clip.

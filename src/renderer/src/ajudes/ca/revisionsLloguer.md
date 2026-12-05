@@ -57,10 +57,42 @@ Aquesta pantalla té a dalt el lloguer actual, a sota el formulari de la revisi�
 
 Es troba al menú de l'esquerra. És **només de consulta**: no s'hi modifica res.
 
-- L'interruptor **Només pendents** (activat per defecte) mostra les cartes pendents d'enviar. Desactivat, mostra totes les revisions, també les enviades i les de 0 €. Al costat hi ha el recompte de cartes pendents.
-- Les files van ordenades pel dia d'efecte i, dins del mateix dia, pels cognoms i el nom del primer inquilí.
-- A la columna del % surt el que has escrit; si no n'hi ha cap, surt el percentatge efectiu, en gris.
-- La icona de la primera columna obre les revisions d'aquell contracte, que és on es modifica.
+Tot es tria a la caixa de **Filtres**. Al costat del títol de la caixa hi ha el recompte de les files que es veuen amb els filtres aplicats (per exemple, «Mostrant 3 de 12»). L'opció, el rang i el text es recorden mentre l'app és oberta: si vas a una altra pantalla i tornes, els trobes com els havies deixat. En tancar l'app, es torna a «Per fer» sense filtres.
+
+**Les quatre opcions**
+
+El selector de dalt segueix el circuit de la feina: **Per fer → Cartes pendents → Enviades**, i a més **Totes**. En entrar, surt **Per fer**.
+
+- **Per fer**: els contractes als quals toca revisar el lloguer. Per a cada immoble, el contracte més recent, si és vigent (sense data de fi) i la revisió està a punt o ja ha passat. Segueix **el mateix criteri que l'avís de revisió** de les altres pantalles: fins a l'aniversari de l'última revisió falten, com a molt, els dies d'avís de revisió de *Configuració*, o ja ha passat. Hi surten:
+  - la **propera revisió** (la data en què toca revisar de nou), amb l'etiqueta **Passada** (vermella) o **Pròxima** (taronja);
+  - la **data d'inici** del contracte, com a referència;
+  - l'**última revisió** registrada: dia d'efecte, %, increment aplicat i lloguer nou.
+
+  Els contractes que **no s'han revisat mai** també hi surten: l'última revisió queda buida («—») i la data d'inici fa de referència. Les files van ordenades per la propera revisió, de la més antiga a la més nova (primer les passades).
+- **Cartes pendents**: les revisions amb la carta per enviar (sense data d'enviament i amb un increment diferent de 0 €).
+- **Enviades**: les revisions amb data d'enviament. La columna de la carta mostra la data d'enviament; les files van ordenades per aquesta data, la més recent primer.
+- **Totes**: totes les revisions, també les enviades i les de 0 €.
+
+A *Cartes pendents* i *Totes*, les files van ordenades pel dia d'efecte i, dins del mateix dia, pels cognoms i el nom del primer inquilí. A la columna del % surt el que has escrit; si no n'hi ha cap, surt el percentatge efectiu, en gris. La icona de la primera columna obre les revisions d'aquell contracte, que és on es modifica. Cap opció no escriu res a la base de dades. El botó **Exportar** de dalt treu les files que es veuen (a *Per fer* no hi és).
+
+**Inquilins**
+
+Escriu-hi un nom o un cognom (o un tros): es busca en el nom i els cognoms dels dos inquilins del contracte, sense distingir majúscules ni accents. Amb més d'una paraula, hi han de ser totes. Funciona a totes les opcions. La creueta de la dreta del camp esborra la cerca.
+
+**Rang de dates**
+
+- **Des de** i **Fins a** filtren pel **dia d'efecte** de la revisió; a *Per fer*, per la data de la **propera revisió**. Els dos dies hi són inclosos i cadascun és opcional.
+- En triar **Enviades**, el rang passa a ser del primer dia del mes actual a l'últim del mes vinent. El pots canviar o netejar.
+- **Aquest mes** i **Mes vinent** omplen el rang amb el primer i l'últim dia del mes. **Netejar el rang** el buida.
+- Si *Fins a* és anterior a *Des de*, el camp ho marca en vermell i el rang no s'aplica fins que el corregeixis.
+
+**Preparar recordatoris per lots**
+
+Pots fer servir els filtres per preparar recordatoris (un correu, un missatge, una trucada) per lots. Per exemple:
+- **Per fer** + **Mes vinent**: els contractes que caldrà revisar el mes que ve.
+- **Enviades** amb **Des de** = avui: les revisions ja comunicades que encara no han entrat en vigor.
+
+L'aplicació **no desa** que un recordatori s'hagi enviat: només desa la data d'enviament de la carta de cada revisió. Per això, porta tu el control dels lots (per exemple, anota el rang de dates que ja has avisat) per no enviar dues vegades el mateix recordatori.
 
 **Preparar les cartes amb el LibreOffice**
 - Les dades de les cartes estan en una vista de la base de dades, `v_cartes_pendents`, que el LibreOffice llegeix directament. Conté les cartes pendents, amb les dades de la revisió, dels dos inquilins i de l'immoble.
@@ -84,8 +116,8 @@ Es troba al menú de l'esquerra. És **només de consulta**: no s'hi modifica re
 
 ### El circuit, en cinc passos
 
-1. L'avís de revisió t'indica que toca revisar el lloguer d'un contracte.
+1. L'avís de revisió (o l'opció **Per fer** de la llista global) t'indica que toca revisar el lloguer d'un contracte.
 2. Obres el contracte, prems **Revisions de lloguer**, escrius el % (o l'increment) i deses. La carta queda pendent.
-3. Consultes les cartes pendents a la llista global i prepares la carta amb el LibreOffice.
+3. Consultes les cartes pendents a la llista global (opció **Cartes pendents**) i prepares la carta amb el LibreOffice.
 4. Envies la carta.
 5. Tornes a la revisió, hi poses la data d'enviament i deses. Si vols, hi adjuntes la còpia amb el clip.
