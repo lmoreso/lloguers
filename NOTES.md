@@ -6,7 +6,7 @@
 
 ## Objectiu
 
-Aplicació d'escriptori per gestionar lloguers (immobles, inquilins, contractes i els seus documents), que substitueix una
+Aplicació d'escriptori per gestionar lloguers (immobles, propietaris, inquilins, contractes i els seus documents), que substitueix una
 base de dades de LibreOffice Base. Les dades d'`inmobles` i d'`inquilins` es van migrar a SQLite; `contractes` estava buida.
 
 ## Entorn
@@ -24,13 +24,18 @@ Tot penja d'una sola carpeta, per facilitar les còpies de seguretat i la portab
 ```
 ~/Lloguers/
 ├── lloguers.sqlite
-├── config.json                       ← idioma (vegeu "Multiidioma")
-└── documents/
-    ├── <id_contracte>/               ← documents dels contractes
-    │   └── <id_document>_<nom_segur>.<ext>
-    └── immobles/
-        └── <id_immoble>/             ← documents dels immobles
-            └── <id_document>_<nom_segur>.<ext>
+├── config.json                       ← idioma (vegeu "Multiidioma") i, quan es faci, format de les cartes
+├── documents/
+│   ├── <id_contracte>/               ← documents dels contractes
+│   │   └── <id_document>_<nom_segur>.<ext>
+│   └── immobles/
+│       └── <id_immoble>/             ← documents dels immobles
+│           └── <id_document>_<nom_segur>.<ext>
+└── cartes/                           ← decidit, no fet (vegeu "Exportació i cartes")
+    ├── revisions.<ext>               ← l'escriu l'app
+    ├── contractes.<ext>
+    ├── Lloguers_revisions.odb        ← el crea l'usuari al LibreOffice (un cop per màquina)
+    └── Lloguers_contractes.odb
 ```
 
 - La ruta base és `path.join(app.getPath('home'), 'Lloguers')` (amb **L majúscula**), definida un sol cop a `database.ts` (`DADES`, `docsDir`).
@@ -73,13 +78,18 @@ Tot penja d'una sola carpeta, per facilitar les còpies de seguretat i la portab
 | `004_camps_immoble_documents` | Sis columnes noves a `inmobles`; reconstrueix `documents_immoble` (sense `CHECK` de tipus, comentari opcional). |
 | `005_fianca_i_tipus_fixos` | Quatre columnes noves a `contractes`; reconstrueix `documents_contracte` (`tipus` de text); elimina `tipus_document`. |
 | `006_revisions_lloguer` | Afegeix `revisions_lloguer` (historial de revisions del lloguer), el seu índex i trigger d'auditoria, i les vistes `v_revisions_lloguer` i `v_cartes_pendents`. Només afegeix objectes. |
+| `007_propietaris` | **Propietaris i representants.** Només afegeix objectes: quatre `ALTER TABLE ... ADD COLUMN` (`inquilins.email`, `inquilins.iban`, `inmobles.superficie_llocs_comuns` i `inmobles.percentatge_finca`, **sense `CHECK`**), tres `CREATE TABLE` (`representants`, `propietaris` i `immoble_propietaris`), un índex i els triggers d'`ultima_mod`. No crea cap vista. `user_version = 7`. |
+| `008_vistes_adreca_inquilins` | `DROP VIEW` + `CREATE VIEW` de `v_revisions_lloguer` i `v_cartes_pendents` (les vistes no tenen dades: és segur): arregla `immoble_adreca` (sortia `NULL` si faltava `num_via` o `pis`) i uneix els noms dels inquilins amb `' / '`. No toca propietaris. No s'edita la `006`. **Escrita i al codi, però encara no aplicada a la BD**: s'aplicarà sola a la propera arrencada de l'app (vegeu "Pendents"). Vegeu "Exportació i cartes". |
 
 ## Esquema
 
 | Taula | Descripció |
 |---|---|
-| `inmobles` | Adreça (`via`, `num_via`, `pis`, `porta`, `codi_postal`, `localitat`, `provincia`), `ref_catastral`, `superficie_m2`, `superficie_pati`; certificat energètic (`cert_en_reg`, `cert_en_class`, `cert_en_data`, `cert_en_caduc`); cèdula d'habitabilitat (`ced_hab_reg`, `ced_hab_data`, `ced_hab_caduc`, `ced_hab_superficie_util`); cadastre i compra (`val_cadastral_total`, `val_cadastral_constr`, `any_construccio`, `data_compra`, `valor_compra`). Les dates no porten `CHECK` (contenen dades reals i el selector de dates ja protegeix l'app). |
-| `inquilins` | `nom`, `cognoms`, `nif`, `telefon_1` i els indicadors `ck_tel1_wassap` i `ck_tel1_bizum` (a l'app són `boolean`; la conversió 0/1/NULL és només a `inquilins.ts`). Cap camp és obligatori a la BD; el formulari exigeix nom o cognoms. |
+| `inmobles` | Adreça (`via`, `num_via`, `pis`, `porta`, `codi_postal`, `localitat`, `provincia`), `ref_catastral`, `superficie_m2`, `superficie_pati`; certificat energètic (`cert_en_reg`, `cert_en_class`, `cert_en_data`, `cert_en_caduc`); cèdula d'habitabilitat (`ced_hab_reg`, `ced_hab_data`, `ced_hab_caduc`, `ced_hab_superficie_util`); cadastre i compra (`val_cadastral_total`, `val_cadastral_constr`, `any_construccio`, `data_compra`, `valor_compra`); cadastre de la finca (migració 007: `superficie_llocs_comuns`, en m², i `percentatge_finca`, en %, **opcionals**; sense `CHECK`: les regles són al Main i al formulari). Les dates no porten `CHECK` (contenen dades reals i el selector de dates ja protegeix l'app). |
+| `inquilins` | `nom`, `cognoms`, `nif`, `telefon_1`, `email`, `iban` (aquests dos, de la migració 007, sense `CHECK`) i els indicadors `ck_tel1_wassap` i `ck_tel1_bizum` (a l'app són `boolean`; la conversió 0/1/NULL és només a `inquilins.ts`). L'IBAN es desa **sense espais i en majúscules**. Cap camp és obligatori a la BD; el formulari exigeix nom o cognoms. |
+| `representants` | Persones que representen propietaris. `nom`, `cognoms`, `nif`, `telefon`, `email`, `iban` (tots `TEXT`, sense `NOT NULL` ni `CHECK`; l'IBAN, sense espais i en majúscules), `afegit_el` (`NOT NULL DEFAULT (datetime('now'))`) i `ultima_mod`. Només té el trigger `representants_ultima_mod` (l'`afegit_el` el fa el `DEFAULT`). Sense índexs. |
+| `propietaris` | Persones propietàries d'immobles. `nom`, `cognoms`, `nif`, `telefon_1`, `ck_tel1_wassap` i `ck_tel1_bizum` (`INTEGER CHECK (x IN (0,1))`), `email`, `iban`, `id_representant` (FK a `representants(id)`, **sense** `ON DELETE`: un representant assignat a un propietari no es pot eliminar), `afegit_el` i `ultima_mod` (`TEXT`, sense `NOT NULL` ni `DEFAULT`). Triggers `propietaris_afegit_el` (`AFTER INSERT`) i `propietaris_ultima_mod`. Sense índexs (tampoc sobre `id_representant`). |
+| `immoble_propietaris` | Assignació d'un propietari a un immoble, amb el seu percentatge: `id`, `id_inmoble` (`NOT NULL`, `ON DELETE CASCADE`), `id_propietari` (`NOT NULL`, **sense** `CASCADE`), `percentatge` (`NUMERIC NOT NULL CHECK (percentatge > 0 AND percentatge <= 100)`), `afegit_el`, `ultima_mod`; `UNIQUE (id_inmoble, id_propietari)`; índex `idx_immoble_propietaris_propietari` (sobre `id_propietari`) i trigger `immoble_propietaris_ultima_mod`. Vegeu "Propietaris i representants". |
 | `contractes` | Vegeu "Contractes". FK a `inmobles` i a `inquilins` (dues vegades). |
 | `documents_contracte` | `id_contracte` (`ON DELETE CASCADE`), `tipus` (text, validat pel Main), `nom_original`, `ruta`, `comentaris` (opcional), `data_document` (opcional, ISO). |
 | `documents_immoble` | `id_inmoble` (`ON DELETE CASCADE`), `tipus` (text, validat pel Main), `nom_original`, `ruta`, `comentaris` (opcional), `data_document` (opcional, ISO). |
@@ -95,27 +105,34 @@ Tot penja d'una sola carpeta, per facilitar les còpies de seguretat i la portab
 - Un immoble o un inquilí **amb contractes no es pot eliminar** (`FK_VIOLADA`). Eliminar un immoble sense contractes esborra els seus documents.
 - Un contracte nou **sense** `data_fi` solapa amb qualsevol d'un altre posterior del mateix immoble: per registrar un contracte antic, hi cal posar la
   data de fi des del primer moment.
+- **Propietaris d'un immoble** (`immoble_propietaris`):
+  - Una fila per parella immoble–propietari (`UNIQUE`: un propietari no pot sortir dos cops al mateix immoble). El percentatge de cada fila és > 0 i <= 100 (`CHECK`).
+  - **Que els percentatges d'un immoble sumin exactament 100 no es pot expressar amb un `CHECK`** (cada fila no veu les altres): ho exigeixen el formulari i el Main. Si no sumen 100, no es desa.
+  - Eliminar un immoble esborra els seus vincles (`ON DELETE CASCADE`). Un propietari amb immobles assignats **no es pot eliminar** (`FK_VIOLADA`: la clau forana cap a `propietaris` no porta `CASCADE`).
+  - **Regles del Main** (`src/main/propietaris.ts`, `desarPropietarisImmoble`): cada percentatge > 0 i <= 100; un propietari no es repeteix dins l'immoble; la suma es comprova **en centèsimes** i ha de ser exactament 100 (10000). **Un immoble pot no tenir propietaris** (llista buida: no hi ha res a sumar) i **no hi ha màxim** de propietaris. Es desa tot en una **transacció**: s'esborren les files de l'immoble i es tornen a inserir.
+  - **Errors**: el formulari mostra `immobles.validacio.suma100` ("Els percentatges han de sumar exactament 100 (ara sumen N)."). Si l'error arriba del Main, és un `Error` genèric: `traduirError` el converteix en `DESCONEGUT` ("S'ha produït un error inesperat."). No hi ha cap `CodiError` propi per a la suma.
 
 ## Immobles
 
 - **Llista** (`/immobles`): `Id`, adreça, localitat, referència cadastral, superfície (amb `m²`), **Avisos** (caducitats del certificat i de la cèdula i
   l'etiqueta "Contractes amb avisos"), icona d'editar a la primera columna i un menú d'accions (**Contractes, Documents, Editar, Eliminar**).
 - **Avisos de caducitat**: certificat i cèdula, a **60 dies** (`DIES_AVIS`) i també un cop caducats. El dia de caducitat el document encara és vigent.
-- **"Contractes amb avisos"**: algun dels contractes que surten a "Últims contractes" (els en curs i l'últim) té algun avís. No compten els tancats antics:
+- **"Contractes amb avisos"**: algun dels contractes que surten a la pantalla Contractes amb el filtre per defecte (els en curs i l'últim; abans, "Últims contractes") té algun avís. No compten els tancats antics:
   un "Devolució pendent" de fa anys avisaria per sempre. Surt a la llista i a la barra taronja de l'edició.
 - **Edició** (`/immobles/nou` i `/immobles/:id`), en pantalla pròpia:
   - Títol "Editar immoble" amb el subtítol "Id N: adreça" (o "Nou immoble", sense subtítol), barra taronja d'avisos i **una sola fila de botons**:
     *Contractes*, *Documents*, *Immoble nou* i *Eliminar* a l'esquerra; *Tornar* i *Desar* a la dreta. Res a sota. El botó *Desar* queda enllaçat amb el
     formulari per l'atribut `form`.
-  - Dues pestanyes amb la capçalera sempre visible: **Adreça i cadastre** (Adreça; Cadastre: referència, superfície, superfície del pati, valors
-    cadastrals, any de construcció, data i valor de compra) i **Certificat i cèdula** (Certificat energètic; Cèdula d'habitabilitat amb la superfície útil).
+  - **Quatre pestanyes** amb la capçalera sempre visible: **Adreça**, **Cadastre** (referència, superfície, superfície del pati, **superfície de llocs comuns i percentatge de la finca**, valors
+    cadastrals, any de construcció, data i valor de compra), **Certificat i cèdula** (Certificat energètic; Cèdula d'habitabilitat amb la superfície útil) i **Propietaris**. Els camps nous de la finca es fan amb `CampNumeric` (`superficie` i `percentatge`).
+  - **Propietaris** (pestanya pròpia, amb un `Fieldset` "Propietaris"): llista editable (propietari i percentatge). `FitxaImmoble` carrega `propietaris.obtenir()` i `propietaris.deImmoble(id)`. **Es desen amb el botó *Desar* de l'immoble**: primer es desa l'immoble i després es crida `desarDeImmoble`, però només si la pestanya ha canviat, o si l'immoble és nou i té propietaris. Si la validació falla, el formulari salta a la pestanya Propietaris. Regles i errors, a "Regles de negoci".
   - **Desar es queda a la pantalla** (refresca subtítol i avisos); un immoble nou passa a `/immobles/:id`. Si la validació falla, el formulari canvia a la
     pestanya del primer camp amb error.
   - **Canvis sense desar** (`form.isDirty()`): *Tornar* i els botons que canvien de pantalla pregunten (`CanvisSenseDesar`: Desar i continuar / Descartar /
     Cancel·lar). **No cobreix el menú lateral ni `Ctrl+R`**: `HashRouter` no té `useBlocker` (caldria un router de dades). **Ctrl+S** desa, **Intro no desa** i **Escape** fa el
     mateix que Tornar (cap dels dos actua amb una finestra o un desplegable visible: `hiHaCapaOberta`).
   - **Validacions** (formulari i Main, `validacionsImmoble.ts`), cada regla entre dos camps només si hi són els dos: superfície útil <= superfície; valor
-    cadastral de la construcció <= total; data de compra >= 1 de gener de l'any de construcció; any entre 1800 i l'any actual; imports >= 0.
+    cadastral de la construcció <= total; data de compra >= 1 de gener de l'any de construcció; any entre 1800 i l'any actual; imports >= 0. Camps de la finca (opcionals): `superficie_llocs_comuns` ha de ser un nombre finit >= 0 (sense màxim) i `percentatge_finca` un nombre finit entre 0 i 100, **tots dos inclosos**. El formulari aplica els mateixos límits (clau `immobles.validacio.percentatgeFinca`).
 - **Documents d'immoble** (`/immobles/:id/documents`):
   - Tipus (llista fixa al codi, `TIPUS_DOCUMENT_IMMOBLE`): `certificat_energetic`, `cedula_habitabilitat`, `fitxa_cadastral`, `fotos`, `altres`.
   - **Documents únics** (`TIPUS_UNICS_IMMOBLE`: certificat, cèdula i fitxa cadastral): un sol document per immoble, garantit **només per l'app**. Es
@@ -128,9 +145,22 @@ Tot penja d'una sola carpeta, per facilitar les còpies de seguretat i la portab
   - **Adjuntar**: tipus, data i comentari comuns; **el comentari és opcional**. Una fila per fitxer, ordenats pel nom (ordre numèric: `x2` abans de `x10`);
     amb més d'un, el comentari es numera (`1. Sala`; sense comentari, `1.`; amb zero davant a partir de 10).
 
+## Propietaris i representants
+
+- **Model**: un immoble pot tenir **diversos propietaris** (o cap), cadascun amb el seu percentatge (la suma és 100). Les dades personals dels propietaris són com les dels inquilins (telèfon, WhatsApp, Bizum), amb email i IBAN. Un propietari pot tenir un **representant** (`propietaris.id_representant`). Els representants **només** es lliguen als propietaris: no tenen cap relació amb inquilins ni amb immobles.
+- **Dades personals compartides** (`src/shared/dadesPersona.ts`, les fan servir el Main i el Renderer): `emailValid`, `ibanValid`, `normalitzaIban` (l'IBAN es desa **sense espais i en majúscules**) i `formatIban` (per mostrar-lo amb grups). Les validacions es fan al formulari **i** al Main, com sempre.
+- **API** (als dos fitxers del preload, `index.ts` i `index.d.ts`):
+  - Bloc `propietaris`: `obtenir()`, `obtenirUn(id)`, `crear(dades)`, `actualitzar(id, dades)`, `eliminar(id)`, `deImmoble(idInmoble)` (els propietaris d'un immoble, amb el percentatge), `nomsPerImmoble()` (els noms dels propietaris de cada immoble, per a la llista d'immobles) i `desarDeImmoble(idInmoble, files)`.
+  - Bloc `representants`: `obtenir()`, `crear(dades)`, `actualitzar(id, dades)` i `eliminar(id)` (no té `obtenirUn`).
+- **Pantalles i rutes** (`lloguers.tsx`): **Propietaris** a `/propietaris` (llista, `Propietaris.tsx`) i `/propietaris/nou` i `/propietaris/:id` (alta i edició en pantalla pròpia, `FitxaPropietari.tsx`). **Representants** a `/representants` (llista, `Representants.tsx`), amb l'alta i l'edició en un **modal** (`FormulariRepresentant.tsx`). Totes dues surten al menú lateral (`menu.propietaris` i `menu.representants`), darrere d'Inquilins. L'assignació de propietaris a un immoble es fa des de l'edició de l'immoble (vegeu "Immobles").
+
 ## Inquilins
 
-- Llista (`/inquilins`) amb alta i edició en **modal**, validació (cal nom o cognoms) i eliminació amb confirmació. Edició i eliminació, icones amb `Tooltip`.
+- **Llista** (`/inquilins`, amb `PantallaTaula`: capçalera fixa): nom, cognoms, NIF, telèfon, WhatsApp, Bizum, **email i IBAN**; icona d'editar a la primera columna i d'eliminar a l'última, amb `Tooltip`; eliminació amb confirmació. L'ordre el fa el Main amb `localeCompare('ca')` (SQLite ordena en binari).
+- **Alta i edició en pantalla pròpia** (`FitxaInquili.tsx`, `/inquilins/nou` i `/inquilins/:id`): substitueix el modal `FormulariInquili`, que s'ha eliminat. El botó *Tornar* és a la dreta del títol.
+- **Des del contracte**: la icona "Editar l'inquilí" del formulari de contracte porta a `/inquilins/:id` (amb `anarAmbGuarda`: pregunta abans de sortir si hi ha canvis sense desar). El formulari de contracte ja no refresca la llista d'inquilins en tornar (l'antic `onInquilinsCanvi` s'ha eliminat).
+- **Validació** (formulari i Main, `inquilins.ts` amb `dadesPersona.ts`): cal nom o cognoms; l'email i l'IBAN, si s'informen, han de ser vàlids. L'IBAN es desa normalitzat.
+- Un inquilí amb contractes no es pot eliminar (`FK_VIOLADA`).
 
 ## Contractes
 
@@ -173,9 +203,7 @@ dues o cap; les dades de devolució (dates, import i motiu) només amb el contra
   (`data_ultima_revisio = data_inici`) **i no té cap fila a `revisions_lloguer`**, el lloguer actual i la data segueixen el lloguer inicial i la data d'inici. La
   comprovació de les revisions evita que una revisió amb el dia d'efecte igual al d'inici es confongui amb "mai revisat".
 - Els contractes revisats **abans** que existís l'historial no tenen files a `revisions_lloguer`: la primera revisió nova en captura el lloguer i la data actuals, i
-  eliminar-la els restaura. A la BD real, els contractes que ja estaven revisats van rebre (una sola vegada, per SQL) una **fila consolidada**: `data_efecte` = `data_ultima_revisio`,
-  anterior = lloguer inicial i data d'inici, increment = la diferència, sense %, `data_enviament` = el dia d'efecte (no és pendent) i comentari «Revisió anterior a l'historial
-  (consolidada)». Per recuperar-ne el detall, s'elimina la fila (restaura el lloguer i la data inicials) i es tornen a introduir les revisions cronològicament.
+  eliminar-la els restaura.
 
 ### Formulari (`/immobles/:id/contractes/nou` i `/immobles/:id/contractes/:idContracte`)
 
@@ -187,7 +215,7 @@ dues o cap; les dades de devolució (dates, import i motiu) només amb el contra
   poden quedar muntats i amagats). *Eliminar* no pregunta pels canvis.
 - **Desar es queda a la pantalla**; un contracte nou passa a l'edició. Si la validació falla, canvia a la pestanya del primer camp amb error.
 - **Pestanya Dades**:
-  - *Dades del contracte*: immoble (de només lectura), inquilins (desplegables cercables, cadascun amb una icona a la dreta per **editar l'inquilí** a la mateixa finestra de la pantalla d'Inquilins; la del segon només és activa si n'hi ha un; l'inquilí és compartit per tots els seus contractes i el canvi no embruta el formulari), *Inici* (amb el clip del document *Contracte*), *Fi prevista* i comentari.
+  - *Dades del contracte*: immoble (de només lectura), inquilins (desplegables cercables, amb la icona "Editar l'inquilí" que porta a la fitxa de l'inquilí), *Inici* (amb el clip del document *Contracte*), *Fi prevista* i comentari.
   - *Lloguer*: primera fila *Lloguer inicial*, *Fiança INCASOL* i *Fiança addicional*; segona fila (en editar) *Lloguer actual* i *Última revisió* (de només lectura) i
     el botó *Revisions de lloguer* a la dreta: porta a la pantalla de revisions del contracte (preguntant abans si hi ha canvis sense desar), també amb el contracte tancat.
   - *Tancament*: *Data de fi* (**sempre editable**, també en un contracte nou), *Motiu de fi*, *Import a retornar* i *Justificació de l'import a retornar*
@@ -227,7 +255,7 @@ dues o cap; les dades de devolució (dates, import i motiu) només amb el contra
 | Falten documents | Una data (model 2, notificació o sol·licitud de devolució) sense el document del seu tipus; o la data de l'ingrés, sense data de notificació, sense el rebut | tots |
 | Devolució pendent | Contracte tancat amb model 2, notificació o sol·licitud i **sense data d'abonament** | contractes tancats |
 
-Es calculen a `utils/avisosContracte.ts` (les mateixes funcions per a les llistes, "Últims contractes", la barra de l'edició i l'etiqueta d'Immobles) i es comparen sempre
+Es calculen a `utils/avisosContracte.ts` (les mateixes funcions per a les llistes, la pantalla Contractes, la barra de l'edició i l'etiqueta d'Immobles; el criteri "a punt o caducat" de la revisió és una sola funció, `estatRevisio(c, config)`, que fan servir `avisos()` i la pantalla de Revisions) i es comparen sempre
 només els dies, en hora local. Risc assumit: un contracte antic amb la fiança ja retornada però no anotada avisa fins que s'hi posa l'abonament. Els indicadors de
 documents (`te_doc_model2`, `te_doc_notificacio`, `te_doc_model3`, `te_doc_rebut`) els calcula el Main amb un `EXISTS` sobre `documents_contracte`, i `carta_pendent`
 amb un `EXISTS` sobre `revisions_lloguer`.
@@ -236,12 +264,21 @@ amb un `EXISTS` sobre `revisions_lloguer`.
 
 - **Llista d'un immoble** (`/immobles/:id/contractes`, s'hi entra des d'Immobles): l'últim primer (`data_inici` descendent), amb els dos inquilins (`JOIN` al Main), estat
   *Vigent* / *Tancat*, dates, lloguer actual, avisos apilats i un menú d'accions. Títol i, a sota, *Afegir* (esquerra) i *Tornar* (dreta), amb icona. Icona d'editar a la primera columna.
-- **Menú d'accions** (també a "Últims contractes"): **Documents, Editar i Eliminar**, igual per a vigents i tancats. Tancar un contracte, la devolució de la fiança i la revisió del
+- **Menú d'accions** (també a la pantalla Contractes): **Documents, Editar i Eliminar**, igual per a vigents i tancats. Tancar un contracte, la devolució de la fiança i la revisió del
   lloguer es fan des del formulari. Eliminar demana confirmació i avisa que s'esborren la fiança i els documents adjunts (fitxers inclosos).
-- **Últims contractes** (`/ultims-contractes`): una fila per contracte, amb l'adreça repetida si un immoble en té dos. De cada immoble surten els contractes **en curs**
-  (sense `data_fi`, o amb `data_fi` d'avui o posterior) **més el de `data_inici` més recent** (en empat, l'`id` més alt). Així: un vigent amb un d'antic, només el vigent; un
-  tancat a futur amb un de posterior, els dos; tots acabats, només l'últim. Els immobles sense contracte hi surten ("Sense contracte" i un botó *Afegir*). Només dos estats
-  visibles (un tancat a futur surt com a *Tancat*, amb la data de fi a la columna). L'adreça porta a la llista de contractes de l'immoble.
+- **Contractes** (abans "Últims contractes"; ruta `/ultims-contractes`, que no ha canviat; entrada **"Contractes"** al menú lateral): **tots els contractes**, una fila per contracte i amb l'adreça repetida si un immoble en té dos. Ordre: per immoble (l'ordre de la consulta d'immobles del Main: localitat, via, número, pis i porta, **en ordre binari** d'SQLite, sense `localeCompare`; la pantalla no el torna a ordenar) i, dins de cada immoble, `data_inici` descendent (el més recent primer; en empat, `id` descendent). Tots els filtres són a una caixa de filtres (`FiltresUltimsContractes`), amb un selector de quatre opcions:
+  - **Més recents + vigents** (**per defecte** el primer cop que s'entra): el que feia la pantalla "Últims contractes". És la **unió** de dos conjunts: els contractes **en curs** i **el més recent** de cada immoble, encara que estigui tancat. Així: un vigent amb un d'antic, només el vigent; un tancat a futur amb un de posterior, els dos; tots acabats, només l'últim.
+  - **Només els més recents**: un sol contracte per immoble, el primer de la llista (`data_inici` més alta; en empat, l'`id` més alt). Pot ser un contracte **futur**.
+  - **Només els vigents**: els contractes en curs.
+  - **Tots**.
+  - **Criteris** (`utils/filtresUltimsContractes.ts`, `filesDeLaVista`):
+    - **En curs** (variable `enCurs`): `data_fi` buida **o** `data_fi >= avui`. Només mira `data_fi`: no mira `data_inici` (un contracte que encara no ha començat també hi entra) ni `d_fi_prevista`. La comparació és de text ISO, amb "avui" en hora local (`dayjs().format('YYYY-MM-DD')`).
+    - **El més recent**: el primer de cada immoble, segons l'ordre que dona el Main (`ORDER BY data_inici DESC, id DESC`).
+  - **Immobles sense contracte**: surten (una fila amb "Immoble sense contractes informats", la icona *+* per afegir-ne un i les accions sense contracte) a **Més recents + vigents**, **Només els més recents** i **Tots**; **no** surten a **Només els vigents**. Els filtres de la caixa també hi actuen: l'estat té l'opció "Sense contracte"; amb text al filtre d'inquilins, o amb algun dels interruptors activat, aquestes files no passen mai.
+  - **Diferència amb el filtre Estat de la caixa** (`estatsDeLaFila`): allà *Vigent* vol dir només `data_fi` buida, i qualsevol contracte amb data de fi és *Tancat*, encara que sigui futura; *Futur* vol dir `data_inici > avui`. Per tant, un contracte tancat a futur surt a "Només els vigents", però el filtre d'estat el classifica com a *Tancat*.
+  - Només dos estats visibles (un tancat a futur surt com a *Tancat*, amb la data de fi a la columna). L'adreça porta a la llista de contractes de l'immoble.
+  - La pantalla llegeix les dades amb `window.api.contractes.tots()` (immobles amb **tots** els seus contractes, el més recent primer: `data_inici` descendent i `id` descendent) i filtra al Renderer; canviar d'opció no torna a llegir la BD. **`contractes.ultims()` no s'ha canviat**: continuen fent-lo servir la llista d'Immobles i l'edició d'immoble.
+  - El filtre triat es **recorda mentre l'app és oberta** (memòria de mòdul, `utils/filtresUltimsContractes.ts`); es perd en tancar l'app. L'exportació exporta el que es veu.
 
 ### Revisions de lloguer
 
@@ -264,45 +301,158 @@ amb un `EXISTS` sobre `revisions_lloguer`.
   posa igual al calculat, i després es pot modificar a mà), *Lloguer nou* (desactivat), *Dia d'efecte* (per defecte, l'aniversari de l'última revisió), *Data d'enviament* i *Comentari*.
   S'obre amb l'última revisió si és pendent; si no, amb una de nova. **Amb el contracte tancat és de consulta**: no es creen revisions noves, però l'última es pot modificar o eliminar.
   Sota, l'**historial** (l'última primer, amb alçada màxima, scroll i capçalera fixa; el llapis només a l'última).
-- **Pantalla global** (`/revisions`, entrada pròpia al menú lateral, **només de consulta**): interruptor **"Només pendents"** (activat per defecte), recompte de cartes pendents i taula
-  ordenada pel **dia d'efecte** i després pels **cognoms i el nom del primer inquilí**. L'ordre dels noms es fa al Main amb `localeCompare` en català: SQLite ordena en binari i "Àlvarez"
-  quedaria després de "Zamora". Una icona a la primera columna porta a la pantalla de revisions del contracte.
+- **Pantalla global** (`/revisions`, entrada pròpia al menú lateral, **només de consulta**; fitxer `Revisions.tsx`). Representa el circuit de la feina **Per fer → Cartes pendents → Enviades**, més "Totes". Tot és a una **caixa de filtres** (`FiltresRevisions`: `Fieldset` amb la llegenda `t('comu.filtres')` i, a continuació, el recompte "Mostrant N de M"):
+  - **Selector d'estat** (substitueix l'antic interruptor "Només pendents"), **per defecte "Per fer"**:
+    - **Per fer**: per a cada immoble, el contracte més recent (`data_inici` descendent, en empat `id` descendent) **si és vigent** i compleix el criteri de l'avís de revisió (`estatRevisio(c, config) !== null`: a `config.diesAvisRevisioLloguer` dies o menys de l'aniversari de `data_ultima_revisio`, o ja passat). Mostra la **data prevista** de la propera revisió (l'aniversari) amb l'etiqueta **Passada / Pròxima** (claus `contractes.avisos.estatCaducitat.revisio.*`) i l'**última revisió registrada** (dia d'efecte, %, increment aplicat, lloguer nou). Un contracte **mai revisat** també hi surt: l'última revisió és "—" i la referència és la data d'inici. Ordre: data prevista ascendent (primer les passades), i en empat, cognoms i nom (`localeCompare('ca')`). La icona de la primera columna porta a la pantalla de revisions del contracte. **No escriu a la BD**: en registrar una revisió, `data_ultima_revisio` es mou un any i el contracte surt sol de la llista.
+    - **Cartes pendents**: sense `data_enviament` i amb increment diferent de 0 (el que feia l'interruptor activat).
+    - **Enviades**: revisions amb `data_enviament`, ordenades per **data d'enviament descendent**; la capçalera de la columna de la carta passa a "Data d'enviament".
+    - **Totes**: totes les revisions registrades (enviades, pendents i les de 0 €).
+  - **Filtre de text per inquilí** (a totes les opcions): cerca als dos inquilins, nom i cognoms, sense distingir majúscules ni accents (`conteTotesLesParaules`, `utils/text.ts`).
+  - **Rang de dates** (a totes les opcions): dos `CampData`, "Des de" i "Fins a", tots dos **inclosos** i opcionals (buits per defecte). Filtra **sempre per la data d'efecte** (a "Per fer", per la data prevista). Accessos directes **Aquest mes** i **Mes vinent**, i un botó per netejar el rang. Un rang invers (Des de > Fins a) mostra l'error al camp "Fins a" i **no s'aplica**.
+  - **Recompte**: files visibles / files de l'opció abans del text i del rang.
+  - **Estat recordat** mentre l'app és oberta (opció, rang i text; memòria de mòdul a `utils/filtresRevisions.ts`); canviar d'opció fa scroll a dalt.
+  - **Dades i filtratge**: la pantalla llegeix una sola vegada `window.api.revisions.llistat(false)` (totes les revisions, ja ordenades pel Main: efecte descendent i, després, cognoms i nom del primer inquilí amb `localeCompare('ca')`, perquè SQLite ordena en binari) i `window.api.contractes.tots()`, i filtra tot al **Renderer**. El Main, l'IPC, el preload i les vistes **no s'han tocat**.
+  - **Exportació**: exporta les files visibles a Cartes pendents, Enviades i Totes; a "Per fer" no hi ha botó (són contractes, no revisions).
+  - **Teclat**: aquesta pantalla no té gestor de Ctrl+S ni d'Escape (és de consulta); Escape dins del calendari només el tanca.
+  - **Recordatoris de revisió**: l'app **no desa** si un recordatori s'ha enviat. Es preparen per lots amb els filtres (p. ex. "Per fer" + "Mes vinent", o "Enviades" + "Des de" = avui); el manual d'ajuda ho explica (vegeu "Manuals d'ajuda").
 - **Vistes per a les cartes** (LibreOffice): `v_revisions_lloguer` porta totes les revisions amb les dades dels dos inquilins (el segon, en blanc si no n'hi ha), les bàsiques de l'immoble
   i les del contracte. Cada dada va **en dues versions**: la crua (per ordenar o calcular) i una de text (`..._text`: dates `DD/MM/AAAA`, imports amb punt de milers i coma, sense el símbol
   `€`). Hi ha `inquilins_noms` ("Anna Puig i Joan Mas") i el % introduït i l'efectiu. `v_cartes_pendents` és la mateixa filtrada: **sense data d'enviament i sense increments de 0 €**.
-  El seu `ORDER BY` és binari: el LibreOffice ordena pel seu compte. La connexió és **directa a la vista** (controlador ODBC/JDBC, que gestiona l'usuari); no hi ha botó d'exportar.
-- **Avís "Carta pendent"**: etiqueta a les llistes i a "Últims contractes", línia a la barra d'avisos de l'edició del contracte, i compta per a "Contractes amb avisos" d'Immobles.
+  El seu `ORDER BY` és binari: el LibreOffice ordena pel seu compte. La connexió directa a la vista per **ODBC queda aparcada** (filtrar des de l'app és complicat): les cartes es fan
+  **amb un fitxer exportat** (vegeu "Exportació i cartes"). Les vistes es mantenen: els seus noms de columna són la referència dels noms fixos de l'exportació.
+- **Avís "Carta pendent"**: etiqueta a les llistes i a la pantalla Contractes, línia a la barra d'avisos de l'edició del contracte, i compta per a "Contractes amb avisos" d'Immobles.
   Surt també als contractes tancats.
+
+## Exportació i cartes
+
+**Estat**: anàlisi tancada per a **Revisions**; quan funcioni, s'aplicarà igual a **Contractes**. No programat. Guia d'usuari (configuració del LibreOffice i combinació de
+correspondència): `src/renderer/src/ajudes/ca/` (còpia al projecte: `claude/Guia ODBC i combinació de correspondència.md`).
+
+### Situació actual
+
+A Contractes i a Cartes de revisió, un botó d'exportar obre un modal per triar el format (`.ods`, `.xlsx` o `.csv`) i després el diàleg del sistema per triar ruta i nom. Exporta
+totes les dades dels registres visibles amb títols de columna **traduïts** (`DadesExportacioRevisions`, que rep `RevisioLlistat[]` i `t` i retorna `ColumnaIFilesExport`).
+
+Error corregit a l'exportació d'Immobles i Contractes (`exportImmoblesIContractes.ts`): l'estat de caducitat de la **revisió** es traduïa amb la clau de la **fi** de contracte (`...estatCaducitat.fi...`); ara fa servir `...estatCaducitat.revisio...`.
+
+### Com es fan les cartes (flux decidit)
+
+1. L'usuari filtra la llista (o és a l'edició d'un registre) i tria **Exportar → Actualitzar les dades de les cartes**.
+2. El Main escriu el fitxer a una **ruta i un nom fixos** (`~/Lloguers/cartes/revisions.<ext>`), sobreescrivint l'anterior, amb **columnes de nom fix**.
+3. L'usuari obre la plantilla (`.ott`) al Writer. La plantilla apunta a una font de dades registrada (`Lloguers_revisions`, un `.odb` a `cartes/`) que llegeix aquest fitxer;
+   el Writer el torna a llegir **cada cop que s'obre la plantilla** (provat).
+
+L'app **no** crea ni registra els `.odb` (el registre és al perfil del LibreOffice): ho fa l'usuari un cop per màquina, amb **el mateix nom registrat** a totes (pas descrit a la guia).
+Les plantilles guarden el **nom registrat**, no la ruta del fitxer.
+
+### Definició única de columnes
+
+Un sol array per entitat, genèric, que serveix per als dos modes:
+
+```ts
+type TipusColumna = 'numero' | 'decimal' | 'moneda' | 'data' | 'text'
+
+interface DefColumna<T> {
+  titol?: string | ((t: TFunction) => string) // clau i18n, o funció per als títols compostos; sense titol → no surt al mode usuari
+  nom?: string                                // nom fix; sense nom → no surt al mode cartes
+  nomText?: string                            // només si el _text no es diu <nom>_text (increment_aplicat → increment_text)
+  tipus: TipusColumna
+  valor: keyof T | ((fila: T) => ValorCela)  // camp (comprovat per TypeScript) o càlcul (p. ex. inquilins_noms)
+}
+
+function construirExportacio<T>(defs: DefColumna<T>[], dades: T[], mode: 'usuari' | 'cartes', t: TFunction): ColumnaIFilesExport
+```
+
+- L'array és una constant del mòdul (`COLUMNES_REVISIONS`; després `COLUMNES_CONTRACTES`): guarda **claus** d'i18n, no textos traduïts. `DadesExportacioRevisions` queda com
+  una crida a `construirExportacio`.
+- **Mode usuari**: les columnes amb `titol`, traduïdes, **sense** columnes `_text`. Format i ruta: modal + diàleg del sistema (com ara).
+- **Mode cartes**: les columnes amb `nom`. Cada columna de tipus `data`, `moneda` o `decimal` genera, **just després**, `<nom>_text` amb el valor formatat. `numero` (els `id`) i
+  `text` no en generen. Els `_text` **no es defineixen** a l'array: els genera la regla.
+- **Format dels `_text`**: fix, **independent de l'idioma de l'app** i idèntic al de les vistes (dates `DD/MM/AAAA`, imports `1.234,56` sense `€`, percentatges amb coma). Valor
+  nul → `''`.
+- **Noms fixos = noms de columna de `v_revisions_lloguer`** (sense els `_text`, que surten de la regla). Així una plantilla pot canviar entre fitxer i vista (Intercanvia la base de
+  dades) sense refer els camps. Les columnes que no són a la vista (NIF, telèfon...) segueixen la mateixa convenció.
+- **Comprovació en desenvolupament** (prova o `console.assert`): noms `^[a-z][a-z0-9_]*$`, sense repetits, i cap `<nom>_text` igual a un altre nom (el Base reanomenaria la
+  columna i la plantilla la perdria).
+
+### Fitxer de les cartes
+
+- **Ruta**: la decideix el **Main** (el Renderer no envia rutes): `~/Lloguers/cartes/<tipus>.<ext>`, amb `<tipus>` = `revisions` (després `contractes`). El Renderer envia les
+  dades i el tipus. El Main crea la carpeta si no hi és i sobreescriu el fitxer.
+- **Nom del full**: fix, igual que el tipus (`revisions`). El Base el mostra com a nom de taula: si canvia, la plantilla perd l'enllaç.
+- **Format**: el de la **Configuració** (`config.json`, camp nou, per defecte `ods`; opcions `ods`, `xlsx`, `csv`). Al costat del selector, avís: si es canvia, cal tornar a crear les
+  fonts de dades del LibreOffice (l'`.odb` apunta al fitxer de l'altre format). El `.csv` es registra al Base com a connexió **Text** (apartat propi a la guia, pendent).
+- **Fitxer bloquejat** (obert amb el Calc): error clar, amb un `CodiError` nou (`FITXER_BLOQUEJAT`, proposat).
+
+### Interfície
+
+- Un sol botó **Exportar** amb un **menú desplegable** (no dos botons: és la mateixa família d'accions, ocupa el mateix espai i admet opcions futures com "Obrir la carta…" quan
+  hi hagi gestió de plantilles). Cada opció porta una línia d'ajuda en gris:
+  1. **Desar les dades en un fitxer…** — *Tries el format i on desar-lo.* (Modal de format + diàleg del sistema; els punts suspensius indiquen que s'obre un diàleg.)
+  2. **Actualitzar les dades de les cartes** — *Substitueix les dades de l'exportació anterior.* (Directa, sense diàleg.) La línia d'ajuda **no** esmenta el Writer.
+- On: llistes de **Revisions** i de **Contractes** (registres visibles) i pantalles d'**edició de revisió** i d'**edició de contracte** (una sola fila).
+- Opció 2: desactivada si no hi ha cap fila visible. En acabar, notificació amb el recompte: *"Dades de 12 cartes actualitzades."* (o *"... d'1 carta ..."*).
+- **No** hi ha botó propi per obrir el Writer ni gestió de plantilles (de moment, confús); l'usuari obre la plantilla pel seu compte.
+
+### Comparació amb `v_revisions_lloguer` (fet)
+
+- Els 30 camps de l'exportació actual **ja es diuen igual** que a la vista (`id_revisio`, `data_efecte`, `inquili_nom`, `immoble_via`, `inquilins_noms`...): el `nom` fix de cada
+  columna és el mateix camp de `RevisioLlistat`.
+- **Única excepció de `_text`**: a la vista, el text de `increment_aplicat` es diu **`increment_text`** (no `increment_aplicat_text`). `DefColumna` porta un camp opcional
+  **`nomText?: string`** per sobreescriure el nom generat; només el fa servir aquesta columna.
+- Columnes `_text` (les mateixes que la vista): `data_efecte`, `lloguer_anterior`, `increment_aplicat` (→ `increment_text`), `lloguer_nou`, `percentatge`, `percentatge_efectiu`,
+  `data_enviament`, `contracte_data_inici`. Els `id` i els camps de text no en porten.
+- **Al mode cartes s'afegeixen** (sense `titol`): `inquili_nom_complet` i `inquili2_nom_complet` (nom i cognoms; el del segon, buit si no n'hi ha), útils per a l'encapçalament de la
+  carta. No s'exporten `inquili_id`, `inquili2_id`, ni els indicadors de WhatsApp i Bizum.
+- **Regles de format** (les de la vista, reproduïdes en una funció pròpia, **no** amb `Intl`: `ca-ES` i `es-ES` no posen el punt de milers en números de quatre xifres, `1234,56`):
+  - `data`: `DD/MM/AAAA`.
+  - `moneda`: signe `-` si és negatiu, punt de milers, coma i **2 decimals**, sense `€` (`1.234,56`, `-12,50`). Diferència acceptada: la vista no posa el segon punt a partir del
+    milió (`1234.567,89`); la funció sí.
+  - `decimal` (percentatges): **2 decimals** amb coma, **sense** punt de milers (`2,35`, `-1,50`).
+  - Nul → `''`.
+- **Error a la vista**: `immoble_adreca` concatena amb `||`, i en SQLite qualsevol part `NULL` (`num_via`, `pis`) fa `NULL` tota l'adreça. `RevisioLlistat` la llegeix de la vista,
+  així que surt buida a la pantalla de revisions i a l'exportació. **Solució** (decidida, esborrany fet): migració `008_vistes_adreca_inquilins` (**encara no aplicada**, vegeu la taula de migracions) que fa `DROP VIEW` + `CREATE VIEW` de `v_revisions_lloguer` i
+  `v_cartes_pendents` (les vistes no tenen dades: és segur) amb cada part opcional dins d'un `CASE`/`coalesce`, com ja es fa amb `porta`, i el mateix format que `utils/adreca`.
+  No s'edita la `006`. La mateixa migració canvia `inquilins_noms` perquè uneixi els dos noms amb `' / '` (en lloc de `' i '`).
+- **`inquilins_noms`**: la vista uneix els noms amb `' i '` fix; l'exportació d'usuari fa servir `nomsInquilins1i2`, amb la conjunció **traduïda**. Es resol amb dues definicions a
+  l'array (sense camps nous a `DefColumna`), mentre la conjunció de l'app sigui traduïda: una amb només `titol` i el càlcul traduït (mode usuari) i una altra amb només `nom: 'inquilins_noms'` i el valor de la vista (mode cartes,
+  `' / '` fix des de la `008`). Proposat: que `nomsInquilins1i2` també faci servir `' / '`; llavors n'hi ha prou amb una sola definició.
+- **`nom_fitxer`** (nou, només mode cartes, tipus `text`): nom per als documents que genera la combinació (el Writer el pot fer servir com a nom de fitxer de cada carta).
+  Format: `revisions_<nom i cognoms del primer inquilí>_<data_efecte AAAA-MM-DD>`, p. ex. `revisions_Anna Puig Soler_2026-12-01`. El prefix és fix (no es tradueix). Es neteja
+  amb la mateixa regla que `nomSegur` (cal moure-la a `src/shared/` perquè el Renderer la pugui fer servir). Sense nom ni cognoms: `revisions_<id_revisio>_<data>`. Pendent de
+  confirmar el separador (`_` o ` - `).
+
+### Pendent abans de programar
+
+- Literals nous a `ca.json` i `es.json` (menú, ajudes, notificació, error, opció de Configuració).
 
 ## Convencions de l'app
 
 - **Main i Renderer**: tota la lògica de BD i fitxers és al **Main**; React només crida per IPC (`window.api.*`), amb els tipus a `src/preload/index.d.ts`. Cada bloc nou de l'API
   s'afegeix als **dos** fitxers del preload (`index.ts` i `index.d.ts`) i **dins de `api`**, no dins d'un altre bloc (si s'oblida, el `typecheck` falla només a l'`.d.ts`: la consola de
-  les DevTools no comprova tipus). Blocs actuals: `inmobles`, `inquilins`, `config`, `contractes`, `documents`, `documentsImmoble`, `revisions` i `app` (versió i obrir enllaços).
+  les DevTools no comprova tipus). Blocs actuals: `inmobles`, `inquilins`, `propietaris`, `representants`, `config`, `contractes`, `documents`, `documentsImmoble`, `revisions` i `app` (versió i obrir enllaços).
 - **Resposta dels handlers**: `Resultat<T> = { ok: true; dades: T } | { ok: false; error: CodiError }`. `CodiError`: `CONTRACTE_SOLAPAT`, `FK_VIOLADA`, `CHECK_VIOLAT`,
   `FITXER_NO_TROBAT`, `DESCONEGUT`. El Main converteix les excepcions de `better-sqlite3` (`SQLITE_CONSTRAINT_TRIGGER`, `_FOREIGNKEY`, `_CHECK`) amb `traduirError`, mai retorna
   el text de SQLite; el Renderer ho tradueix amb `t('errors.<CODI>')` i `esOk(resposta)` (`utils/resultat.ts`) notifica l'error traduït i retorna `false` si ha fallat.
   `executar` i `executarAsync` (diàlegs i obrir fitxers) embolcallen les operacions.
 - **Tipus compartits** a `src/shared/tipus.ts` (el Renderer no importa de `src/main/`, que carrega `better-sqlite3` i `electron`); `src/shared/**/*` és als `include` de
-  `tsconfig.node.json` i `tsconfig.web.json`. Cap tipus inclou els camps d'auditoria.
-- **Formularis**: el formulari es munta **després** de carregar les dades (valors inicials sense `reset`), amb una `key` diferent per a "nou" i "edició". Els formularis llargs són
-  una pantalla pròpia amb ruta (`/x/nou`, `/x/:id`); els curts (inquilins), un modal que es munta només mentre és obert. Els camps de text buits es desen com a `NULL` (`buitANull`).
+  `tsconfig.node.json` i `tsconfig.web.json`. Cap tipus inclou els camps d'auditoria. Les funcions compartides de dades personals són a `src/shared/dadesPersona.ts`.
+- **Formularis**: el formulari es munta **després** de carregar les dades (valors inicials sense `reset`), amb una `key` diferent per a "nou" i "edició". Els formularis són
+  una pantalla pròpia amb ruta (`/x/nou`, `/x/:id`); els molt curts s'havien fet en un modal que es munta només mentre és obert (així era Inquilins, que ara també és pantalla pròpia). Els camps de text buits es desen com a `NULL` (`buitANull`).
 - **ESLint `react-hooks/set-state-in-effect`**: no es pot cridar dins d'un `useEffect` una funció que fa `setState`. Es llegeix amb `.then()` dins mateix de l'efecte, amb un
   indicador `cancelat`, i es recarrega amb un comptador (`versio`) a les dependències.
 - **Pantalles noves: cap botó a sota.** Les accions van a la capçalera, al costat del títol (si la llista o el formulari és gran, els botons de sota es perden). Pendent d'unificar
   aquest criteri a la resta (vegeu "Pendents").
-- **Tornar** torna a la pantalla que ha cridat l'actual (`useTornar`, a `utils/useTornar.ts`): fa un pas enrere a l'historial i, només si no n'hi ha cap (`key === 'default'`), va a la pantalla
-  "natural" de sortida que li passa cada pantalla (la llista de contractes de l'immoble, Immobles...), sense afegir-hi cap entrada nova (`replace`). Les pantalles que es converteixen en edició en desar
-  (immoble o contracte nou) fan servir `navigate(..., { replace: true })` perquè l'historial no quedi duplicat. Aplicat a la llista de contractes, a la fitxa, als documents i a les revisions d'un
-  contracte, i a la fitxa i als documents d'un immoble, amb els seus missatges de "no trobat" (amb icona). Les pantalles d'entrada del menú (Immobles, Últims contractes, Revisions, Inquilins...) no tenen *Tornar*.
 - **Icones**: `@tabler/icons-react`. Editar i eliminar a Inquilins i als documents d'un contracte, icona sola amb `Tooltip` i `aria-label` traduïts, **una columna per icona**;
   la resta d'accions, un **menú d'accions** d'una sola icona amb icona i text. Les accions principals (Afegir) són botons amb icona. Els avisos es mostren apilats (`Stack`).
 - **Components i utilitats compartits** (a `src/renderer/src/`): `CampData` (data amb entrada manual, `DD/MM/AAAA`; arregla un error que girava el dia i el mes, rebutja les dates inexistents com `30/02` i fa servir l'idioma actiu per al calendari),
-  `CampNumeric` (`NumberInput` amb punt de milers, coma decimal i el sufix del seu tipus: `import` `€`, `superficie` `m²`, `percentatge` `%`; també `quantitat`, `unitats`, `dies`, `mesos` i `anys`), `CanvisSenseDesar`, `AccionsContracte`, `AvisosContracte`;
+  `CampNumeric` (`NumberInput` amb punt de milers, coma decimal i el sufix del seu tipus: `import` `€`, `superficie` `m²`, `percentatge` `%`; també `quantitat`, `unitats`, `dies`, `mesos` i `anys`), `CanvisSenseDesar`, `AccionsContracte`, `AvisosContracte`, `PantallaTaula` (llistes amb capçalera fixa), `FiltresUltimsContractes` i `FiltresRevisions` (caixes de filtres: `Fieldset` amb la llegenda i el recompte "Mostrant N de M");
   `utils/`: `adreca`, `dates` (`formatData`), `formats` (`formatM2`), `formulari` (`buitANull`, `aNumero`, `aNumeroForm`), `inquilins` (`nomInquili`), `caducitat`,
-  `avisosContracte`, `avisosImmoble`, `teclat`, `useEditarContracte`, `useTornar`, `resultat`.
+  `avisosContracte` (inclou `estatRevisio`), `avisosImmoble`, `teclat`, `useEditarContracte`, `resultat`, `text` (cerca sense majúscules ni accents: `conteTotesLesParaules`), `filtresUltimsContractes` i `filtresRevisions` (tipus dels filtres, funcions de filtratge i memòria de mòdul de l'últim estat triat).
 - **Quant a**: icona, versió (la del `package.json`, via el Main), descripció, autor, llicència i repositori, tecnologies i la menció a Claude, amb enllaços que s'obren al navegador
   del sistema. L'obertura passa pel Main (`app:obrirEnllac`), que **només accepta `https`**; el `setWindowOpenHandler` de la finestra també.
+- **Manuals d'ajuda**: un fitxer Markdown per pantalla, a `src/renderer/src/ajudes/ca/` i `src/renderer/src/ajudes/es/` (p. ex. `ultimsContractes.md`, `llistaImmobles.md`, `revisionsLloguer.md`). Quan es canvia una pantalla, s'actualitzen els dos idiomes. Els noms de fitxer no es canvien encara que la pantalla canviï de nom (`ultimsContractes.md` descriu la pantalla Contractes).
+- **Caixes de filtres**: `Fieldset` amb la llegenda en negreta i el recompte en gris a continuació ("Mostrant N de M"), i l'estat del filtre recordat en una variable de mòdul mentre l'app és oberta. `FiltresRevisions` fa servir `t('comu.filtres')` per a la llegenda; les altres caixes encara tenen el literal `" Filtres - "` (vegeu "Pendents").
 - **Icona de l'aplicació**: `build/icon.png` (paquet), `resources/icon.png` (finestra) i `src/renderer/src/assets/icon.png` (Quant a) han de ser **iguals**. `build/icon.icns` i
   `build/icon.ico` són encara els de la plantilla (només es fan servir a macOS i Windows).
 - `App.tsx` només tria entre pantalles (`ProvesMantine` o `lloguers.tsx`); no s'hi escriu lògica. La pantalla principal és `src/renderer/src/lloguers.tsx`.
@@ -317,8 +467,8 @@ amb un `EXISTS` sobre `revisions_lloguer`.
 - **Dates**: a la BD, text ISO `AAAA-MM-DD`; `DatePickerInput` i `DateInput` treballen directament amb aquest text, així que **no cal convertir** entre `Date` i text. Mai usar
   `toISOString()` (passa per UTC i pot desplaçar el dia); per a "avui" o càlculs, dayjs en hora local: `dayjs().format('YYYY-MM-DD')`. `minDate` accepta text ISO.
 - **Números**: els formularis fan servir `CampNumeric` (el valor és un número, o `''` si és buit) i `aNumeroForm` per llegir-lo. Es desen amb punt decimal i `NULL` si són buits.
-- **Menú de l'esquerra**: Immobles, Últims contractes, Revisions de lloguer, Inquilins, Configuració i Quant a. Contractes no té entrada pròpia: s'hi entra des d'Immobles.
-- **Tecles**: a Immobles, Contractes i Revisions, **Ctrl+S** desa, **Intro no desa** i **Escape** torna (amb protecció de canvis). Cap dels dos actua si hi ha una finestra o un
+- **Menú de l'esquerra**: Immobles, **Contractes**, Revisions de lloguer, Inquilins, **Propietaris, Representants**, Configuració i Quant a. La llista d'un immoble (`/immobles/:id/contractes`) no té entrada pròpia: s'hi entra des d'Immobles; l'entrada **Contractes** del menú és la llista global (tots els contractes, amb filtres).
+- **Tecles**: a Immobles, Contractes i a la pantalla de revisions d'un contracte (no a la llista global de Revisions, que no en té), **Ctrl+S** desa, **Intro no desa** i **Escape** torna (amb protecció de canvis). Cap dels dos actua si hi ha una finestra o un
   desplegable visible (`hiHaCapaOberta`, `utils/teclat.ts`).
 
 ## Multiidioma (i18n)
@@ -336,6 +486,7 @@ La interfície és en català i castellà, i es poden afegir més idiomes sense 
   (`i18n.getFixedT(codi)('idiomaNom')`), no de l'idioma actiu.
 - **Valors enumerats de la BD** (tipus de document, motius de fi): són **claus internes**; a la pantalla es mostren amb `t('documents.tipus.<tipus>')`,
   `t('documentsImmoble.tipus.<tipus>')` o `t('contractes.motiusFi.<motiu>')`.
+- **Exportació per a cartes**: els noms de columna i el format dels `_text` **no es tradueixen** (vegeu "Exportació i cartes").
 
 ### Afegir un text nou
 
@@ -348,6 +499,8 @@ diff <(jq -r 'paths(scalars) | join(".")' ca.json | sort) <(jq -r 'paths(scalars
 ```
 
 Les claus dels errors (`errors.<CODI>`) han de coincidir amb els valors de `CodiError`.
+
+**Claus sense ús**: s'han revisat i esborrat de `ca.json` i `es.json` (les que quedaven de les finestres de tancar, revisar lloguer i devolució, textos de títols d'exportació, etc.). Al `typecheck` només el valida `ca.json` i només per a claus **literals**: abans d'esborrar res cal tenir en compte les claus **dinàmiques**, construïdes amb una plantilla, que una cerca de text no veu: `contractes.avisos.<clau>.<estat>`, `contractes.avisos.estatCaducitat.<clau>.<estat>`, `documents.tipus.<tipus>`, `documentsImmoble.tipus.<tipus>`, `contractes.motiusFi.<motiu>`, `immobles.caducitats.<clau>` i `.<estat>`, `errors.<CODI>`, `menu.*` (passades per variable) i els plurals `_one`/`_other`. Etiquetes: `contractes.avisos.estatCaducitat.revisio.*` diu "Passada" / "Pròxima" (columnes i exportació); `contractes.avisos.revisio.*` diu "Revisió pendent" / "Revisió pròxima" (badges d'avisos).
 
 ### Afegir un idioma nou
 
@@ -398,32 +551,39 @@ natius (`dialog.showOpenDialog`) reben els títols **ja traduïts** del Renderer
 
 ## Estat
 
-**Fet**: base (projecte, BD amb migracions, tipus compartits); backend de tots els blocs (immobles, inquilins, configuració, contractes, documents, documents d'immoble i revisions);
-base de la UI (Mantine, i18n, router, utilitats); Inquilins; Immobles (llista, edició en pestanyes, avisos, camps nous, documents únics i pantalla de documents); Contractes (formulari
-reorganitzat amb fiança INCASOL i devolució, documents amb clips i pantalla pròpia, avisos, "Últims contractes"); **revisions de lloguer** (historial, pantalla del contracte, pantalla
-global, vistes per a les cartes i avís); idioma al primer arrencament; publicació empaquetada (`.deb`, icona, Quant a).
+**Fet**: base (projecte, BD amb migracions, tipus compartits); backend de tots els blocs (immobles, propietaris, inquilins, configuració, contractes, documents, documents d'immoble i revisions);
+base de la UI (Mantine, i18n, router, utilitats); Inquilins (amb email i IBAN, en pantalla pròpia); **Propietaris i Representants** (pantalles pròpies i entrada al menú), **propietaris dels immobles** (pestanya amb llista editable i percentatges que sumen 100) i camps de cadastre de la finca; Immobles (llista, edició en pestanyes, avisos, camps nous, documents únics i pantalla de documents); Contractes (formulari
+reorganitzat amb fiança INCASOL i devolució, documents amb clips i pantalla pròpia, avisos, llista global de Contractes amb quatre filtres); **revisions de lloguer** (historial, pantalla del contracte, pantalla
+global amb el circuit Per fer / Cartes pendents / Enviades / Totes, filtres per rang de dates i inquilí, vistes per a les cartes i avís); neteja de les traduccions sense ús; idioma al primer arrencament; publicació empaquetada (`.deb`, icona, Quant a); exportació de Contractes i Cartes de revisió (format i ruta a triar).
 
 **Pendents** (decidits, no fets):
 
-- **Revisar la UI**: el botó "Descartar" del diàleg de canvis sense desar (resulta confús) i el criteri "cap botó a sota" als formularis que encara en tenen (Inquilins, en modal). La navegació de
-  sortida ja segueix la regla "Tornar torna a qui t'ha cridat"; el menú lateral i `Ctrl+R` continuen sense la protecció de canvis sense desar.
+- **Revisar la UI**: la navegació entre pantalles, el botó "Descartar" del diàleg de canvis sense desar (resulta confús) i el criteri "cap botó a sota" als formularis que encara en tenen.
 - **Fase 3 de contractes** (no analitzada en detall; convé un resum funcional abans de programar): corregir l'immoble d'un contracte mal assignat (entrada al menú d'accions, amb desplegable;
   els documents no es mouen perquè van per `id_contracte`; el trigger de solapament ja valida el nou immoble) i canvi de signants (annex; ara només s'edita `id_inquili` / `id_inquili_2` i no es
   guarda qui hi havia abans). L'historial de revisions de lloguer ja és fet.
-- **Configuració i Quant a**: Configuració només té el selector d'idioma. Pantalla de tipus de documents: ja no cal (són fixos al codi).
-- **Empaquetat**: publicada la **1.0.9**, amb tot el que hi havia fins a les revisions de lloguer (migració 006). La **1.0.10** és en desenvolupament (`Tornar` a qui ha cridat i la icona d'edició de l'inquilí;
-  no hi ha migracions noves). Abans d'instal·lar una versió amb migracions noves, còpia de seguretat de la BD.
-- **LibreOffice**: connexió directa a la vista `v_cartes_pendents` (controlador ODBC/JDBC) i plantilla de la carta; ho gestiona l'usuari.
+- **Configuració i Quant a**: Configuració només té el selector d'idioma; s'hi afegirà el **format de les cartes** (vegeu "Exportació i cartes"). Pantalla de tipus de documents: ja no cal (són fixos al codi).
+- **Empaquetat**: publicat tot fins als documents i la fiança (passos fins al 26). Les **revisions de lloguer** (migració 006 i les seves pantalles) encara no s'han empaquetat. Abans
+  d'instal·lar una versió amb migracions noves, còpia de seguretat de la BD. El `package.json` és a la **1.0.17** i el codi porta les migracions 001–008 (carregades amb `import.meta.glob('./migrations/*.sql')`). Què conté exactament l'última versió empaquetada (la `007`, la `008`) no està comprovat.
+- **Migració `008_vistes_adreca_inquilins`**: és al codi però **encara no s'ha aplicat a la BD de l'usuari**, i **s'aplicarà sola la propera vegada que s'arrenqui l'app**. Només toca vistes (sense dades), però cal fer abans una còpia de seguretat i provar-la sobre una còpia. Un cop aplicada, `inquilins_noms` passa a unir amb `' / '`: qualsevol plantilla del LibreOffice que en depengui mostrarà el separador nou.
+- **Exportació i cartes**: definició única de columnes (`DefColumna<T>`, `construirExportacio`), modes usuari i cartes, fitxer fix a `~/Lloguers/cartes/`, format a Configuració,
+  menú *Exportar* amb dues opcions, `FITXER_BLOQUEJAT`. Primer Revisions, després Contractes. Detall a "Exportació i cartes". La plantilla i les fonts de dades del LibreOffice les gestiona l'usuari.
+- **Guia d'ajuda**: apartat per registrar un `.csv` (connexió Text) quan el format de les cartes sigui `csv`.
+- **Propietaris**: decidir si cal un límit de propietaris per immoble (ara no n'hi ha; la idea original era fins a 4) i si l'error de la suma 100 que arriba del Main ha de tenir un `CodiError` propi (ara surt com a `DESCONEGUT`).
+- **Unificar les caixes de filtres**: passar la llegenda de la resta de caixes (Contractes, etc.) de `" Filtres - "` a `t('comu.filtres')`.
+- **Revisions "Per fer"**: un contracte pot sortir-hi tot i tenir l'última carta sense enviar; en aquest cas la pantalla de revisions no deixa crear-ne una de nova fins que s'enviï (cas límit, no tractat). Possible canvi de text: "Passada" pot semblar "ja feta" (es llegeix a l'exportació i a les columnes).
+- **Regla de `\d`**: `esDataISO` a `src/main/validacionsImmoble.ts` fa servir `\d` en una expressió regular, i `CLAUDE.md` ho prohibeix (cal `[0-9]`). Corregir-ho, i actualitzar el `CLAUDE.md`, que encara diu "fins a la 007".
 - `traduirError` fa `console.error('Error de BD no reconegut:')` també per a errors que no són de BD (validacions del Main). Només cosmètic.
 
 **Idees per a més endavant** (no decidides; l'usuari les demana si les vol):
 
-- **Propietaris**: taula o camps als immobles (fins a 4, amb el seu % que ha de sumar 100), dades personals com a inquilins, amb IBAN.
-- **Inquilins**: columna `Id` a la llista; camp IBAN; no deixar marcar WhatsApp o Bizum sense telèfon; documents de l'inquilí (DNI, vida laboral, nòmina...), de moment només com a tipus
+- **Inquilins**: columna `Id` a la llista; no deixar marcar WhatsApp o Bizum sense telèfon; documents de l'inquilí (DNI, vida laboral, nòmina...), de moment només com a tipus
   de document del contracte.
 - **Llista de contractes**: columna `Id`; poder navegar entre immobles des de la capçalera. **Llista d'immobles**: acció per editar directament l'últim contracte.
-- **Últims contractes**: immobles sense contracte al final, ordenats per adreça.
+- **Contractes** (llista global): immobles sense contracte al final, ordenats per adreça; que *Tornar* des d'un immoble porti a aquesta llista.
 - **Generals**: menú contextual (botó dret) als camps de dades (copiar, enganxar...); barra superior amb el nom de la pantalla; menú Sortir; submenús d'Immobles al menú lateral (Editar,
   Documents, Contractes); comptador de cartes pendents al menú lateral.
 - **Configuració**: ruta i nom de la BD a escollir (fitxer de configuració a una carpeta estàndard del SO), poder treballar amb diverses BD i carregar sempre l'última; mantenir l'idioma a la carpeta de la BD.
 - **Empaquetat**: suport per a Windows (i icones de macOS i Windows).
+- **Recordatoris de revisió** (decidit **no fer-ho de moment**): guardar que el recordatori s'ha enviat. Proposta: una columna `data_recordatori_revisio` al contracte (només `ADD COLUMN`; compta com a enviat al cicle actual si és posterior a `data_ultima_revisio`, de manera que es reinicia sola en registrar la revisió), un filtre "Recordatori: pendent / enviat" a "Per fer", una icona per marcar-lo i una vista per al LibreOffice.
+- **Cartes**: gestió de plantilles i opció *Exportar → Obrir la carta…* que actualitzi les dades i obri la plantilla; proposar marcar les revisions com a enviades després de generar les cartes.
