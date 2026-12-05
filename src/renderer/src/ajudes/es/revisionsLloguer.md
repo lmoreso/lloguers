@@ -77,7 +77,7 @@ El selector de arriba sigue el circuito del trabajo: **Por hacer → Cartas pend
 - **Enviadas**: las revisiones con fecha de envío. La columna de la carta muestra la fecha de envío; las filas se ordenan por esa fecha, la más reciente primero.
 - **Todas**: todas las revisiones, incluidas las enviadas y las de 0 €.
 
-En *Cartas pendientes* y *Todas*, las filas se ordenan por el día de efecto y, dentro del mismo día, por los apellidos y el nombre del primer inquilino. En la columna del porcentaje aparece el valor que has introducido; si no hay ninguno, aparece el porcentaje efectivo en gris. El icono de la primera columna abre las revisiones de ese contrato, que es donde se pueden modificar. Ninguna opción escribe nada en la base de datos. El botón **Exportar** de arriba saca las filas que se ven (en *Por hacer* no aparece).
+En *Cartas pendientes* y *Todas*, las filas se ordenan por el día de efecto y, dentro del mismo día, por los apellidos y el nombre del primer inquilino. En la columna del porcentaje aparece el valor que has introducido; si no hay ninguno, aparece el porcentaje efectivo en gris. El icono de la primera columna abre las revisiones de ese contrato, que es donde se pueden modificar. Ninguna opción escribe nada en la base de datos. El botón **Exportar** de arriba abre un menú con dos opciones, ambas sobre las filas que se ven (en *Por hacer* no aparece): **Guardar los datos en un archivo…** (eliges el formato y dónde guardarlo) y **Actualizar los datos de las cartas** (ver más abajo).
 
 **Inquilinos**
 
@@ -97,6 +97,12 @@ Puedes usar los filtros para preparar recordatorios (un correo, un mensaje, una 
 - **Enviadas** con **Desde** = hoy: las revisiones ya comunicadas que todavía no han entrado en vigor.
 
 La aplicación **no guarda** que un recordatorio se haya enviado: solo guarda la fecha de envío de la carta de cada revisión. Por eso, lleva tú el control de los lotes (por ejemplo, anota el rango de fechas que ya has avisado) para no enviar dos veces el mismo recordatorio.
+
+**Actualizar los datos de las cartas**
+
+La opción **Exportar → Actualizar los datos de las cartas** guarda las filas que se ven en un archivo fijo, `~/Lloguers/cartes/revisions.ods` (o `.xlsx` o `.csv`, según el formato elegido en *Configuración → Cartas*), y sustituye el de la exportación anterior. No pide nada: al terminar, un mensaje indica de cuántas cartas se han actualizado los datos. Las columnas tienen nombres fijos (los mismos de la vista `v_revisions_lloguer`) y cada fecha e importe lleva también una versión de texto acabada en `_text`, lista para la carta. Si cambias el formato en *Configuración*, hay que volver a crear el origen de datos de LibreOffice, porque apunta al archivo del otro formato.
+
+Si el archivo está abierto en otra aplicación (por ejemplo, Calc), la aplicación no lo toca y avisa: ciérralo y vuelve a intentarlo. Si Calc se ha cerrado mal y el aviso continúa, borra el archivo oculto `.~lock.revisions.ods#` de la carpeta `cartes`.
 
 **Preparar las cartas con LibreOffice**
 

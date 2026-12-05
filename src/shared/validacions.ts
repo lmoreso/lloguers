@@ -3,14 +3,21 @@ import path from 'path'
 import {
   DIES_MAXIMS_AVIS,
   DIES_MINIMS_AVIS,
+  FORMATS_EXPORTACIO,
   IDIOMES,
+  TIPUS_CARTES,
   type PosicioMenu,
+  type TipusCartes,
   type FormatExportacio,
   type Idioma
 } from './tipus'
 
 export function esFormatExportacio(valor: unknown): valor is FormatExportacio {
-  return ['csv', 'ods', 'xlsx'].includes(valor as string)
+  return (FORMATS_EXPORTACIO as readonly unknown[]).includes(valor)
+}
+
+export function esTipusCartes(valor: unknown): valor is TipusCartes {
+  return (TIPUS_CARTES as readonly unknown[]).includes(valor)
 }
 
 export function esIdioma(valor: unknown): valor is Idioma {

@@ -1,6 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActionIcon, Badge, Button, Group, Stack, Table, Text, Title, Tooltip } from '@mantine/core'
-import { IconFileExport, IconPencil } from '@tabler/icons-react'
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Group,
+  Menu,
+  Stack,
+  Table,
+  Text,
+  Title,
+  Tooltip
+} from '@mantine/core'
+import { notifications } from '@mantine/notifications'
+import {
+  IconChevronDown,
+  IconDeviceFloppy,
+  IconFileExport,
+  IconMailForward,
+  IconPencil
+} from '@tabler/icons-react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { adreca, formatData } from '../../../shared/utilitats'
@@ -17,7 +35,7 @@ import type {
 import AjudaContextual from '@renderer/components/AjudaContextual'
 import ModalExportacio from '@renderer/components/ModalExportacio'
 import exportarDades from '@renderer/utils/exportarDades'
-import { DadesExportacioRevisions } from '@renderer/utils/exportCartesRevisio'
+import { DadesCartesRevisions, DadesExportacioRevisions } from '@renderer/utils/exportCartesRevisio'
 import PantallaTaula from '@renderer/components/PantallaTaula'
 import FiltresRevisions from '@renderer/components/FiltresRevisions'
 import {
@@ -47,6 +65,7 @@ function Revisions({ config }: { config: ConfigObtinguda }): React.JSX.Element {
   const [contractes, setContractes] = useState<ImmobleAmbContractes[]>([])
   const [carregant, setCarregant] = useState(true)
   const [modalExportacioObert, setModalExportacioObert] = useState(false)
+  const [actualitzantCartes, setActualitzantCartes] = useState(false)
   const refScroll = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -131,6 +150,21 @@ function Revisions({ config }: { config: ConfigObtinguda }): React.JSX.Element {
     }
 
     await exportarDades(dadesExportacio, t)
+  }
+
+  // Escriu el fitxer fix de les cartes amb les files visibles (mode cartes). La ruta la decideix el Main.
+  async function actualitzarCartes(): Promise<void> {
+    setActualitzantCartes(true)
+    const resposta = await window.api.cartes.actualitzar(
+      'revisions',
+      DadesCartesRevisions(revisionsVisibles, t)
+    )
+    setActualitzantCartes(false)
+    if (!esOk(resposta)) return
+    notifications.show({
+      color: 'green',
+      message: t('exportacio.cartesActualitzades', { count: resposta.dades.files })
+    })
   }
 
   function iconaObrir(idImmoble: number, idContracte: number): React.JSX.Element {
@@ -279,13 +313,39 @@ function Revisions({ config }: { config: ConfigObtinguda }): React.JSX.Element {
                 <AjudaContextual fitxer="revisionsLloguer" idioma={config.idioma} iconSize={32} />
               </Group>
               {/* L'exportació és de revisions: a "Per fer" (contractes) no hi és. */}
-              {!esPerFer && revisionsVisibles.length > 0 && (
-                <Button
-                  leftSection={<IconFileExport size={16} />}
-                  onClick={() => setModalExportacioObert(true)}
-                >
-                  {t('exportacio.titol')}
-                </Button>
+              {!esPerFer && !carregant && (
+                <Menu position="bottom-end" width={340}>
+                  <Menu.Target>
+                    <Button
+                      leftSection={<IconFileExport size={16} />}
+                      rightSection={<IconChevronDown size={16} />}
+                    >
+                      {t('exportacio.titol')}
+                    </Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Item
+                      leftSection={<IconDeviceFloppy size={16} />}
+                      disabled={revisionsVisibles.length === 0}
+                      onClick={() => setModalExportacioObert(true)}
+                    >
+                      <Text size="sm">{t('exportacio.menu.desar')}</Text>
+                      <Text size="xs" c="dimmed">
+                        {t('exportacio.menu.desarAjuda')}
+                      </Text>
+                    </Menu.Item>
+                    <Menu.Item
+                      leftSection={<IconMailForward size={16} />}
+                      disabled={revisionsVisibles.length === 0 || actualitzantCartes}
+                      onClick={() => void actualitzarCartes()}
+                    >
+                      <Text size="sm">{t('exportacio.menu.cartes')}</Text>
+                      <Text size="xs" c="dimmed">
+                        {t('exportacio.menu.cartesAjuda')}
+                      </Text>
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
               )}
             </Group>
 

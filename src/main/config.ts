@@ -2,20 +2,9 @@ import { app } from 'electron'
 import fs from 'fs'
 import path from 'path'
 import { DADES } from './database'
-import type {
-  Config,
-  ConfigObtinguda,
-  FormatExportacio,
-  Idioma,
-  PosicioMenu
-} from '../shared/tipus'
-import {
-  esDiesAvis,
-  esFormatExportacio,
-  esIdioma,
-  esPathDirectory,
-  esPosicioMenu
-} from '../shared/validacions'
+import type { Config, ConfigObtinguda, Idioma } from '../shared/tipus'
+import { esFormatExportacio, esIdioma, esPathDirectory, esPosicioMenu } from '../shared/validacions'
+import { normalitzarConfig } from './normalitzarConfig'
 
 const configPath = path.join(DADES, 'config.json')
 
@@ -46,50 +35,9 @@ function obtenirConfigPerDefecte(): Config {
     posicioMenu: 'left',
     diesAvisDocumentCaducat: 60,
     diesAvisFiContracte: 90,
-    diesAvisRevisioLloguer: 60
+    diesAvisRevisioLloguer: 60,
+    formatCartes: 'ods'
   }
-}
-
-// Comprova cada propietat independentment i recupera les que siguin invàlides.
-function normalitzarConfig(brut: unknown): {
-  config: Config
-  idiomaConfirmat: boolean
-} {
-  const perDefecte = obtenirConfigPerDefecte()
-
-  const dades =
-    brut !== null && typeof brut === 'object' && !Array.isArray(brut)
-      ? (brut as Record<string, unknown>)
-      : {}
-
-  const idiomaConfirmat = esIdioma(dades.idioma)
-
-  const config: Config = {
-    idioma: idiomaConfirmat ? (dades.idioma as Idioma) : perDefecte.idioma,
-    pathExportFiles: esPathDirectory(dades.pathExportFiles)
-      ? dades.pathExportFiles
-      : perDefecte.pathExportFiles,
-    pathImportDocs: esPathDirectory(dades.pathImportDocs)
-      ? dades.pathImportDocs
-      : perDefecte.pathImportDocs,
-    formatExportacio: esFormatExportacio(dades.formatExportacio)
-      ? (dades.formatExportacio as FormatExportacio)
-      : perDefecte.formatExportacio,
-    posicioMenu: esPosicioMenu(dades.posicioMenu)
-      ? (dades.posicioMenu as PosicioMenu)
-      : perDefecte.posicioMenu,
-    diesAvisDocumentCaducat: esDiesAvis(dades.diesAvisDocumentCaducat)
-      ? (dades.diesAvisDocumentCaducat as number)
-      : perDefecte.diesAvisDocumentCaducat,
-    diesAvisFiContracte: esDiesAvis(dades.diesAvisFiContracte)
-      ? (dades.diesAvisFiContracte as number)
-      : perDefecte.diesAvisFiContracte,
-    diesAvisRevisioLloguer: esDiesAvis(dades.diesAvisRevisióLloguer)
-      ? (dades.diesAvisRevisióLloguer as number)
-      : perDefecte.diesAvisRevisioLloguer
-  }
-
-  return { config, idiomaConfirmat }
 }
 
 // Llegeix config.json només la primera vegada.
@@ -104,7 +52,7 @@ export function obtenirConfig(): ConfigObtinguda {
 
   try {
     const brut: unknown = JSON.parse(fs.readFileSync(configPath, 'utf-8'))
-    const { config, idiomaConfirmat } = normalitzarConfig(brut)
+    const { config, idiomaConfirmat } = normalitzarConfig(brut, obtenirConfigPerDefecte())
 
     if (!idiomaConfirmat) {
       console.log("[main.config.obtenir] Idioma invàlid o absent; s'utilitza el valor per defecte")
@@ -137,7 +85,7 @@ export function obtenirConfig(): ConfigObtinguda {
 // Actualitza només les propietats rebudes i desa tota la configuració.
 export function desarConfig(parcial: Partial<Config>): void {
   const actual = obtenirConfig()
-  const { config } = normalitzarConfig({ ...actual, ...parcial })
+  const { config } = normalitzarConfig({ ...actual, ...parcial }, obtenirConfigPerDefecte())
 
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf-8')
 

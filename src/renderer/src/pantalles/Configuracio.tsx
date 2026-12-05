@@ -4,6 +4,7 @@ import { Config, ConfigObtinguda } from '../../../shared/tipus'
 import SelectorIdioma from '../components/SelectorIdioma'
 import SelectorPosicioMenu from '../components/SelectorPosicioMenu'
 import SelectorDiesAvis from '@renderer/components/SelectorDiesAvis'
+import SelectorFormatCartes from '@renderer/components/SelectorFormatCartes'
 
 interface Props {
   config: ConfigObtinguda
@@ -55,6 +56,19 @@ function Configuracio({ config, onCanviarConfig }: Props): React.JSX.Element {
               clau="diesAvisRevisioLloguer"
               onCanviar={(valor) => onCanviarConfig({ diesAvisRevisioLloguer: valor })}
             />
+          </Stack>
+        </Fieldset>
+
+        <Fieldset legend={t('configuracio.cartes')}>
+          <Stack gap="xs">
+            <Text fw={500}>{t('configuracio.formatCartes')}</Text>
+            <SelectorFormatCartes
+              format={config.formatCartes}
+              onCanviar={(format) => onCanviarConfig({ formatCartes: format })}
+            />
+            <Text size="sm" c="dimmed">
+              {t('configuracio.formatCartesAvis')}
+            </Text>
           </Stack>
         </Fieldset>
       </Stack>

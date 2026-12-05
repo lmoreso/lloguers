@@ -1,5 +1,6 @@
 import path from 'path'
 import { DADES, docsDir } from './database'
+import { netejarNomFitxer } from '../shared/formatExportacio'
 
 // Error amb el codi que `traduirError` reconeix (el Renderer en veu el text traduït).
 export function fitxerNoTrobat(): Error {
@@ -9,14 +10,8 @@ export function fitxerNoTrobat(): Error {
 // Nom de fitxer segur per al disc: sense separadors de ruta, caràcters reservats ni de control,
 // i amb una longitud raonable. L'extensió es conserva.
 export function nomSegur(nom: string): string {
-  const net = (s: string): string =>
-    [...s.replace(/[\\/:*?"<>|]/g, '_')]
-      .filter((c) => c.charCodeAt(0) >= 32)
-      .join('')
-      .trim()
   const ext = path.extname(nom)
-  const base = net(path.basename(nom, ext)).slice(0, 120) || 'document'
-  return base + net(ext).slice(0, 20)
+  return netejarNomFitxer(path.basename(nom, ext)) + netejarNomFitxer(ext, '').slice(0, 20)
 }
 
 // Converteix la ruta relativa de la BD (`documents/...`) en absoluta i comprova que queda DINS de

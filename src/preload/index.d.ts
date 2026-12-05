@@ -17,6 +17,9 @@ import type {
   DocumentImmobleDades,
   DadesExportacio,
   ResultatExportacio,
+  ResultatCartes,
+  TipusCartes,
+  ColumnaIFilesExport,
   RevisioLloguer,
   RevisioLlistat,
   RevisioDades,
@@ -92,6 +95,12 @@ declare global {
         csv: (dades: DadesExportacio) => Promise<Resultat<ResultatExportacio>>
         ods: (dades: DadesExportacio) => Promise<Resultat<ResultatExportacio>>
         xlsx: (dades: DadesExportacio) => Promise<Resultat<ResultatExportacio>>
+      }
+      cartes: {
+        actualitzar: (
+          tipus: TipusCartes,
+          dades: ColumnaIFilesExport
+        ) => Promise<Resultat<ResultatCartes>>
       }
       revisions: {
         obtenir: (idContracte: number) => Promise<Resultat<RevisioLloguer[]>>

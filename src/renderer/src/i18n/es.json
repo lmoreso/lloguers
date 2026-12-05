@@ -91,7 +91,8 @@
     "FK_VIOLADA": "La operación no es posible porque hay datos relacionados.",
     "CHECK_VIOLAT": "Alguno de los datos introducidos no es válido.",
     "FITXER_NO_TROBAT": "No se ha encontrado el archivo en el disco.",
-    "DESCONEGUT": "Se ha producido un error inesperado."
+    "DESCONEGUT": "Se ha producido un error inesperado.",
+    "FITXER_BLOQUEJAT": "El archivo de las cartas está abierto en otra aplicación (por ejemplo, Calc). Ciérralo y vuelve a intentarlo."
   },
   "configuracio": {
     "titol": "Configuración",
@@ -102,7 +103,10 @@
     "avisos": "Avisos",
     "diesDocumentCaducat": "Documentos caducados (días de antelación)",
     "diesFiContracte": "Fin de contrato (días de antelación)",
-    "diesRevisioLloguer": "Revisión del alquiler (días de antelación)"
+    "diesRevisioLloguer": "Revisión del alquiler (días de antelación)",
+    "cartes": "Cartas",
+    "formatCartes": "Formato del archivo de las cartas",
+    "formatCartesAvis": "Si lo cambias, hay que volver a crear los orígenes de datos de LibreOffice: apuntan al archivo del otro formato."
   },
   "quantA": {
     "titol": "Acerca de",
@@ -538,7 +542,15 @@
     "exportOk": "La exportación ha terminado correctamente.",
     "exportOkDesc": "Se ha generado el archivo: ",
     "exportCancel": "Exportación cancelada por el usuario.",
-    "exportError": "La exportación ha terminado con errores. No se ha generado ningún archivo."
+    "exportError": "La exportación ha terminado con errores. No se ha generado ningún archivo.",
+    "menu": {
+      "desar": "Guardar los datos en un archivo…",
+      "desarAjuda": "Eliges el formato y dónde guardarlo.",
+      "cartes": "Actualizar los datos de las cartas",
+      "cartesAjuda": "Sustituye los datos de la exportación anterior."
+    },
+    "cartesActualitzades_one": "Datos de {{count}} carta actualizados.",
+    "cartesActualitzades_other": "Datos de {{count}} cartas actualizados."
   },
   "revisions": {
     "global": {

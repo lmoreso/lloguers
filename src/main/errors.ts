@@ -15,6 +15,8 @@ export function traduirError(e: unknown): CodiError {
     case 'ENOENT': // un fitxer que no existeix (codi de Node)
     case 'FITXER_NO_TROBAT':
       return 'FITXER_NO_TROBAT'
+    case 'FITXER_BLOQUEJAT': // el fitxer de les cartes és obert en una altra aplicació (cartes.ts)
+      return 'FITXER_BLOQUEJAT'
     default:
       console.error('Error de BD no reconegut:', e)
       return 'DESCONEGUT'

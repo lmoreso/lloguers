@@ -48,11 +48,18 @@ export function registrarIpcConfig(): void {
         delete configNeta.formatExportacio
       }
 
+      if (configNeta.formatCartes !== undefined && !esFormatExportacio(configNeta.formatCartes)) {
+        console.log(
+          `[ipc.config.desar] Format de les cartes invàlid (${configNeta.formatCartes}); s'ignora la propietat`
+        )
+        delete configNeta.formatCartes
+      }
+
       if (configNeta.posicioMenu !== undefined && !esPosicioMenu(configNeta.posicioMenu)) {
         console.log(
           `[ipc.config.desar] Posició del menú invàlida (${configNeta.posicioMenu}); s'ignora la propietat`
         )
-        delete configNeta.idioma
+        delete configNeta.posicioMenu
       }
 
       if (

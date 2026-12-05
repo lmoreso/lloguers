@@ -11,6 +11,7 @@ import { registrarIpcDocuments } from './ipc/documents'
 import { registrarIpcApp } from './ipc/app'
 import { registrarIpcDocumentsImmoble } from './ipc/documentsImmoble'
 import { registrarIpcExportacio } from './ipc/exportacio'
+import { registrarIpcCartes } from './ipc/cartes'
 import { registrarIpcRevisions } from './ipc/revisions'
 import { registrarIpcRepresentants } from './ipc/representants'
 import { registrarIpcPropietaris } from './ipc/propietaris'
@@ -132,6 +133,8 @@ app.whenReady().then(() => {
   registrarIpcDocumentsImmoble()
 
   registrarIpcExportacio()
+
+  registrarIpcCartes()
 
   registrarIpcRevisions()
 

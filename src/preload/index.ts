@@ -17,6 +17,9 @@ import type {
   DocumentImmobleDades,
   DadesExportacio,
   ResultatExportacio,
+  ResultatCartes,
+  TipusCartes,
+  ColumnaIFilesExport,
   RevisioDades,
   RevisioLlistat,
   RevisioLloguer,
@@ -118,6 +121,13 @@ const api = {
 
     xlsx: (dades: DadesExportacio): Promise<Resultat<ResultatExportacio>> =>
       ipcRenderer.invoke('exportacio:xlsx', dades)
+  },
+  cartes: {
+    // Escriu el fitxer fix de les cartes (~/Lloguers/cartes/<tipus>.<ext>): la ruta la decideix el Main.
+    actualitzar: (
+      tipus: TipusCartes,
+      dades: ColumnaIFilesExport
+    ): Promise<Resultat<ResultatCartes>> => ipcRenderer.invoke('cartes:actualitzar', tipus, dades)
   },
   revisions: {
     obtenir: (idContracte: number): Promise<Resultat<RevisioLloguer[]>> =>

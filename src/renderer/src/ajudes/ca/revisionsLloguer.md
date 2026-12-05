@@ -73,7 +73,7 @@ El selector de dalt segueix el circuit de la feina: **Per fer → Cartes pendent
 - **Enviades**: les revisions amb data d'enviament. La columna de la carta mostra la data d'enviament; les files van ordenades per aquesta data, la més recent primer.
 - **Totes**: totes les revisions, també les enviades i les de 0 €.
 
-A *Cartes pendents* i *Totes*, les files van ordenades pel dia d'efecte i, dins del mateix dia, pels cognoms i el nom del primer inquilí. A la columna del % surt el que has escrit; si no n'hi ha cap, surt el percentatge efectiu, en gris. La icona de la primera columna obre les revisions d'aquell contracte, que és on es modifica. Cap opció no escriu res a la base de dades. El botó **Exportar** de dalt treu les files que es veuen (a *Per fer* no hi és).
+A *Cartes pendents* i *Totes*, les files van ordenades pel dia d'efecte i, dins del mateix dia, pels cognoms i el nom del primer inquilí. A la columna del % surt el que has escrit; si no n'hi ha cap, surt el percentatge efectiu, en gris. La icona de la primera columna obre les revisions d'aquell contracte, que és on es modifica. Cap opció no escriu res a la base de dades. El botó **Exportar** de dalt obre un menú amb dues opcions, totes dues sobre les files que es veuen (a *Per fer* no hi és): **Desar les dades en un fitxer…** (tries el format i on desar-lo) i **Actualitzar les dades de les cartes** (vegeu més avall).
 
 **Inquilins**
 
@@ -93,6 +93,12 @@ Pots fer servir els filtres per preparar recordatoris (un correu, un missatge, u
 - **Enviades** amb **Des de** = avui: les revisions ja comunicades que encara no han entrat en vigor.
 
 L'aplicació **no desa** que un recordatori s'hagi enviat: només desa la data d'enviament de la carta de cada revisió. Per això, porta tu el control dels lots (per exemple, anota el rang de dates que ja has avisat) per no enviar dues vegades el mateix recordatori.
+
+**Actualitzar les dades de les cartes**
+
+L'opció **Exportar → Actualitzar les dades de les cartes** desa les files que es veuen en un fitxer fix, `~/Lloguers/cartes/revisions.ods` (o `.xlsx` o `.csv`, segons el format triat a *Configuració → Cartes*), i substitueix el de l'exportació anterior. No demana res: en acabar, un missatge diu de quantes cartes s'han actualitzat les dades. Les columnes tenen noms fixos (els mateixos de la vista `v_revisions_lloguer`) i cada data i import porta també una versió de text acabada en `_text`, a punt per a la carta. Si canvies el format a *Configuració*, cal tornar a crear la font de dades del LibreOffice, perquè apunta al fitxer de l'altre format.
+
+Si el fitxer és obert en una altra aplicació (per exemple, el Calc), l'app no el toca i avisa: tanca'l i torna-ho a provar. Si el Calc s'ha tancat malament i l'avís continua, esborra el fitxer ocult `.~lock.revisions.ods#` de la carpeta `cartes`.
 
 **Preparar les cartes amb el LibreOffice**
 - Les dades de les cartes estan en una vista de la base de dades, `v_cartes_pendents`, que el LibreOffice llegeix directament. Conté les cartes pendents, amb les dades de la revisió, dels dos inquilins i de l'immoble.

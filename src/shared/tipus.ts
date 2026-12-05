@@ -333,6 +333,8 @@ export interface Config {
   diesAvisDocumentCaducat: number
   diesAvisFiContracte: number
   diesAvisRevisioLloguer: number
+  // Format del fitxer de les cartes (~/Lloguers/cartes/<tipus>.<ext>).
+  formatCartes: FormatExportacio
 }
 
 // Resposta de config:obtenir: la configuració, més si ve del fitxer (confirmat)
@@ -344,7 +346,12 @@ export interface ConfigObtinguda extends Config {
 // Codis d'error estables que el Main retorna al Renderer.
 // El Renderer els tradueix amb t('errors.<CODI>'); mai es mostra el text de SQLite.
 export type CodiError =
-  'CONTRACTE_SOLAPAT' | 'FK_VIOLADA' | 'CHECK_VIOLAT' | 'DESCONEGUT' | 'FITXER_NO_TROBAT'
+  | 'CONTRACTE_SOLAPAT'
+  | 'FK_VIOLADA'
+  | 'CHECK_VIOLAT'
+  | 'DESCONEGUT'
+  | 'FITXER_NO_TROBAT'
+  | 'FITXER_BLOQUEJAT'
 
 // Resposta uniforme de tots els handlers IPC.
 export type Resultat<T> = { ok: true; dades: T } | { ok: false; error: CodiError }
@@ -372,7 +379,18 @@ export interface ColumnaIFilesExport {
   files: ValorExportacio[][]
 }
 
-export type FormatExportacio = 'ods' | 'csv' | 'xlsx'
+// Formats d'exportació: una sola llista, que fan servir el Main (per validar) i el Renderer.
+export const FORMATS_EXPORTACIO = ['ods', 'xlsx', 'csv'] as const
+export type FormatExportacio = (typeof FORMATS_EXPORTACIO)[number]
+
+// Tipus de fitxer de cartes que el Main pot escriure (~/Lloguers/cartes/<tipus>.<ext>). Llista blanca.
+export const TIPUS_CARTES = ['revisions'] as const
+export type TipusCartes = (typeof TIPUS_CARTES)[number]
+
+// Resposta de cartes:actualitzar: el nombre de files escrites.
+export interface ResultatCartes {
+  files: number
+}
 
 export interface DadesExportacio extends ColumnaIFilesExport {
   nomFitxer: string

@@ -91,7 +91,8 @@
     "FK_VIOLADA": "L'operació no és possible perquè hi ha dades relacionades.",
     "CHECK_VIOLAT": "Alguna de les dades introduïdes no és vàlida.",
     "FITXER_NO_TROBAT": "No s'ha trobat el fitxer al disc.",
-    "DESCONEGUT": "S'ha produït un error inesperat."
+    "DESCONEGUT": "S'ha produït un error inesperat.",
+    "FITXER_BLOQUEJAT": "El fitxer de les cartes és obert en una altra aplicació (per exemple, el Calc). Tanca'l i torna-ho a provar."
   },
   "configuracio": {
     "titol": "Configuració",
@@ -102,7 +103,10 @@
     "avisos": "Avisos",
     "diesDocumentCaducat": "Documents caducats (dies d'antelació)",
     "diesFiContracte": "Fi de contracte (dies d'antelació)",
-    "diesRevisioLloguer": "Revisió del lloguer (dies d'antelació)"
+    "diesRevisioLloguer": "Revisió del lloguer (dies d'antelació)",
+    "cartes": "Cartes",
+    "formatCartes": "Format del fitxer de les cartes",
+    "formatCartesAvis": "Si el canvies, cal tornar a crear les fonts de dades del LibreOffice: apunten al fitxer de l'altre format."
   },
   "quantA": {
     "titol": "Quant a",
@@ -538,7 +542,15 @@
     "exportOk": "L'exportació ha acabat correctament.",
     "exportOkDesc": "S'ha generat el fitxer: ",
     "exportCancel": "Exportació cancel·lada pel usuari.",
-    "exportError": "L'exportació ha acabat amb errors. No s'ha generat cap fitxer."
+    "exportError": "L'exportació ha acabat amb errors. No s'ha generat cap fitxer.",
+    "menu": {
+      "desar": "Desar les dades en un fitxer…",
+      "desarAjuda": "Tries el format i on desar-lo.",
+      "cartes": "Actualitzar les dades de les cartes",
+      "cartesAjuda": "Substitueix les dades de l'exportació anterior."
+    },
+    "cartesActualitzades_one": "Dades d'{{count}} carta actualitzada.",
+    "cartesActualitzades_other": "Dades de {{count}} cartes actualitzades."
   },
   "revisions": {
     "global": {
