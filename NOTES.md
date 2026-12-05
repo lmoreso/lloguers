@@ -24,16 +24,16 @@ Tot penja d'una sola carpeta, per facilitar les còpies de seguretat i la portab
 ```
 ~/Lloguers/
 ├── lloguers.sqlite
-├── config.json                       ← idioma (vegeu "Multiidioma") i, quan es faci, format de les cartes
+├── config.json                       ← idioma, format de les cartes i altres preferències (vegeu "Idioma triat")
 ├── documents/
 │   ├── <id_contracte>/               ← documents dels contractes
 │   │   └── <id_document>_<nom_segur>.<ext>
 │   └── immobles/
 │       └── <id_immoble>/             ← documents dels immobles
 │           └── <id_document>_<nom_segur>.<ext>
-└── cartes/                           ← decidit, no fet (vegeu "Exportació i cartes")
-    ├── revisions.<ext>               ← l'escriu l'app
-    ├── contractes.<ext>
+└── cartes/                           ← l'escriu l'app (vegeu "Exportació i cartes")
+    ├── revisions.<ext>               ← fet (fase 2)
+    ├── contractes.<ext>              ← pendent (fase 3)
     ├── Lloguers_revisions.odb        ← el crea l'usuari al LibreOffice (un cop per màquina)
     └── Lloguers_contractes.odb
 ```
@@ -296,11 +296,13 @@ amb un `EXISTS` sobre `revisions_lloguer`.
     `lloguer_actual` i `data_ultima_revisio` del contracte amb els valors `anterior` desats.
   - El % desat és l'introduït; el **% efectiu** (increment / lloguer anterior) el calcula la vista.
 - **Pantalla del contracte** (`/immobles/:id/contractes/:idContracte/revisions`, editable; s'hi arriba amb el botó *Revisions de lloguer* del formulari): títol, subtítol, lloguer actual
-  i data de la revisió, i una fila de botons (*Desar*, *Nova revisió* i *Eliminar* a l'esquerra; *Tornar* a la dreta; res a sota). **Ctrl+S** desa, **Intro no desa**, **Escape** = Tornar,
+  i data de la revisió. *Tornar* i el menú *Anar a* són **a la dreta, al nivell del títol** (com a totes les pantalles). Sota, una fila d'accions: *Desar*, *Nova revisió* i *Eliminar* (aquests dos només quan es mostra una revisió desada) i *Exportar última revisió*; res a sota. **Ctrl+S** desa, **Intro no desa**, **Escape** = Tornar,
   amb la protecció de canvis sense desar. Formulari: *Lloguer anterior* (desactivat), **% aplicat**, *Increment calculat* (desactivat), **Increment aplicat** (editable: en canviar el %, es
   posa igual al calculat, i després es pot modificar a mà), *Lloguer nou* (desactivat), *Dia d'efecte* (per defecte, l'aniversari de l'última revisió), *Data d'enviament* i *Comentari*.
   S'obre amb l'última revisió si és pendent; si no, amb una de nova. **Amb el contracte tancat és de consulta**: no es creen revisions noves, però l'última es pot modificar o eliminar.
   Sota, l'**historial** (l'última primer, amb alçada màxima, scroll i capçalera fixa; el llapis només a l'última).
+  - **Exportar última revisió** (`RevisionsContracte.tsx`): menú desplegable (mateix estil que el *Exportar* de la llista global) que **sempre exporta una sola fila: l'última revisió registrada del contracte** (`data_efecte` més alta; en empat, l'`id_revisio` més alt). Dues opcions: *Desar les dades en un fitxer…* (modal de format i diàleg del sistema, mode usuari) i *Actualitzar les dades de les cartes* (directa, mode cartes; **substitueix el contingut de `revisions.<ext>`**, que pot tenir un lot anterior, per aquesta carta sola). Les dades es llegeixen en triar l'opció, amb `window.api.revisions.llistat(false)` filtrat per contracte al Renderer (mateixes columnes que la llista global; no hi ha cap canal nou al Main). **Desactivat** (amb tooltip) si el contracte no té cap revisió registrada; una revisió nova sense desar no compta com a registrada. Funciona també amb el contracte tancat.
+  - **Canvis sense desar** en triar qualsevol de les dues opcions: mateix diàleg que *Tornar* (`CanvisSenseDesar`, criteri `form.isDirty()`; una revisió nova sense tocar no compta). *Desar i continuar* desa, recarrega i exporta la revisió ja desada (si desar falla, no s'exporta res); *Descartar* fa `form.reset()` i exporta l'última revisió registrada; *Cancel·lar* no fa res. L'estat del modal d'exportació i les dues funcions d'exportació viuen al pare (`RevisionsContracte`), perquè en desar el formulari es torna a muntar i el modal es perdria. Si cancel·les el diàleg del sistema, surt la notificació taronja d'exportació cancel·lada (com a la llista global). Després de *Desar i continuar* surten dues notificacions seguides.
 - **Pantalla global** (`/revisions`, entrada pròpia al menú lateral, **només de consulta**; fitxer `Revisions.tsx`). Representa el circuit de la feina **Per fer → Cartes pendents → Enviades**, més "Totes". Tot és a una **caixa de filtres** (`FiltresRevisions`: `Fieldset` amb la llegenda `t('comu.filtres')` i, a continuació, el recompte "Mostrant N de M"):
   - **Selector d'estat** (substitueix l'antic interruptor "Només pendents"), **per defecte "Per fer"**:
     - **Per fer**: per a cada immoble, el contracte més recent (`data_inici` descendent, en empat `id` descendent) **si és vigent** i compleix el criteri de l'avís de revisió (`estatRevisio(c, config) !== null`: a `config.diesAvisRevisioLloguer` dies o menys de l'aniversari de `data_ultima_revisio`, o ja passat). Mostra la **data prevista** de la propera revisió (l'aniversari) amb l'etiqueta **Passada / Pròxima** (claus `contractes.avisos.estatCaducitat.revisio.*`) i l'**última revisió registrada** (dia d'efecte, %, increment aplicat, lloguer nou). Un contracte **mai revisat** també hi surt: l'última revisió és "—" i la referència és la data d'inici. Ordre: data prevista ascendent (primer les passades), i en empat, cognoms i nom (`localeCompare('ca')`). La icona de la primera columna porta a la pantalla de revisions del contracte. **No escriu a la BD**: en registrar una revisió, `data_ultima_revisio` es mou un any i el contracte surt sol de la llista.
@@ -312,7 +314,7 @@ amb un `EXISTS` sobre `revisions_lloguer`.
   - **Recompte**: files visibles / files de l'opció abans del text i del rang.
   - **Estat recordat** mentre l'app és oberta (opció, rang i text; memòria de mòdul a `utils/filtresRevisions.ts`); canviar d'opció fa scroll a dalt.
   - **Dades i filtratge**: la pantalla llegeix una sola vegada `window.api.revisions.llistat(false)` (totes les revisions, ja ordenades pel Main: efecte descendent i, després, cognoms i nom del primer inquilí amb `localeCompare('ca')`, perquè SQLite ordena en binari) i `window.api.contractes.tots()`, i filtra tot al **Renderer**. El Main, l'IPC, el preload i les vistes **no s'han tocat**.
-  - **Exportació**: exporta les files visibles a Cartes pendents, Enviades i Totes; a "Per fer" no hi ha botó (són contractes, no revisions).
+  - **Exportació**: un botó *Exportar* amb menú (vegeu "Exportació i cartes"); exporta les files visibles a Cartes pendents, Enviades i Totes. Surt sempre (fora de "Per fer" i mentre carrega) i, sense cap fila visible, les dues opcions són desactivades. A "Per fer" no hi ha botó (són contractes, no revisions).
   - **Teclat**: aquesta pantalla no té gestor de Ctrl+S ni d'Escape (és de consulta); Escape dins del calendari només el tanca.
   - **Recordatoris de revisió**: l'app **no desa** si un recordatori s'ha enviat. Es preparen per lots amb els filtres (p. ex. "Per fer" + "Mes vinent", o "Enviades" + "Des de" = avui); el manual d'ajuda ho explica (vegeu "Manuals d'ajuda").
 - **Vistes per a les cartes** (LibreOffice): `v_revisions_lloguer` porta totes les revisions amb les dades dels dos inquilins (el segon, en blanc si no n'hi ha), les bàsiques de l'immoble
@@ -325,17 +327,16 @@ amb un `EXISTS` sobre `revisions_lloguer`.
 
 ## Exportació i cartes
 
-**Estat**: anàlisi tancada per a **Revisions**; quan funcioni, s'aplicarà igual a **Contractes**. No programat. Guia d'usuari (configuració del LibreOffice i combinació de
+**Estat**: **fases 1 i 2 fetes per a Revisions** (base de l'exportació, fitxer fix, menú *Exportar*, format a Configuració, `FITXER_BLOQUEJAT`), a la llista global i a la pantalla d'un contracte. **Fase 3 pendent**: aplicar-ho igual a **Contractes** (llista i edició). Guia d'usuari (configuració del LibreOffice i combinació de
 correspondència): `src/renderer/src/ajudes/ca/` (còpia al projecte: `claude/Guia ODBC i combinació de correspondència.md`).
 
 ### Situació actual
 
-A Contractes i a Cartes de revisió, un botó d'exportar obre un modal per triar el format (`.ods`, `.xlsx` o `.csv`) i després el diàleg del sistema per triar ruta i nom. Exporta
-totes les dades dels registres visibles amb títols de columna **traduïts** (`DadesExportacioRevisions`, que rep `RevisioLlistat[]` i `t` i retorna `ColumnaIFilesExport`).
+A la llista global de Revisions i a la pantalla d'un contracte, *Exportar* és un menú amb dues opcions (vegeu "Interfície"). L'opció *Desar les dades en un fitxer…* obre un modal per triar el format (`.ods`, `.xlsx` o `.csv`) i després el diàleg del sistema per triar ruta i nom; exporta les dades dels registres visibles amb títols de columna **traduïts** (`DadesExportacioRevisions`, que rep `RevisioLlistat[]` i `t` i retorna `ColumnaIFilesExport`). **A la llista de Contractes** (fase 3) encara hi ha només l'exportació antiga: un sol botó, modal de format i diàleg del sistema.
 
 Error corregit a l'exportació d'Immobles i Contractes (`exportImmoblesIContractes.ts`): l'estat de caducitat de la **revisió** es traduïa amb la clau de la **fi** de contracte (`...estatCaducitat.fi...`); ara fa servir `...estatCaducitat.revisio...`.
 
-### Com es fan les cartes (flux decidit)
+### Com es fan les cartes (flux fet per a Revisions)
 
 1. L'usuari filtra la llista (o és a l'edició d'un registre) i tria **Exportar → Actualitzar les dades de les cartes**.
 2. El Main escriu el fitxer a una **ruta i un nom fixos** (`~/Lloguers/cartes/revisions.<ext>`), sobreescrivint l'anterior, amb **columnes de nom fix**.
@@ -344,6 +345,15 @@ Error corregit a l'exportació d'Immobles i Contractes (`exportImmoblesIContract
 
 L'app **no** crea ni registra els `.odb` (el registre és al perfil del LibreOffice): ho fa l'usuari un cop per màquina, amb **el mateix nom registrat** a totes (pas descrit a la guia).
 Les plantilles guarden el **nom registrat**, no la ruta del fitxer.
+
+### Implementació (fases 1 i 2)
+
+- `src/shared/formatExportacio.ts` (pur, sense `Intl` ni `\d`; el fan servir Main i Renderer): `textData` (`DD/MM/AAAA`; `''` si és nul o no té forma ISO), `textMoneda` (treballa en cèntims; punt de milers **també a partir del milió**; no posa el `-` si el resultat és 0), `textDecimal` i `netejarNomFitxer`. Difereix de la vista en dos detalls acceptats: `-0,001` dona `0,00` (la vista, `-0,00`) i el segon punt de milers.
+- `src/renderer/src/utils/exportacio.ts`: `TipusColumna` (surt de `TipusColumnaExportacio` sense `boolean`), `DefColumna<T>`, `construirExportacio` i `comprovarNoms` (`console.assert` només en desenvolupament). Les claus d'i18n dels títols són validades pel `typecheck`.
+- `src/renderer/src/utils/exportCartesRevisio.ts`: `COLUMNES_REVISIONS` (les 30 columnes de l'usuari i, al mode cartes, 41 amb els `_text`, `inquili_nom_complet`, `inquili2_nom_complet` i `nom_fitxer`), `DadesExportacioRevisions` (mode usuari, idèntic a l'anterior: verificat en català i en castellà) i `DadesCartesRevisions` (mode cartes). `inquilins_noms` té dues definicions (usuari amb la conjunció traduïda; cartes amb el valor de la vista, `' / '`). Els títols `Id.Rev.`, `Id.Contr.` i `Id. <immoble>` continuen literals al codi (pendent d'i18n). Els 30 noms fixos i tots els `_text` generats existeixen com a columnes de `v_revisions_lloguer` (comprovat sobre una BD en memòria amb les migracions 001–008).
+- `src/main/fullCalcul.ts` (sense Electron): `contingutCsv` (BOM, `;` i escapat) i `bufferFullCalcul` (ODS/XLSX amb les conversions de dates i formats de cel·la), compartits per l'exportació d'usuari (full `Dades`) i per les cartes. `src/main/cartes.ts` (sense Electron): `escriureFitxerCartes(carpeta, tipus, format, dades)` valida les dades, crea la carpeta, comprova el bloqueig, escriu un temporal ocult i el canvia de nom (si falla, l'esborra) i retorna `{ files }`. `src/main/ipc/cartes.ts`: handler `cartes:actualitzar`, que rep només el `tipus` (llista blanca `TIPUS_CARTES = ['revisions']`, a `tipus.ts`) i les dades; la carpeta és `~/Lloguers/cartes` i el format, el de la configuració.
+- `nomSegur` (`src/main/fitxers.ts`) crida `netejarNomFitxer`: la regla de neteja ja no està duplicada (`path` només s'hi fa servir per separar nom i extensió).
+- **Verificat** amb un script fora del repositori (64 comprovacions): els tres formats escrits i rellegits, cap temporal, bloqueig simulat i carpeta sense permís (el fitxer anterior queda intacte), entrades invàlides, `nomSegur` antic contra nou, i la configuració.
 
 ### Definició única de columnes
 
@@ -372,7 +382,7 @@ function construirExportacio<T>(defs: DefColumna<T>[], dades: T[], mode: 'usuari
   nul → `''`.
 - **Noms fixos = noms de columna de `v_revisions_lloguer`** (sense els `_text`, que surten de la regla). Així una plantilla pot canviar entre fitxer i vista (Intercanvia la base de
   dades) sense refer els camps. Les columnes que no són a la vista (NIF, telèfon...) segueixen la mateixa convenció.
-- **Comprovació en desenvolupament** (prova o `console.assert`): noms `^[a-z][a-z0-9_]*$`, sense repetits, i cap `<nom>_text` igual a un altre nom (el Base reanomenaria la
+- **Comprovació en desenvolupament** (`console.assert`): noms `^[a-z][a-z0-9_]*$`, sense repetits, i cap `<nom>_text` igual a un altre nom (el Base reanomenaria la
   columna i la plantilla la perdria).
 
 ### Fitxer de les cartes
@@ -380,9 +390,9 @@ function construirExportacio<T>(defs: DefColumna<T>[], dades: T[], mode: 'usuari
 - **Ruta**: la decideix el **Main** (el Renderer no envia rutes): `~/Lloguers/cartes/<tipus>.<ext>`, amb `<tipus>` = `revisions` (després `contractes`). El Renderer envia les
   dades i el tipus. El Main crea la carpeta si no hi és i sobreescriu el fitxer.
 - **Nom del full**: fix, igual que el tipus (`revisions`). El Base el mostra com a nom de taula: si canvia, la plantilla perd l'enllaç.
-- **Format**: el de la **Configuració** (`config.json`, camp nou, per defecte `ods`; opcions `ods`, `xlsx`, `csv`). Al costat del selector, avís: si es canvia, cal tornar a crear les
+- **Format**: el de la **Configuració** (`config.json`, camp `formatCartes`, per defecte `ods`; opcions `FORMATS_EXPORTACIO` = `ods`, `xlsx`, `csv`). A Configuració, un `Fieldset` *Cartes* amb el selector i un avís: si es canvia, cal tornar a crear les
   fonts de dades del LibreOffice (l'`.odb` apunta al fitxer de l'altre format). El `.csv` es registra al Base com a connexió **Text** (apartat propi a la guia, pendent).
-- **Fitxer bloquejat** (obert amb el Calc): error clar, amb un `CodiError` nou (`FITXER_BLOQUEJAT`, proposat).
+- **Fitxer bloquejat** (fet): `CodiError` `FITXER_BLOQUEJAT` (text a `errors.FITXER_BLOQUEJAT`). Es dona si existeix el fitxer `.~lock.<tipus>.<ext>#` a la carpeta, o si `writeFile` o `rename` fallen amb `EBUSY`, `EPERM` o `EACCES` (la conversió és **només dins de `cartes.ts`**: `traduirError` no mapeja `EACCES` de manera global, perquè un error de permisos en adjuntar un document no digui "obert en una altra aplicació"). **Risc**: a Linux el Calc no bloqueja el fitxer de debò; l'únic indici és el `.~lock`, i si el Calc es tanca malament pot quedar orfe: l'actualització fallarà fins que s'esborri a mà (explicat al manual). Un `.~lock` de l'`.ods` no impedeix escriure l'`.xlsx`.
 
 ### Interfície
 
@@ -390,7 +400,7 @@ function construirExportacio<T>(defs: DefColumna<T>[], dades: T[], mode: 'usuari
   hi hagi gestió de plantilles). Cada opció porta una línia d'ajuda en gris:
   1. **Desar les dades en un fitxer…** — *Tries el format i on desar-lo.* (Modal de format + diàleg del sistema; els punts suspensius indiquen que s'obre un diàleg.)
   2. **Actualitzar les dades de les cartes** — *Substitueix les dades de l'exportació anterior.* (Directa, sense diàleg.) La línia d'ajuda **no** esmenta el Writer.
-- On: llistes de **Revisions** i de **Contractes** (registres visibles) i pantalles d'**edició de revisió** i d'**edició de contracte** (una sola fila).
+- On: **fet** a la llista global de **Revisions** (files visibles) i a la pantalla de revisions d'un contracte (*Exportar última revisió*, una sola fila). **Pendent (fase 3)**: la llista de **Contractes** i l'edició d'un contracte. A la llista global, el botó surt sempre (fora de "Per fer") i, sense files visibles, les dues opcions són desactivades.
 - Opció 2: desactivada si no hi ha cap fila visible. En acabar, notificació amb el recompte: *"Dades de 12 cartes actualitzades."* (o *"... d'1 carta ..."*).
 - **No** hi ha botó propi per obrir el Writer ni gestió de plantilles (de moment, confús); l'usuari obre la plantilla pel seu compte.
 
@@ -419,20 +429,21 @@ function construirExportacio<T>(defs: DefColumna<T>[], dades: T[], mode: 'usuari
   `' / '` fix des de la `008`). Proposat: que `nomsInquilins1i2` també faci servir `' / '`; llavors n'hi ha prou amb una sola definició.
 - **`nom_fitxer`** (nou, només mode cartes, tipus `text`): nom per als documents que genera la combinació (el Writer el pot fer servir com a nom de fitxer de cada carta).
   Format: `revisions_<nom i cognoms del primer inquilí>_<data_efecte AAAA-MM-DD>`, p. ex. `revisions_Anna Puig Soler_2026-12-01`. El prefix és fix (no es tradueix). Es neteja
-  amb la mateixa regla que `nomSegur` (cal moure-la a `src/shared/` perquè el Renderer la pugui fer servir). Sense nom ni cognoms: `revisions_<id_revisio>_<data>`. Pendent de
-  confirmar el separador (`_` o ` - `).
+  amb la mateixa regla que `nomSegur` (cal moure-la a `src/shared/` perquè el Renderer la pugui fer servir). Sense nom ni cognoms: `revisions_<id_revisio>_<data>`. Fàcil de
+  canviar si cal: el separador és la constant `SEPARADOR_NOM_FITXER = '_'`.
 
-### Pendent abans de programar
+### Pendent
 
-- Literals nous a `ca.json` i `es.json` (menú, ajudes, notificació, error, opció de Configuració).
+- **Fase 3**: la llista de Contractes i l'edició d'un contracte (`COLUMNES_CONTRACTES`, `nom_fitxer` amb prefix `contractes`, `TIPUS_CARTES` amb `'contractes'`).
+
 
 ## Convencions de l'app
 
 - **Main i Renderer**: tota la lògica de BD i fitxers és al **Main**; React només crida per IPC (`window.api.*`), amb els tipus a `src/preload/index.d.ts`. Cada bloc nou de l'API
   s'afegeix als **dos** fitxers del preload (`index.ts` i `index.d.ts`) i **dins de `api`**, no dins d'un altre bloc (si s'oblida, el `typecheck` falla només a l'`.d.ts`: la consola de
-  les DevTools no comprova tipus). Blocs actuals: `inmobles`, `inquilins`, `propietaris`, `representants`, `config`, `contractes`, `documents`, `documentsImmoble`, `revisions` i `app` (versió i obrir enllaços).
+  les DevTools no comprova tipus). Blocs actuals: `inmobles`, `inquilins`, `propietaris`, `representants`, `config`, `contractes`, `documents`, `documentsImmoble`, `revisions`, `exportacio`, `cartes` (`actualitzar(tipus, dades)`) i `app` (versió i obrir enllaços).
 - **Resposta dels handlers**: `Resultat<T> = { ok: true; dades: T } | { ok: false; error: CodiError }`. `CodiError`: `CONTRACTE_SOLAPAT`, `FK_VIOLADA`, `CHECK_VIOLAT`,
-  `FITXER_NO_TROBAT`, `DESCONEGUT`. El Main converteix les excepcions de `better-sqlite3` (`SQLITE_CONSTRAINT_TRIGGER`, `_FOREIGNKEY`, `_CHECK`) amb `traduirError`, mai retorna
+  `FITXER_NO_TROBAT`, `FITXER_BLOQUEJAT`, `DESCONEGUT`. El Main converteix les excepcions de `better-sqlite3` (`SQLITE_CONSTRAINT_TRIGGER`, `_FOREIGNKEY`, `_CHECK`) amb `traduirError`, mai retorna
   el text de SQLite; el Renderer ho tradueix amb `t('errors.<CODI>')` i `esOk(resposta)` (`utils/resultat.ts`) notifica l'error traduït i retorna `false` si ha fallat.
   `executar` i `executarAsync` (diàlegs i obrir fitxers) embolcallen les operacions.
 - **Tipus compartits** a `src/shared/tipus.ts` (el Renderer no importa de `src/main/`, que carrega `better-sqlite3` i `electron`); `src/shared/**/*` és als `include` de
@@ -509,7 +520,7 @@ Les claus dels errors (`errors.<CODI>`) han de coincidir amb els valors de `Codi
 
 ### Idioma triat i primer arrencament
 
-**On es guarda**: `~/Lloguers/config.json`, a la carpeta de la BD (així entra a les còpies de seguretat). Format `{ "idioma": "ca" }`. Només el **Main** el llegeix i l'escriu, per IPC
+**On es guarda**: `~/Lloguers/config.json`, a la carpeta de la BD (així entra a les còpies de seguretat). Format: un objecte amb diversos camps (`idioma`, `formatExportacio`, `formatCartes`, `posicioMenu`, `diesAvisRevisioLloguer`...). `normalitzarConfig` (`src/main/normalitzarConfig.ts`, sense Electron) valida cada camp i fa servir el valor per defecte si falta o és invàlid (`formatCartes`: `ods`); `desarConfig` barreja el que rep amb la configuració actual i desa la configuració sencera, de manera que desar l'idioma no esborra els altres camps ni a l'inrevés. Només el **Main** el llegeix i l'escriu, per IPC
 (`config:obtenir`, `config:desar`); valida l'idioma amb `IDIOMES` abans d'escriure.
 
 **Què fa l'app en arrencar**, abans de pintar res:
@@ -554,7 +565,7 @@ natius (`dialog.showOpenDialog`) reben els títols **ja traduïts** del Renderer
 **Fet**: base (projecte, BD amb migracions, tipus compartits); backend de tots els blocs (immobles, propietaris, inquilins, configuració, contractes, documents, documents d'immoble i revisions);
 base de la UI (Mantine, i18n, router, utilitats); Inquilins (amb email i IBAN, en pantalla pròpia); **Propietaris i Representants** (pantalles pròpies i entrada al menú), **propietaris dels immobles** (pestanya amb llista editable i percentatges que sumen 100) i camps de cadastre de la finca; Immobles (llista, edició en pestanyes, avisos, camps nous, documents únics i pantalla de documents); Contractes (formulari
 reorganitzat amb fiança INCASOL i devolució, documents amb clips i pantalla pròpia, avisos, llista global de Contractes amb quatre filtres); **revisions de lloguer** (historial, pantalla del contracte, pantalla
-global amb el circuit Per fer / Cartes pendents / Enviades / Totes, filtres per rang de dates i inquilí, vistes per a les cartes i avís); neteja de les traduccions sense ús; idioma al primer arrencament; publicació empaquetada (`.deb`, icona, Quant a); exportació de Contractes i Cartes de revisió (format i ruta a triar).
+global amb el circuit Per fer / Cartes pendents / Enviades / Totes, filtres per rang de dates i inquilí, vistes per a les cartes i avís); neteja de les traduccions sense ús; idioma al primer arrencament; publicació empaquetada (`.deb`, icona, Quant a); exportació per a cartes de **Revisions** (fases 1 i 2: definició única de columnes, fitxer fix a `~/Lloguers/cartes/`, format a Configuració, menú *Exportar* a la llista global i a la pantalla d'un contracte, `FITXER_BLOQUEJAT`); exportació antiga (format i ruta a triar) a Contractes; correcció de la lectura de `diesAvisRevisioLloguer` (la clau es llegia amb accent i el valor desat no es llegia mai) i de l'esborrat de `posicioMenu`.
 
 **Pendents** (decidits, no fets):
 
@@ -566,8 +577,9 @@ global amb el circuit Per fer / Cartes pendents / Enviades / Totes, filtres per 
 - **Empaquetat**: publicat tot fins als documents i la fiança (passos fins al 26). Les **revisions de lloguer** (migració 006 i les seves pantalles) encara no s'han empaquetat. Abans
   d'instal·lar una versió amb migracions noves, còpia de seguretat de la BD. El `package.json` és a la **1.0.17** i el codi porta les migracions 001–008 (carregades amb `import.meta.glob('./migrations/*.sql')`). Què conté exactament l'última versió empaquetada (la `007`, la `008`) no està comprovat.
 - **Migració `008_vistes_adreca_inquilins`**: és al codi però **encara no s'ha aplicat a la BD de l'usuari**, i **s'aplicarà sola la propera vegada que s'arrenqui l'app**. Només toca vistes (sense dades), però cal fer abans una còpia de seguretat i provar-la sobre una còpia. Un cop aplicada, `inquilins_noms` passa a unir amb `' / '`: qualsevol plantilla del LibreOffice que en depengui mostrarà el separador nou.
-- **Exportació i cartes**: definició única de columnes (`DefColumna<T>`, `construirExportacio`), modes usuari i cartes, fitxer fix a `~/Lloguers/cartes/`, format a Configuració,
-  menú *Exportar* amb dues opcions, `FITXER_BLOQUEJAT`. Primer Revisions, després Contractes. Detall a "Exportació i cartes". La plantilla i les fonts de dades del LibreOffice les gestiona l'usuari.
+- **Exportació i cartes, fase 3**: aplicar el menú *Exportar* i el mode cartes a la llista de Contractes i a l'edició d'un contracte. Detall a "Exportació i cartes". La plantilla i les fonts de dades del LibreOffice les gestiona l'usuari.
+- **`nomsInquilins1i2`** (`utils/inquilins.ts`): només afegeix el segon inquilí si `inquili2_nom !== null`; si en té cognoms però no nom, el perd (la vista ho decideix pel seu `id`). Afecta l'exportació d'usuari; no s'ha corregit perquè no canviés la sortida.
+- **Títols literals** de l'exportació (`Id.Rev.`, `Id.Contr.`, `Id. <immoble>`): passar-los a i18n.
 - **Guia d'ajuda**: apartat per registrar un `.csv` (connexió Text) quan el format de les cartes sigui `csv`.
 - **Propietaris**: decidir si cal un límit de propietaris per immoble (ara no n'hi ha; la idea original era fins a 4) i si l'error de la suma 100 que arriba del Main ha de tenir un `CodiError` propi (ara surt com a `DESCONEGUT`).
 - **Unificar les caixes de filtres**: passar la llegenda de la resta de caixes (Contractes, etc.) de `" Filtres - "` a `t('comu.filtres')`.

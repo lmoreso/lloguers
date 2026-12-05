@@ -21,7 +21,7 @@ export function nomsInquilins1i2(
   inquili2_cognoms: string | null
 ): string {
   const noms = [nomInquili(inquili_nom, inquili_cognoms)]
-  if (inquili2_nom !== null) {
+  if (inquili2_nom !== null || inquili2_cognoms !== null) {
     noms.push(nomInquili(inquili2_nom, inquili2_cognoms))
   }
   return noms.join(i18n.t('comu.i'))
