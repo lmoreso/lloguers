@@ -52,7 +52,7 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
   const nomComplet = (i: { nom: string | null; cognoms: string | null }): string =>
     [i.nom, i.cognoms].filter(Boolean).join(' ') || t('inquilins.senseNom')
 
-  // Tractament opcional (Sr. / Sra.); el desplegable es pot netejar.
+  // Tractament opcional (En / Na; Don / Doña); el desplegable es pot netejar.
   const opcionsTractament = TRACTAMENTS.map((v) => ({
     value: v,
     label: t(`comu.tractaments.${v}`)

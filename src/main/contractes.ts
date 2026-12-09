@@ -1,6 +1,7 @@
 import { db } from './database'
 import { esborrarCarpetaContracte } from './documents'
 import { obtenirInmobles } from './inmobles'
+import { ibanValid, normalitzaIban } from '../shared/dadesPersona'
 import { representacioObligatoria } from '../shared/signant'
 import { MOTIUS_FI } from '../shared/tipus'
 import type {
@@ -8,6 +9,7 @@ import type {
   Contracte,
   ContracteDades,
   ContracteLlistat,
+  IbanArrendador,
   ImmobleAmbContractes,
   PersonaSignant,
   RepresentantSignant
@@ -41,7 +43,8 @@ const CAMPS: (keyof ContracteDades)[] = [
   'comentaris',
   'signant_propietari',
   'signant_representant',
-  'representacio_text'
+  'representacio_text',
+  'iban_arrendador'
 ]
 
 const COLUMNES = ['id', ...CAMPS].join(', ')
@@ -214,10 +217,33 @@ export function obtenirContracteExt(id: number): ContracteLlistat | undefined {
 const nomPersona = (a: { nom: string | null; cognoms: string | null }): string =>
   `${a.cognoms ?? ''} ${a.nom ?? ''}`
 
+// Els IBAN dels propietaris de l'immoble (el de més percentatge primer), normalitzats. Un IBAN compartit per diversos
+// propietaris hi surt una sola vegada, amb tots els titulars.
+function ibansImmoble(idInmoble: number): IbanArrendador[] {
+  const files = db
+    .prepare(
+      `SELECT p.nom, p.cognoms, p.iban
+       FROM immoble_propietaris ip
+       JOIN propietaris p ON p.id = ip.id_propietari
+       WHERE ip.id_inmoble = ? AND p.iban IS NOT NULL AND trim(p.iban) <> ''
+       ORDER BY ip.percentatge DESC, ip.id`
+    )
+    .all(idInmoble) as { nom: string | null; cognoms: string | null; iban: string }[]
+  const perIban = new Map<string, IbanArrendador>()
+  for (const f of files) {
+    const iban = normalitzaIban(f.iban)
+    const x = perIban.get(iban) ?? { iban, titulars: [], candidat: true }
+    x.titulars.push({ nom: f.nom, cognoms: f.cognoms })
+    perIban.set(iban, x)
+  }
+  return [...perIban.values()]
+}
+
 // Qui pot signar un contracte de l'immoble: els seus propietaris (el de més percentatge primer) i els representants
 // d'aquests propietaris (una sola vegada cadascun, amb tots els propietaris que representa; ordenats pel nom amb la
 // col·lació catalana). Si es dona `idContracte` i el seu signant desat ja no és candidat, s'hi afegeix amb
-// `candidat: false` (perquè el formulari el pugui mostrar).
+// `candidat: false` (perquè el formulari el pugui mostrar). També porta els IBAN dels propietaris (per a l'IBAN de
+// l'arrendador), amb el mateix criteri per a l'IBAN desat que ja no coincideix amb cap propietari.
 export function candidatsSignant(idInmoble: number, idContracte: number | null): CandidatsSignant {
   if (!Number.isInteger(idInmoble)) throw new Error('Immoble invàlid')
   if (idContracte !== null && !Number.isInteger(idContracte)) throw new Error('Contracte invàlid')
@@ -267,12 +293,25 @@ export function candidatsSignant(idInmoble: number, idContracte: number | null):
       nomPersona(a).localeCompare(nomPersona(b), 'ca', { sensitivity: 'base' }) || a.id - b.id
   )
 
-  // El signant desat que ja no és candidat.
+  const ibans = ibansImmoble(idInmoble)
+
+  // El signant desat que ja no és candidat, i l'IBAN desat que ja no coincideix amb cap propietari.
   if (idContracte !== null) {
     const c = db
-      .prepare('SELECT signant_propietari, signant_representant FROM contractes WHERE id = ?')
+      .prepare(
+        'SELECT signant_propietari, signant_representant, iban_arrendador FROM contractes WHERE id = ?'
+      )
       .get(idContracte) as
-      { signant_propietari: number | null; signant_representant: number | null } | undefined
+      | {
+          signant_propietari: number | null
+          signant_representant: number | null
+          iban_arrendador: string | null
+        }
+      | undefined
+    const ibanDesat = c?.iban_arrendador ? normalitzaIban(c.iban_arrendador) : null
+    if (ibanDesat !== null && !ibans.some((x) => x.iban === ibanDesat)) {
+      ibans.push({ iban: ibanDesat, titulars: [], candidat: false })
+    }
     const sp = c?.signant_propietari ?? null
     const sr = c?.signant_representant ?? null
     if (sp !== null && !propietaris.some((p) => p.id === sp)) {
@@ -293,7 +332,25 @@ export function candidatsSignant(idInmoble: number, idContracte: number | null):
       .get(idInmoble) as { n: number }
   ).n
 
-  return { propietaris, representants, nombrePropietaris }
+  return { propietaris, representants, nombrePropietaris, ibans }
+}
+
+// IBAN de l'arrendador (opcional): si s'informa, ha de ser vàlid. Si és nou (contracte nou o IBAN canviat), ha de
+// coincidir amb l'IBAN d'un dels propietaris de l'immoble. Si no ha canviat respecte del desat, no es bloqueja encara
+// que el propietari hagi canviat d'IBAN o ja no ho sigui (mateix criteri que el signant).
+function validarIbanArrendador(
+  p: ContracteDades,
+  idInmoble: number,
+  antic: Contracte | null
+): void {
+  const iban = p.iban_arrendador
+  if (iban === null) return
+  if (!ibanValid(iban)) throw new Error("IBAN de l'arrendador invàlid")
+  const desat = antic?.iban_arrendador ? normalitzaIban(antic.iban_arrendador) : null
+  if (iban === desat) return
+  if (!ibansImmoble(idInmoble).some((x) => x.iban === iban)) {
+    throw new Error("L'IBAN de l'arrendador no és de cap propietari de l'immoble")
+  }
 }
 
 // Regles del signant (la BD no té CHECK): un propietari o un representant, mai tots dos; el text de representació
@@ -383,8 +440,10 @@ function preparar(d: ContracteDades, antic: Contracte | null): ContracteDades {
     devolucio_import: nombreOpcional('devolucio_import', d.devolucio_import),
     signant_propietari: idOpcional('signant_propietari', d.signant_propietari),
     signant_representant: idOpcional('signant_representant', d.signant_representant),
-    representacio_text: text('representacio_text', d.representacio_text)
+    representacio_text: text('representacio_text', d.representacio_text),
+    iban_arrendador: text('iban_arrendador', d.iban_arrendador)
   }
+  if (p.iban_arrendador !== null) p.iban_arrendador = normalitzaIban(p.iban_arrendador)
 
   if (p.motiu_fi !== null && !(MOTIUS_FI as readonly unknown[]).includes(p.motiu_fi)) {
     throw new Error('Motiu de tancament invàlid')
@@ -418,6 +477,7 @@ function preparar(d: ContracteDades, antic: Contracte | null): ContracteDades {
   }
   // En actualitzar, l'immoble és el desat (id_inmoble s'ignora).
   validarSignant(p, antic?.id_inmoble ?? p.id_inmoble, antic)
+  validarIbanArrendador(p, antic?.id_inmoble ?? p.id_inmoble, antic)
   return p
 }
 

@@ -26,6 +26,7 @@ import { adreca } from '../../../shared/utilitats'
 import { aNumeroForm, buitANull } from '../utils/formulari'
 import { esOk } from '../utils/resultat'
 import { MOTIUS_FI } from '../../../shared/tipus'
+import { formatIban, ibanValid } from '../../../shared/dadesPersona'
 import { representacioObligatoria } from '../../../shared/signant'
 import type { TipusSignant } from '../../../shared/signant'
 import type {
@@ -73,6 +74,7 @@ interface Valors {
   fianca_comentari: string
   signant: string | null // 'p:<id>' (propietari) o 'r:<id>' (representant)
   representacio_text: string
+  iban_arrendador: string | null // normalitzat (sense espais i en majúscules)
 }
 
 // El signant per la part arrendadora en un sol valor del desplegable: 'p:<id>' o 'r:<id>'.
@@ -100,9 +102,10 @@ const CAMPS_FIANCA = new Set([
   'fianca_comentari'
 ])
 
-const CAMPS_SIGNANTS = new Set(['signant', 'representacio_text'])
+// Camps de la pestanya "Dades pel contracte" (valor intern 'signants').
+const CAMPS_SIGNANTS = new Set(['signant', 'representacio_text', 'iban_arrendador'])
 
-// Pestanya del primer error, en l'ordre de les pestanyes: Dades, Fiança INCASOL i Signants.
+// Pestanya del primer error, en l'ordre de les pestanyes: Dades, Fiança INCASOL i Dades pel contracte.
 function pestanyaDelPrimerError(errors: Record<string, unknown>): string {
   const camps = Object.keys(errors)
   if (camps.some((k) => !CAMPS_FIANCA.has(k) && !CAMPS_SIGNANTS.has(k))) return 'dades'
@@ -291,6 +294,22 @@ function FormulariContracte({
   // El signant desat. Si no ha canviat, no es bloqueja el desat (la propietat de l'immoble pot haver canviat).
   const signantDesat = valorSignant(contracte)
 
+  // ---- IBAN de l'arrendador ----
+
+  // L'IBAN desat: si no ha canviat, no es bloqueja el desat (el propietari pot haver canviat d'IBAN o ja no ser-ho).
+  const ibanDesat = contracte?.iban_arrendador ?? null
+
+  // Una opció per IBAN: els titulars i l'IBAN formatejat. El desat que ja no coincideix amb cap propietari, marcat.
+  const opcionsIban = candidats.ibans.map((x) => ({
+    value: x.iban,
+    label: x.candidat
+      ? t('contractes.iban.opcio', {
+          titulars: x.titulars.map(nomPersona).join(', '),
+          iban: formatIban(x.iban)
+        })
+      : t('contractes.iban.noCoincideixOpcio', { iban: formatIban(x.iban) })
+  }))
+
   // Un nombre >= 0 o buit.
   const nombreOpcional = (v: number | string): string | null => {
     if (v === '') return null
@@ -330,7 +349,8 @@ function FormulariContracte({
       devolucio_data_cobrament: contracte?.devolucio_data_cobrament ?? null,
       fianca_comentari: contracte?.fianca_comentari ?? '',
       signant: signantDesat,
-      representacio_text: contracte?.representacio_text ?? ''
+      representacio_text: contracte?.representacio_text ?? '',
+      iban_arrendador: ibanDesat
     },
     validate: {
       data_inici: (v) => (v ? null : t('comu.obligatori')),
@@ -400,6 +420,15 @@ function FormulariContracte({
         return representacioObligatoria(s.tipus, candidats.nombrePropietaris)
           ? t('comu.obligatori')
           : null
+      },
+      // Si s'informa, ha de ser vàlid; i si és nou, l'IBAN d'un propietari de l'immoble.
+      iban_arrendador: (v) => {
+        if (!v) return null
+        if (!ibanValid(v)) return t('propietaris.validacio.iban')
+        if (v === ibanDesat) return null
+        return candidats.ibans.some((x) => x.candidat && x.iban === v)
+          ? null
+          : t('contractes.validacio.ibanNoCandidat')
       }
     }
   })
@@ -416,6 +445,12 @@ function FormulariContracte({
     form.values.signant !== null &&
     form.values.signant === signantDesat &&
     personaSignant(form.values.signant)?.candidat === false
+
+  // L'IBAN desat que ja no coincideix amb cap propietari de l'immoble: avís suau, no bloqueja.
+  const ibanJaNoCoincideix =
+    form.values.iban_arrendador !== null &&
+    form.values.iban_arrendador === ibanDesat &&
+    candidats.ibans.some((x) => x.iban === ibanDesat && !x.candidat)
 
   // Esborrar el signant buida el text de representació (que queda desactivat).
   function canviarSignant(v: string | null): void {
@@ -486,7 +521,8 @@ function FormulariContracte({
       comentaris: buitANull(v.comentaris),
       signant_propietari: signant?.tipus === 'propietari' ? signant.id : null,
       signant_representant: signant?.tipus === 'representant' ? signant.id : null,
-      representacio_text: signant ? buitANull(v.representacio_text) : null
+      representacio_text: signant ? buitANull(v.representacio_text) : null,
+      iban_arrendador: v.iban_arrendador
     }
 
     let desat: Contracte | null = null
@@ -860,6 +896,31 @@ function FormulariContracte({
                   description={t('contractes.signant.descripcioText')}
                   {...form.getInputProps('representacio_text')}
                 />
+              </Fieldset>
+
+              <Fieldset legend={t('contractes.seccions.cobrament')}>
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                  <div>
+                    <Select
+                      clearable
+                      searchable
+                      data={opcionsIban}
+                      nothingFoundMessage={t('comu.capResultat')}
+                      placeholder={
+                        opcionsIban.length > 0
+                          ? t('contractes.iban.senseIban')
+                          : t('contractes.iban.capPropietariAmbIban')
+                      }
+                      label={t('contractes.camps.ibanArrendador')}
+                      {...form.getInputProps('iban_arrendador')}
+                    />
+                    {ibanJaNoCoincideix && (
+                      <Text size="sm" c="yellow.8" mt={4}>
+                        {t('contractes.iban.jaNoCoincideix')}
+                      </Text>
+                    )}
+                  </div>
+                </SimpleGrid>
               </Fieldset>
             </Stack>
           </Tabs.Panel>

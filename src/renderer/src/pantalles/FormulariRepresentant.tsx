@@ -18,7 +18,7 @@ interface Props {
 function FormulariRepresentant({ representant, onTancar, onDesat }: Props): React.JSX.Element {
   const { t } = useTranslation()
 
-  // Tractament opcional (Sr. / Sra.); el desplegable es pot netejar.
+  // Tractament opcional (En / Na; Don / Doña); el desplegable es pot netejar.
   const opcionsTractament = TRACTAMENTS.map((v) => ({
     value: v,
     label: t(`comu.tractaments.${v}`)
@@ -33,7 +33,8 @@ function FormulariRepresentant({ representant, onTancar, onDesat }: Props): Reac
       telefon: representant?.telefon ?? '',
       email: representant?.email ?? '',
       iban: representant?.iban ?? '',
-      domicili: representant?.domicili ?? ''
+      domicili: representant?.domicili ?? '',
+      municipi: representant?.municipi ?? ''
     },
     validate: {
       nom: (v, vals) =>
@@ -53,7 +54,8 @@ function FormulariRepresentant({ representant, onTancar, onDesat }: Props): Reac
       telefon: buitANull(valors.telefon),
       email: buitANull(valors.email),
       iban: buitANull(valors.iban),
-      domicili: buitANull(valors.domicili)
+      domicili: buitANull(valors.domicili),
+      municipi: buitANull(valors.municipi)
     }
     const correcte = representant
       ? esOk(await window.api.representants.actualitzar(representant.id, dades))
@@ -78,6 +80,7 @@ function FormulariRepresentant({ representant, onTancar, onDesat }: Props): Reac
         <TextInput label={t('representants.camps.cognoms')} {...form.getInputProps('cognoms')} />
         <TextInput label={t('representants.camps.nif')} {...form.getInputProps('nif')} />
         <TextInput label={t('representants.camps.domicili')} {...form.getInputProps('domicili')} />
+        <TextInput label={t('representants.camps.municipi')} {...form.getInputProps('municipi')} />
         <TextInput label={t('representants.camps.telefon')} {...form.getInputProps('telefon')} />
         <TextInput label={t('representants.camps.email')} {...form.getInputProps('email')} />
         <TextInput

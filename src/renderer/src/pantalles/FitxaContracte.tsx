@@ -45,7 +45,8 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
   const [candidats, setCandidats] = useState<CandidatsSignant>({
     propietaris: [],
     representants: [],
-    nombrePropietaris: 0
+    nombrePropietaris: 0,
+    ibans: []
   })
   const [contracte, setContracte] = useState<Contracte | null>(null)
   const [carregant, setCarregant] = useState(true)

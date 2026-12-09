@@ -38,6 +38,7 @@ interface Valors {
   email: string
   iban: string
   domicili: string
+  municipi: string
   id_representant: string | null // el desplegable treballa amb text
 }
 
@@ -59,7 +60,7 @@ function PantallaPropietari({
   const nomComplet = (p: { nom: string | null; cognoms: string | null }): string =>
     [p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom')
 
-  // Tractament opcional (Sr. / Sra.); el desplegable es pot netejar.
+  // Tractament opcional (En / Na; Don / Doña); el desplegable es pot netejar.
   const opcionsTractament = TRACTAMENTS.map((v) => ({
     value: v,
     label: t(`comu.tractaments.${v}`)
@@ -82,6 +83,7 @@ function PantallaPropietari({
       email: propietari?.email ?? '',
       iban: propietari?.iban ?? '',
       domicili: propietari?.domicili ?? '',
+      municipi: propietari?.municipi ?? '',
       id_representant: propietari?.id_representant ? String(propietari.id_representant) : null
     },
     validate: {
@@ -106,6 +108,7 @@ function PantallaPropietari({
       email: buitANull(v.email),
       iban: buitANull(v.iban),
       domicili: buitANull(v.domicili),
+      municipi: buitANull(v.municipi),
       id_representant: v.id_representant ? Number(v.id_representant) : null
     }
     let desat: Propietari | null = null
@@ -268,11 +271,16 @@ function PantallaPropietari({
               {...form.getInputProps('iban')}
             />
           </SimpleGrid>
-          <TextInput
-            mt="md"
-            label={t('propietaris.camps.domicili')}
-            {...form.getInputProps('domicili')}
-          />
+          <SimpleGrid cols={{ base: 1, sm: 2 }} mt="md">
+            <TextInput
+              label={t('propietaris.camps.domicili')}
+              {...form.getInputProps('domicili')}
+            />
+            <TextInput
+              label={t('propietaris.camps.municipi')}
+              {...form.getInputProps('municipi')}
+            />
+          </SimpleGrid>
         </Fieldset>
 
         <Fieldset legend={t('propietaris.seccions.representant')}>

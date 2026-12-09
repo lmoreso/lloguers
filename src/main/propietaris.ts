@@ -9,7 +9,7 @@ import type {
 } from '../shared/tipus'
 
 const COLUMNES =
-  'id, tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, domicili, id_representant'
+  'id, tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, domicili, municipi, id_representant'
 
 // Fila tal com surt de SQLite: els indicadors són 0, 1 o NULL; a l'app són boolean.
 type Fila = Omit<Propietari, 'ck_tel1_wassap' | 'ck_tel1_bizum'> & {
@@ -59,6 +59,7 @@ function preparar(d: PropietariDades): PropietariDades {
     email: text('email', d.email),
     iban: text('iban', d.iban),
     domicili: text('domicili', d.domicili),
+    municipi: text('municipi', d.municipi),
     id_representant: idRep
   }
   if (p.nom === null && p.cognoms === null) throw new Error('Cal el nom o els cognoms')
@@ -96,9 +97,9 @@ export function crearPropietari(d: PropietariDades): Propietari {
   const r = db
     .prepare(
       `INSERT INTO propietaris (tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban,
-         domicili, id_representant)
+         domicili, municipi, id_representant)
        VALUES (@tractament, @nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email, @iban,
-         @domicili, @id_representant)`
+         @domicili, @municipi, @id_representant)`
     )
     .run(perDesar(p))
   return obtenirPropietari(Number(r.lastInsertRowid)) as Propietari
@@ -109,7 +110,7 @@ export function actualitzarPropietari(id: number, d: PropietariDades): void {
   db.prepare(
     `UPDATE propietaris SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
       ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum, email=@email, iban=@iban,
-      domicili=@domicili, id_representant=@id_representant
+      domicili=@domicili, municipi=@municipi, id_representant=@id_representant
      WHERE id=@id`
   ).run({ ...perDesar(p), id })
 }

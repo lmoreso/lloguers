@@ -86,8 +86,8 @@
     "filtres": "Filtres",
     "anarA": "Anar a ...",
     "tractaments": {
-      "sr": "Sr.",
-      "sra": "Sra."
+      "sr": "En",
+      "sra": "Na"
     },
     "senseTractament": "Sense tractament"
   },
@@ -175,7 +175,8 @@
       "email": "Correu electrònic",
       "iban": "IBAN",
       "tractament": "Tractament",
-      "domicili": "Domicili"
+      "domicili": "Domicili",
+      "municipi": "Municipi"
     },
     "eliminar": {
       "titol": "Eliminar representant",
@@ -211,7 +212,8 @@
       "iban": "IBAN",
       "representant": "Representant",
       "tractament": "Tractament",
-      "domicili": "Domicili"
+      "domicili": "Domicili",
+      "municipi": "Municipi"
     },
     "eliminar": {
       "titol": "Eliminar propietari",
@@ -441,7 +443,7 @@
     "pestanyes": {
       "dades": "Dades",
       "fianca": "Fiança INCASOL",
-      "signants": "Signants"
+      "signants": "Dades pel contracte"
     },
     "seccions": {
       "dades": "Dades del contracte",
@@ -450,7 +452,8 @@
       "ingres": "Ingrés de la fiança",
       "devolucio": "Devolució de la fiança",
       "comentari": "Comentari",
-      "signant": "Signant (part arrendadora)"
+      "signant": "Signant (part arrendadora)",
+      "cobrament": "Cobrament"
     },
     "camps": {
       "estat": "Estat",
@@ -481,7 +484,8 @@
       "devolucioDataSollicitud": "Data de sol·licitud",
       "devolucioDataCobrament": "Data d'abonament",
       "signant": "Signa per la part arrendadora",
-      "representacioText": "Text de representació"
+      "representacioText": "Text de representació",
+      "ibanArrendador": "IBAN de l'arrendador"
     },
     "cercarInquili": "Cerca un inquilí…",
     "validacio": {
@@ -494,7 +498,8 @@
       "parellaNotificacio": "El número de registre i la data de la notificació s'han d'informar junts.",
       "revisioAnterior": "La data de la revisió no pot ser anterior a l'inici del contracte.",
       "parellaDevolucio": "El NC i la data de sol·licitud de la devolució s'han d'informar junts.",
-      "signantNoCandidat": "Aquesta persona no és propietària ni representant d'un propietari d'aquest immoble."
+      "signantNoCandidat": "Aquesta persona no és propietària ni representant d'un propietari d'aquest immoble.",
+      "ibanNoCandidat": "Aquest IBAN no és de cap propietari d'aquest immoble."
     },
     "editarTancat": {
       "titol": "Contracte tancat",
@@ -547,6 +552,13 @@
       "senseCandidats": "L'immoble no té propietaris",
       "jaNoCandidat": "El signant ja no és propietari ni representant d'un propietari d'aquest immoble.",
       "descripcioText": "Com signa: en nom propi, en representació de..."
+    },
+    "iban": {
+      "opcio": "{{titulars}}: {{iban}}",
+      "noCoincideixOpcio": "{{iban}} (no coincideix amb cap propietari actual)",
+      "senseIban": "Sense IBAN",
+      "capPropietariAmbIban": "Cap propietari de l'immoble té IBAN",
+      "jaNoCoincideix": "L'IBAN ja no coincideix amb el de cap propietari d'aquest immoble."
     }
   },
   "exportacio": {

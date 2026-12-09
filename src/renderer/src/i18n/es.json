@@ -86,8 +86,8 @@
     "filtres": "Filtros",
     "anarA": "Ir a ...",
     "tractaments": {
-      "sr": "Sr.",
-      "sra": "Sra."
+      "sr": "Don",
+      "sra": "Doña"
     },
     "senseTractament": "Sin tratamiento"
   },
@@ -175,7 +175,8 @@
       "email": "Correo electrónico",
       "iban": "IBAN",
       "tractament": "Tratamiento",
-      "domicili": "Domicilio"
+      "domicili": "Domicilio",
+      "municipi": "Municipio"
     },
     "eliminar": {
       "titol": "Eliminar representante",
@@ -211,7 +212,8 @@
       "iban": "IBAN",
       "representant": "Representante",
       "tractament": "Tratamiento",
-      "domicili": "Domicilio"
+      "domicili": "Domicilio",
+      "municipi": "Municipio"
     },
     "eliminar": {
       "titol": "Eliminar propietario",
@@ -441,7 +443,7 @@
     "pestanyes": {
       "dades": "Datos",
       "fianca": "Fianza INCASOL",
-      "signants": "Firmantes"
+      "signants": "Datos para el contrato"
     },
     "seccions": {
       "dades": "Datos del contrato",
@@ -450,7 +452,8 @@
       "ingres": "Ingreso de la fianza",
       "devolucio": "Devolución de la fianza",
       "comentari": "Comentario",
-      "signant": "Firmante (parte arrendadora)"
+      "signant": "Firmante (parte arrendadora)",
+      "cobrament": "Cobro"
     },
     "camps": {
       "estat": "Estado",
@@ -481,7 +484,8 @@
       "devolucioDataSollicitud": "Fecha de solicitud",
       "devolucioDataCobrament": "Fecha de abono",
       "signant": "Firma por la parte arrendadora",
-      "representacioText": "Texto de representación"
+      "representacioText": "Texto de representación",
+      "ibanArrendador": "IBAN del arrendador"
     },
     "cercarInquili": "Busca un inquilino…",
     "validacio": {
@@ -494,7 +498,8 @@
       "parellaNotificacio": "El número de registro y la fecha de la notificación deben informarse juntos.",
       "revisioAnterior": "La fecha de la revisión no puede ser anterior al inicio del contrato.",
       "parellaDevolucio": "El NC y la fecha de solicitud de la devolución deben informarse juntos.",
-      "signantNoCandidat": "Esta persona no es propietaria ni representante de un propietario de este inmueble."
+      "signantNoCandidat": "Esta persona no es propietaria ni representante de un propietario de este inmueble.",
+      "ibanNoCandidat": "Este IBAN no es de ningún propietario de este inmueble."
     },
     "editarTancat": {
       "titol": "Contrato cerrado",
@@ -547,6 +552,13 @@
       "senseCandidats": "El inmueble no tiene propietarios",
       "jaNoCandidat": "El firmante ya no es propietario ni representante de un propietario de este inmueble.",
       "descripcioText": "Cómo firma: en nombre propio, en representación de..."
+    },
+    "iban": {
+      "opcio": "{{titulars}}: {{iban}}",
+      "noCoincideixOpcio": "{{iban}} (no coincide con ningún propietario actual)",
+      "senseIban": "Sin IBAN",
+      "capPropietariAmbIban": "Ningún propietario del inmueble tiene IBAN",
+      "jaNoCoincideix": "El IBAN ya no coincide con el de ningún propietario de este inmueble."
     }
   },
   "exportacio": {

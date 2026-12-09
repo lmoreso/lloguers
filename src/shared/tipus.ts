@@ -60,6 +60,7 @@ export interface Representant {
   email: string | null
   iban: string | null // sense espais i en majúscules
   domicili: string | null // una sola línia de text lliure
+  municipi: string | null // una sola línia de text lliure
 }
 
 export type RepresentantDades = Omit<Representant, 'id'>
@@ -76,6 +77,7 @@ export interface Propietari {
   email: string | null
   iban: string | null // sense espais i en majúscules
   domicili: string | null // una sola línia de text lliure
+  municipi: string | null // una sola línia de text lliure
   id_representant: number | null
 }
 
@@ -132,6 +134,8 @@ export interface Contracte {
   // Com signa (p. ex. "en representació de..."). Només amb signant; obligatori si qui signa no és tota la part
   // arrendadora (un representant, o un propietari d'un immoble amb més d'un propietari).
   representacio_text: string | null
+  // IBAN on cobra l'arrendador: còpia (normalitzada) de l'IBAN d'un dels propietaris de l'immoble. Opcional.
+  iban_arrendador: string | null
 }
 
 // Una persona que pot signar un contracte per la part arrendadora. `candidat` és false només per al signant desat
@@ -150,10 +154,20 @@ export interface RepresentantSignant extends PersonaSignant {
 }
 
 // Qui pot signar un contracte d'un immoble: els seus propietaris i els representants d'aquests propietaris.
+// Un IBAN que es pot triar com a IBAN de l'arrendador: el d'un o més propietaris de l'immoble (un compte compartit hi
+// surt una sola vegada, amb tots els titulars). `candidat` és false només per a l'IBAN desat d'un contracte que ja no
+// coincideix amb cap propietari actual (llavors `titulars` és buit).
+export interface IbanArrendador {
+  iban: string // normalitzat: sense espais i en majúscules
+  titulars: { nom: string | null; cognoms: string | null }[]
+  candidat: boolean
+}
+
 export interface CandidatsSignant {
   propietaris: PersonaSignant[]
   representants: RepresentantSignant[]
   nombrePropietaris: number // quants propietaris té l'immoble (per al text de representació obligatori)
+  ibans: IbanArrendador[] // IBAN dels propietaris de l'immoble (per a l'IBAN de l'arrendador)
 }
 
 // Camps editables d'un contracte (tots tret de l'id). En crear, el Main fixa `lloguer_actual` i

@@ -2,7 +2,7 @@ import { db } from './database'
 import { emailValid, esTractament, ibanValid, normalitzaIban } from '../shared/dadesPersona'
 import type { Representant, RepresentantDades, Tractament } from '../shared/tipus'
 
-const COLUMNES = 'id, tractament, nom, cognoms, nif, telefon, email, iban, domicili'
+const COLUMNES = 'id, tractament, nom, cognoms, nif, telefon, email, iban, domicili, municipi'
 
 // Un text, o buit (null/undefined/en blanc -> null).
 function text(nom: string, v: unknown): string | null {
@@ -29,7 +29,8 @@ function preparar(d: RepresentantDades): RepresentantDades {
     telefon: text('telefon', d.telefon),
     email: text('email', d.email),
     iban: text('iban', d.iban),
-    domicili: text('domicili', d.domicili)
+    domicili: text('domicili', d.domicili),
+    municipi: text('municipi', d.municipi)
   }
   if (p.nom === null && p.cognoms === null) throw new Error('Cal el nom o els cognoms')
   if (p.email !== null && !emailValid(p.email)) throw new Error('Adreça de correu invàlida')
@@ -57,8 +58,8 @@ export function crearRepresentant(d: RepresentantDades): Representant {
   const p = preparar(d)
   const r = db
     .prepare(
-      `INSERT INTO representants (tractament, nom, cognoms, nif, telefon, email, iban, domicili)
-       VALUES (@tractament, @nom, @cognoms, @nif, @telefon, @email, @iban, @domicili)`
+      `INSERT INTO representants (tractament, nom, cognoms, nif, telefon, email, iban, domicili, municipi)
+       VALUES (@tractament, @nom, @cognoms, @nif, @telefon, @email, @iban, @domicili, @municipi)`
     )
     .run(p)
   return obtenirRepresentant(Number(r.lastInsertRowid)) as Representant
@@ -68,7 +69,7 @@ export function actualitzarRepresentant(id: number, d: RepresentantDades): void 
   const p = preparar(d)
   db.prepare(
     `UPDATE representants SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon=@telefon,
-      email=@email, iban=@iban, domicili=@domicili
+      email=@email, iban=@iban, domicili=@domicili, municipi=@municipi
      WHERE id=@id`
   ).run({ ...p, id })
 }

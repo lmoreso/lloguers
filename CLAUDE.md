@@ -17,7 +17,7 @@ L'usuari treballa en català. Respon sempre en català.
 
 ## Base de dades
 - **Cap eina ni ordre pot tocar `~/Lloguers/`** (BD i documents reals). Les proves de migració es fan sobre una còpia a `/tmp`.
-- Migracions incrustades al codi, controlades per `PRAGMA user_version` (ara fins a la 009; la 008 només toca vistes). No editis una migració ja aplicada: afegeix-ne una de nova.
+- Migracions incrustades al codi, controlades per `PRAGMA user_version` (ara fins a la 010; la 008 només toca vistes). No editis una migració ja aplicada: afegeix-ne una de nova.
 - No reconstrueixis la taula `contractes` (esborraria els documents en cascada). Només `ADD COLUMN`.
 - Dates ISO (`AAAA-MM-DD`), validades amb `date(x) IS x`.
 - Mai `SELECT *`: llista les columnes.
