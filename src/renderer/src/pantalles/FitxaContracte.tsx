@@ -8,6 +8,7 @@ import { esOk } from '../utils/resultat'
 import FormulariContracte from './FormulariContracte'
 import type { AccionsCapcalera } from './FormulariContracte'
 import type {
+  CandidatsSignant,
   Contracte,
   Immoble,
   Inquili,
@@ -40,6 +41,12 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
   const { id, idContracte } = useParams() // idContracte és undefined en un contracte nou
   const [immoble, setImmoble] = useState<Immoble | null>(null)
   const [inquilins, setInquilins] = useState<Inquili[]>([])
+  // Qui pot signar per la part arrendadora (amb el signant desat, si ja no és candidat).
+  const [candidats, setCandidats] = useState<CandidatsSignant>({
+    propietaris: [],
+    representants: [],
+    nombrePropietaris: 0
+  })
   const [contracte, setContracte] = useState<Contracte | null>(null)
   const [carregant, setCarregant] = useState(true)
   // Canvia després de desar: el formulari es torna a muntar amb les dades noves (i sense canvis pendents).
@@ -66,11 +73,16 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
       window.api.inmobles.obtenirUn(Number(id)),
       window.api.inquilins.obtenir(),
       pContracte,
-      pLlistat
-    ]).then(([rImmoble, rInquilins, rContracte, rLlistat]) => {
+      pLlistat,
+      window.api.contractes.candidatsSignant(
+        Number(id),
+        idContracte === undefined ? null : Number(idContracte)
+      )
+    ]).then(([rImmoble, rInquilins, rContracte, rLlistat, rCandidats]) => {
       if (cancelat) return
       if (esOk(rImmoble)) setImmoble(rImmoble.dades)
       if (esOk(rInquilins)) setInquilins(rInquilins.dades)
+      if (esOk(rCandidats)) setCandidats(rCandidats.dades)
       if (rContracte !== null && esOk(rContracte)) setContracte(rContracte.dades)
       if (rLlistat !== null && esOk(rLlistat)) {
         setLlistat(rLlistat.dades.find((c) => c.id === Number(idContracte)) ?? null)
@@ -277,6 +289,7 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
           immoble={immoble}
           contracte={contracte}
           inquilins={inquilins}
+          candidats={candidats}
           onDesat={alDesar}
           capcalera={capcalera}
           pestanya={pestanya}

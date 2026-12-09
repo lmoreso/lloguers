@@ -126,6 +126,34 @@ export interface Contracte {
   devolucio_import: number | null // import a retornar a l'inquilí
   devolucio_motiu: string | null
   comentaris: string | null
+  // Qui signa per la part arrendadora (opcional): un propietari o un representant, mai tots dos. El valida el Main.
+  signant_propietari: number | null
+  signant_representant: number | null
+  // Com signa (p. ex. "en representació de..."). Només amb signant; obligatori si qui signa no és tota la part
+  // arrendadora (un representant, o un propietari d'un immoble amb més d'un propietari).
+  representacio_text: string | null
+}
+
+// Una persona que pot signar un contracte per la part arrendadora. `candidat` és false només per al signant desat
+// d'un contracte que ja no és propietari (o representant d'un propietari) de l'immoble: surt igualment perquè el
+// desplegable el pugui mostrar.
+export interface PersonaSignant {
+  id: number
+  nom: string | null
+  cognoms: string | null
+  candidat: boolean
+}
+
+export interface RepresentantSignant extends PersonaSignant {
+  // Els propietaris de l'immoble que representa (buit si ja no és candidat).
+  representats: { nom: string | null; cognoms: string | null }[]
+}
+
+// Qui pot signar un contracte d'un immoble: els seus propietaris i els representants d'aquests propietaris.
+export interface CandidatsSignant {
+  propietaris: PersonaSignant[]
+  representants: RepresentantSignant[]
+  nombrePropietaris: number // quants propietaris té l'immoble (per al text de representació obligatori)
 }
 
 // Camps editables d'un contracte (tots tret de l'id). En crear, el Main fixa `lloguer_actual` i

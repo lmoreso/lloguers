@@ -440,7 +440,8 @@
     },
     "pestanyes": {
       "dades": "Datos",
-      "fianca": "Fianza INCASOL"
+      "fianca": "Fianza INCASOL",
+      "signants": "Firmantes"
     },
     "seccions": {
       "dades": "Datos del contrato",
@@ -448,7 +449,8 @@
       "tancament": "Cierre",
       "ingres": "Ingreso de la fianza",
       "devolucio": "Devolución de la fianza",
-      "comentari": "Comentario"
+      "comentari": "Comentario",
+      "signant": "Firmante (parte arrendadora)"
     },
     "camps": {
       "estat": "Estado",
@@ -477,7 +479,9 @@
       "fiancaComentari": "Comentario (incidencias con el INCASOL)",
       "devolucioNc": "NC de la devolución",
       "devolucioDataSollicitud": "Fecha de solicitud",
-      "devolucioDataCobrament": "Fecha de abono"
+      "devolucioDataCobrament": "Fecha de abono",
+      "signant": "Firma por la parte arrendadora",
+      "representacioText": "Texto de representación"
     },
     "cercarInquili": "Busca un inquilino…",
     "validacio": {
@@ -489,7 +493,8 @@
       "parellaModel2": "El NC y la fecha del modelo 2 deben informarse juntos.",
       "parellaNotificacio": "El número de registro y la fecha de la notificación deben informarse juntos.",
       "revisioAnterior": "La fecha de la revisión no puede ser anterior al inicio del contrato.",
-      "parellaDevolucio": "El NC y la fecha de solicitud de la devolución deben informarse juntos."
+      "parellaDevolucio": "El NC y la fecha de solicitud de la devolución deben informarse juntos.",
+      "signantNoCandidat": "Esta persona no es propietaria ni representante de un propietario de este inmueble."
     },
     "editarTancat": {
       "titol": "Contrato cerrado",
@@ -533,6 +538,15 @@
       "documents": "Faltan documentos",
       "ingresPendent": "Ingreso pendiente",
       "cartaPendent": "Carta pendiente"
+    },
+    "signant": {
+      "grupPropietaris": "Propietarios",
+      "grupRepresentants": "Representantes",
+      "representa": "{{nom}} (representa a: {{representats}})",
+      "senseSignant": "Sin firmante",
+      "senseCandidats": "El inmueble no tiene propietarios",
+      "jaNoCandidat": "El firmante ya no es propietario ni representante de un propietario de este inmueble.",
+      "descripcioText": "Cómo firma: en nombre propio, en representación de..."
     }
   },
   "exportacio": {

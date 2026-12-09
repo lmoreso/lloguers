@@ -1,12 +1,16 @@
 import { db } from './database'
 import { esborrarCarpetaContracte } from './documents'
 import { obtenirInmobles } from './inmobles'
+import { representacioObligatoria } from '../shared/signant'
 import { MOTIUS_FI } from '../shared/tipus'
 import type {
+  CandidatsSignant,
   Contracte,
   ContracteDades,
   ContracteLlistat,
-  ImmobleAmbContractes
+  ImmobleAmbContractes,
+  PersonaSignant,
+  RepresentantSignant
 } from '../shared/tipus'
 
 // Camps editables d'un contracte: tots els de la taula tret de l'id i dels d'auditoria.
@@ -34,7 +38,10 @@ const CAMPS: (keyof ContracteDades)[] = [
   'devolucio_data_cobrament',
   'devolucio_import',
   'devolucio_motiu',
-  'comentaris'
+  'comentaris',
+  'signant_propietari',
+  'signant_representant',
+  'representacio_text'
 ]
 
 const COLUMNES = ['id', ...CAMPS].join(', ')
@@ -202,6 +209,128 @@ export function obtenirContracteExt(id: number): ContracteLlistat | undefined {
     .get(id) as ContracteLlistat | undefined
 }
 
+// ---- Signant per la part arrendadora ----
+
+const nomPersona = (a: { nom: string | null; cognoms: string | null }): string =>
+  `${a.cognoms ?? ''} ${a.nom ?? ''}`
+
+// Qui pot signar un contracte de l'immoble: els seus propietaris (el de més percentatge primer) i els representants
+// d'aquests propietaris (una sola vegada cadascun, amb tots els propietaris que representa; ordenats pel nom amb la
+// col·lació catalana). Si es dona `idContracte` i el seu signant desat ja no és candidat, s'hi afegeix amb
+// `candidat: false` (perquè el formulari el pugui mostrar).
+export function candidatsSignant(idInmoble: number, idContracte: number | null): CandidatsSignant {
+  if (!Number.isInteger(idInmoble)) throw new Error('Immoble invàlid')
+  if (idContracte !== null && !Number.isInteger(idContracte)) throw new Error('Contracte invàlid')
+
+  const propietaris = (
+    db
+      .prepare(
+        `SELECT p.id, p.nom, p.cognoms
+         FROM immoble_propietaris ip
+         JOIN propietaris p ON p.id = ip.id_propietari
+         WHERE ip.id_inmoble = ?
+         ORDER BY ip.percentatge DESC, ip.id`
+      )
+      .all(idInmoble) as Omit<PersonaSignant, 'candidat'>[]
+  ).map((p) => ({ ...p, candidat: true }))
+
+  const files = db
+    .prepare(
+      `SELECT r.id, r.nom, r.cognoms, p.nom AS p_nom, p.cognoms AS p_cognoms
+       FROM immoble_propietaris ip
+       JOIN propietaris p ON p.id = ip.id_propietari
+       JOIN representants r ON r.id = p.id_representant
+       WHERE ip.id_inmoble = ?
+       ORDER BY ip.percentatge DESC, ip.id`
+    )
+    .all(idInmoble) as {
+    id: number
+    nom: string | null
+    cognoms: string | null
+    p_nom: string | null
+    p_cognoms: string | null
+  }[]
+  const perId = new Map<number, RepresentantSignant>()
+  for (const f of files) {
+    const r = perId.get(f.id) ?? {
+      id: f.id,
+      nom: f.nom,
+      cognoms: f.cognoms,
+      candidat: true,
+      representats: []
+    }
+    r.representats.push({ nom: f.p_nom, cognoms: f.p_cognoms })
+    perId.set(f.id, r)
+  }
+  const representants = [...perId.values()].sort(
+    (a, b) =>
+      nomPersona(a).localeCompare(nomPersona(b), 'ca', { sensitivity: 'base' }) || a.id - b.id
+  )
+
+  // El signant desat que ja no és candidat.
+  if (idContracte !== null) {
+    const c = db
+      .prepare('SELECT signant_propietari, signant_representant FROM contractes WHERE id = ?')
+      .get(idContracte) as
+      { signant_propietari: number | null; signant_representant: number | null } | undefined
+    const sp = c?.signant_propietari ?? null
+    const sr = c?.signant_representant ?? null
+    if (sp !== null && !propietaris.some((p) => p.id === sp)) {
+      const p = db.prepare('SELECT id, nom, cognoms FROM propietaris WHERE id = ?').get(sp) as
+        Omit<PersonaSignant, 'candidat'> | undefined
+      if (p) propietaris.push({ ...p, candidat: false })
+    }
+    if (sr !== null && !representants.some((r) => r.id === sr)) {
+      const r = db.prepare('SELECT id, nom, cognoms FROM representants WHERE id = ?').get(sr) as
+        Omit<PersonaSignant, 'candidat'> | undefined
+      if (r) representants.push({ ...r, candidat: false, representats: [] })
+    }
+  }
+
+  const nombrePropietaris = (
+    db
+      .prepare('SELECT count(*) AS n FROM immoble_propietaris WHERE id_inmoble = ?')
+      .get(idInmoble) as { n: number }
+  ).n
+
+  return { propietaris, representants, nombrePropietaris }
+}
+
+// Regles del signant (la BD no té CHECK): un propietari o un representant, mai tots dos; el text de representació
+// només amb signant. Si el signant és nou (contracte nou o signant canviat), ha de ser candidat de l'immoble i, si
+// qui signa no és tota la part arrendadora, cal el text. Si no ha canviat respecte del desat, no es bloqueja per cap
+// d'aquestes dues regles: la propietat de l'immoble pot haver canviat després, i no ha d'impedir editar el contracte.
+function validarSignant(p: ContracteDades, idInmoble: number, antic: Contracte | null): void {
+  const sp = p.signant_propietari
+  const sr = p.signant_representant
+  if (sp !== null && sr !== null) {
+    throw new Error('El signant és un propietari o un representant, no tots dos')
+  }
+  if (sp === null && sr === null) {
+    if (p.representacio_text !== null) throw new Error('Text de representació sense signant')
+    return
+  }
+  const canviat =
+    antic === null || antic.signant_propietari !== sp || antic.signant_representant !== sr
+  if (!canviat) return
+
+  const c = candidatsSignant(idInmoble, null)
+  const esCandidat =
+    sp !== null ? c.propietaris.some((x) => x.id === sp) : c.representants.some((x) => x.id === sr)
+  if (!esCandidat) throw new Error("El signant no és candidat de l'immoble")
+  const tipus = sp !== null ? 'propietari' : 'representant'
+  if (p.representacio_text === null && representacioObligatoria(tipus, c.nombrePropietaris)) {
+    throw new Error('Cal el text de representació')
+  }
+}
+
+// Un id opcional (null/undefined -> null).
+function idOpcional(nom: string, v: unknown): number | null {
+  if (v === null || v === undefined) return null
+  if (typeof v !== 'number' || !Number.isInteger(v)) throw new Error(`${nom} invàlid`)
+  return v
+}
+
 // ---- Validació (el Renderer no és de fiar; les columnes noves no porten CHECK) ----
 
 // Un text, o buit (null/undefined/en blanc -> null).
@@ -227,8 +356,9 @@ function nombreObligatori(nom: string, v: unknown): number {
   return n
 }
 
-// Normalitza i valida un contracte. Retorna les dades netes, o llança un error.
-function preparar(d: ContracteDades): ContracteDades {
+// Normalitza i valida un contracte. Retorna les dades netes, o llança un error. `antic` és el contracte desat (null en
+// crear): el signant es valida contra l'immoble desat, i un signant sense canvis no bloqueja.
+function preparar(d: ContracteDades, antic: Contracte | null): ContracteDades {
   if (!d) throw new Error('Contracte invàlid')
   const p: ContracteDades = {
     ...d,
@@ -250,7 +380,10 @@ function preparar(d: ContracteDades): ContracteDades {
     lloguer_actual: nombreObligatori('lloguer_actual', d.lloguer_actual),
     fianca_adicional: nombreObligatori('fianca_adicional', d.fianca_adicional ?? 0),
     fianca_import: nombreOpcional('fianca_import', d.fianca_import),
-    devolucio_import: nombreOpcional('devolucio_import', d.devolucio_import)
+    devolucio_import: nombreOpcional('devolucio_import', d.devolucio_import),
+    signant_propietari: idOpcional('signant_propietari', d.signant_propietari),
+    signant_representant: idOpcional('signant_representant', d.signant_representant),
+    representacio_text: text('representacio_text', d.representacio_text)
   }
 
   if (p.motiu_fi !== null && !(MOTIUS_FI as readonly unknown[]).includes(p.motiu_fi)) {
@@ -283,6 +416,8 @@ function preparar(d: ContracteDades): ContracteDades {
   if (esISO(sol) && esISO(p.data_fi) && sol < p.data_fi) {
     throw new Error('La sol·licitud no pot ser anterior a la fi del contracte')
   }
+  // En actualitzar, l'immoble és el desat (id_inmoble s'ignora).
+  validarSignant(p, antic?.id_inmoble ?? p.id_inmoble, antic)
   return p
 }
 
@@ -298,10 +433,16 @@ const SQL_UPDATE = `UPDATE contractes SET ${CAMPS_UPDATE.map((c) => `${c}=@${c}`
 
 // En crear, el lloguer actual i la data de l'última revisió surten del lloguer inicial i de la data d'inici
 // (el formulari no els demana): s'ignora el que arribi. Un trigger no podria: la columna NOT NULL fallaria abans.
+// En una transacció: la validació del signant llegeix els propietaris de l'immoble.
 export function crearContracte(d: ContracteDades): Contracte {
-  const p = preparar({ ...d, lloguer_actual: d.lloguer_inicial, data_ultima_revisio: d.data_inici })
-  const r = db.prepare(SQL_INSERT).run(Object.fromEntries(CAMPS.map((c) => [c, p[c]])))
-  return obtenirContracte(Number(r.lastInsertRowid)) as Contracte
+  return db.transaction(() => {
+    const p = preparar(
+      { ...d, lloguer_actual: d.lloguer_inicial, data_ultima_revisio: d.data_inici },
+      null
+    )
+    const r = db.prepare(SQL_INSERT).run(Object.fromEntries(CAMPS.map((c) => [c, p[c]])))
+    return obtenirContracte(Number(r.lastInsertRowid)) as Contracte
+  })()
 }
 
 // L'immoble no es pot canviar (`id_inmoble` s'ignora). El lloguer actual i la data de l'última revisió els canvien
@@ -313,11 +454,14 @@ export function actualitzarContracte(id: number, d: ContracteDades): void {
   db.transaction(() => {
     const antic = obtenirContracte(id)
     if (!antic) return
-    const p = preparar({
-      ...d,
-      lloguer_actual: antic.lloguer_actual,
-      data_ultima_revisio: antic.data_ultima_revisio
-    })
+    const p = preparar(
+      {
+        ...d,
+        lloguer_actual: antic.lloguer_actual,
+        data_ultima_revisio: antic.data_ultima_revisio
+      },
+      antic
+    )
     const teRevisions =
       db.prepare('SELECT 1 FROM revisions_lloguer WHERE id_contracte = ? LIMIT 1').get(id) !==
       undefined

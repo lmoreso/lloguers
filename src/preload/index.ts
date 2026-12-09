@@ -8,6 +8,7 @@ import type {
   Resultat,
   ConfigObtinguda,
   Contracte,
+  CandidatsSignant,
   ContracteDades,
   ContracteLlistat,
   DocumentContracte,
@@ -75,7 +76,13 @@ const api = {
       ipcRenderer.invoke('contractes:crear', dades),
     actualitzar: (id: number, dades: ContracteDades): Promise<Resultat<void>> =>
       ipcRenderer.invoke('contractes:actualitzar', id, dades),
-    eliminar: (id: number): Promise<Resultat<void>> => ipcRenderer.invoke('contractes:eliminar', id)
+    eliminar: (id: number): Promise<Resultat<void>> =>
+      ipcRenderer.invoke('contractes:eliminar', id),
+    candidatsSignant: (
+      idInmoble: number,
+      idContracte: number | null
+    ): Promise<Resultat<CandidatsSignant>> =>
+      ipcRenderer.invoke('contractes:candidatsSignant', idInmoble, idContracte)
   },
   documents: {
     obtenir: (idContracte: number): Promise<Resultat<DocumentContracte[]>> =>

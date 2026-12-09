@@ -26,7 +26,10 @@ import { adreca } from '../../../shared/utilitats'
 import { aNumeroForm, buitANull } from '../utils/formulari'
 import { esOk } from '../utils/resultat'
 import { MOTIUS_FI } from '../../../shared/tipus'
+import { representacioObligatoria } from '../../../shared/signant'
+import type { TipusSignant } from '../../../shared/signant'
 import type {
+  CandidatsSignant,
   ConfigObtinguda,
   Contracte,
   ContracteDades,
@@ -68,9 +71,23 @@ interface Valors {
   devolucio_data_sollicitud: string | null
   devolucio_data_cobrament: string | null
   fianca_comentari: string
+  signant: string | null // 'p:<id>' (propietari) o 'r:<id>' (representant)
+  representacio_text: string
 }
 
-// Camps de la pestanya "Fiança INCASOL". Els de l'altra pestanya (Dades) són la resta.
+// El signant per la part arrendadora en un sol valor del desplegable: 'p:<id>' o 'r:<id>'.
+function valorSignant(c: Contracte | null): string | null {
+  if (c?.signant_propietari != null) return `p:${c.signant_propietari}`
+  if (c?.signant_representant != null) return `r:${c.signant_representant}`
+  return null
+}
+
+function llegirSignant(v: string | null): { tipus: TipusSignant; id: number } | null {
+  if (!v) return null
+  return { tipus: v.startsWith('r:') ? 'representant' : 'propietari', id: Number(v.slice(2)) }
+}
+
+// Camps de la pestanya "Fiança INCASOL" i de la pestanya "Signants". Els de la pestanya Dades són la resta.
 const CAMPS_FIANCA = new Set([
   'fianca_nc',
   'fianca_data_model2',
@@ -83,9 +100,13 @@ const CAMPS_FIANCA = new Set([
   'fianca_comentari'
 ])
 
-// Pestanya del primer error: si n'hi ha cap a Dades, aquesta; si no, Fiança INCASOL.
+const CAMPS_SIGNANTS = new Set(['signant', 'representacio_text'])
+
+// Pestanya del primer error, en l'ordre de les pestanyes: Dades, Fiança INCASOL i Signants.
 function pestanyaDelPrimerError(errors: Record<string, unknown>): string {
-  return Object.keys(errors).some((k) => !CAMPS_FIANCA.has(k)) ? 'dades' : 'fianca'
+  const camps = Object.keys(errors)
+  if (camps.some((k) => !CAMPS_FIANCA.has(k) && !CAMPS_SIGNANTS.has(k))) return 'dades'
+  return camps.some((k) => CAMPS_FIANCA.has(k)) ? 'fianca' : 'signants'
 }
 
 // Què rep la capçalera (que dibuixa la fitxa) del formulari.
@@ -104,6 +125,8 @@ interface Props {
   immoble: Immoble // fix: no es pot canviar ni en crear ni en editar
   contracte: Contracte | null // null = contracte nou
   inquilins: Inquili[]
+  // Qui pot signar per la part arrendadora (amb el signant desat, si ja no és candidat).
+  candidats: CandidatsSignant
   // Es crida després de desar (alta o edició) amb el contracte tal com ha quedat a la BD.
   onDesat: (contracte: Contracte) => void
   // La fitxa dibuixa la capçalera (títol, subtítol i botons) a dalt del formulari.
@@ -121,6 +144,7 @@ function FormulariContracte({
   immoble,
   contracte,
   inquilins,
+  candidats,
   onDesat,
   capcalera,
   pestanya,
@@ -230,6 +254,43 @@ function FormulariContracte({
       (i.nif ? ` (${i.nif})` : '')
   }))
 
+  // ---- Signant per la part arrendadora ----
+
+  const nomPersona = (p: { nom: string | null; cognoms: string | null }): string =>
+    [p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom')
+
+  // Un sol desplegable amb dos grups. Els representants diuen a qui representen.
+  const opcionsSignant = [
+    {
+      group: t('contractes.signant.grupPropietaris'),
+      items: candidats.propietaris.map((p) => ({ value: `p:${p.id}`, label: nomPersona(p) }))
+    },
+    {
+      group: t('contractes.signant.grupRepresentants'),
+      items: candidats.representants.map((r) => ({
+        value: `r:${r.id}`,
+        label:
+          r.representats.length > 0
+            ? t('contractes.signant.representa', {
+                nom: nomPersona(r),
+                representats: r.representats.map(nomPersona).join(', ')
+              })
+            : nomPersona(r)
+      }))
+    }
+  ].filter((g) => g.items.length > 0)
+
+  // La persona d'un valor del desplegable, tal com surt als candidats (undefined si no hi és).
+  function personaSignant(v: string | null): { candidat: boolean } | undefined {
+    const s = llegirSignant(v)
+    if (!s) return undefined
+    const llista = s.tipus === 'propietari' ? candidats.propietaris : candidats.representants
+    return llista.find((x) => x.id === s.id)
+  }
+
+  // El signant desat. Si no ha canviat, no es bloqueja el desat (la propietat de l'immoble pot haver canviat).
+  const signantDesat = valorSignant(contracte)
+
   // Un nombre >= 0 o buit.
   const nombreOpcional = (v: number | string): string | null => {
     if (v === '') return null
@@ -267,7 +328,9 @@ function FormulariContracte({
       devolucio_nc: contracte?.devolucio_nc ?? '',
       devolucio_data_sollicitud: contracte?.devolucio_data_sollicitud ?? null,
       devolucio_data_cobrament: contracte?.devolucio_data_cobrament ?? null,
-      fianca_comentari: contracte?.fianca_comentari ?? ''
+      fianca_comentari: contracte?.fianca_comentari ?? '',
+      signant: signantDesat,
+      representacio_text: contracte?.representacio_text ?? ''
     },
     validate: {
       data_inici: (v) => (v ? null : t('comu.obligatori')),
@@ -324,11 +387,41 @@ function FormulariContracte({
       devolucio_data_cobrament: (v, vals) =>
         v && vals.devolucio_data_sollicitud && v < vals.devolucio_data_sollicitud
           ? t('contractes.validacio.cobAnterior')
+          : null,
+      // Un signant nou ha de ser candidat de l'immoble; el desat sense canvis, no cal.
+      signant: (v) =>
+        !v || v === signantDesat || personaSignant(v)?.candidat
+          ? null
+          : t('contractes.validacio.signantNoCandidat'),
+      // Obligatori si qui signa no és tota la part arrendadora (només si el signant és nou).
+      representacio_text: (v, vals) => {
+        const s = llegirSignant(vals.signant)
+        if (!s || vals.signant === signantDesat || v.trim()) return null
+        return representacioObligatoria(s.tipus, candidats.nombrePropietaris)
+          ? t('comu.obligatori')
           : null
+      }
     }
   })
 
   const teFi = Boolean(form.values.data_fi)
+
+  const signantTriat = llegirSignant(form.values.signant)
+  // L'asterisc avisa sempre; el desat només es bloqueja si el signant és nou (vegeu la validació).
+  const textRepresentacioObligatori =
+    signantTriat !== null &&
+    representacioObligatoria(signantTriat.tipus, candidats.nombrePropietaris)
+  // El signant desat que ja no és propietari ni representant d'un propietari de l'immoble: avís suau, no bloqueja.
+  const signantJaNoCandidat =
+    form.values.signant !== null &&
+    form.values.signant === signantDesat &&
+    personaSignant(form.values.signant)?.candidat === false
+
+  // Esborrar el signant buida el text de representació (que queda desactivat).
+  function canviarSignant(v: string | null): void {
+    form.setFieldValue('signant', v)
+    if (!v) form.setFieldValue('representacio_text', '')
+  }
 
   const retornarForm = aNumeroForm(form.values.devolucio_import)
   const justificacioObligatoria =
@@ -363,6 +456,7 @@ function FormulariContracte({
   async function desarValors(v: Valors): Promise<Contracte | null> {
     // Els camps obligatoris ja estan validats: els `as` només ajusten el tipus.
     const lloguerInicial = aNumeroForm(v.lloguer_inicial) as number
+    const signant = llegirSignant(v.signant)
     const dades: ContracteDades = {
       id_inmoble: immoble.id,
       data_inici: v.data_inici as string,
@@ -389,7 +483,10 @@ function FormulariContracte({
       devolucio_data_cobrament: v.devolucio_data_cobrament,
       devolucio_import: aNumeroForm(v.devolucio_import),
       devolucio_motiu: buitANull(v.devolucio_motiu),
-      comentaris: buitANull(v.comentaris)
+      comentaris: buitANull(v.comentaris),
+      signant_propietari: signant?.tipus === 'propietari' ? signant.id : null,
+      signant_representant: signant?.tipus === 'representant' ? signant.id : null,
+      representacio_text: signant ? buitANull(v.representacio_text) : null
     }
 
     let desat: Contracte | null = null
@@ -507,6 +604,7 @@ function FormulariContracte({
           <Tabs.List>
             <Tabs.Tab value="dades">{t('contractes.pestanyes.dades')}</Tabs.Tab>
             <Tabs.Tab value="fianca">{t('contractes.pestanyes.fianca')}</Tabs.Tab>
+            <Tabs.Tab value="signants">{t('contractes.pestanyes.signants')}</Tabs.Tab>
           </Tabs.List>
 
           <Tabs.Panel value="dades" pt="md">
@@ -721,6 +819,46 @@ function FormulariContracte({
                   minRows={2}
                   label={t('contractes.camps.fiancaComentari')}
                   {...form.getInputProps('fianca_comentari')}
+                />
+              </Fieldset>
+            </Stack>
+          </Tabs.Panel>
+
+          <Tabs.Panel value="signants" pt="md">
+            <Stack>
+              <Fieldset legend={t('contractes.seccions.signant')}>
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                  <div>
+                    <Select
+                      clearable
+                      searchable
+                      data={opcionsSignant}
+                      nothingFoundMessage={t('comu.capResultat')}
+                      placeholder={
+                        opcionsSignant.length > 0
+                          ? t('contractes.signant.senseSignant')
+                          : t('contractes.signant.senseCandidats')
+                      }
+                      label={t('contractes.camps.signant')}
+                      {...form.getInputProps('signant')}
+                      onChange={canviarSignant}
+                    />
+                    {signantJaNoCandidat && (
+                      <Text size="sm" c="yellow.8" mt={4}>
+                        {t('contractes.signant.jaNoCandidat')}
+                      </Text>
+                    )}
+                  </div>
+                </SimpleGrid>
+                <Textarea
+                  mt="md"
+                  autosize
+                  minRows={2}
+                  disabled={signantTriat === null}
+                  withAsterisk={textRepresentacioObligatori}
+                  label={t('contractes.camps.representacioText')}
+                  description={t('contractes.signant.descripcioText')}
+                  {...form.getInputProps('representacio_text')}
                 />
               </Fieldset>
             </Stack>

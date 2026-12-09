@@ -440,7 +440,8 @@
     },
     "pestanyes": {
       "dades": "Dades",
-      "fianca": "Fiança INCASOL"
+      "fianca": "Fiança INCASOL",
+      "signants": "Signants"
     },
     "seccions": {
       "dades": "Dades del contracte",
@@ -448,7 +449,8 @@
       "tancament": "Tancament",
       "ingres": "Ingrés de la fiança",
       "devolucio": "Devolució de la fiança",
-      "comentari": "Comentari"
+      "comentari": "Comentari",
+      "signant": "Signant (part arrendadora)"
     },
     "camps": {
       "estat": "Estat",
@@ -477,7 +479,9 @@
       "fiancaComentari": "Comentari (incidències amb l'INCASOL)",
       "devolucioNc": "NC de la devolució",
       "devolucioDataSollicitud": "Data de sol·licitud",
-      "devolucioDataCobrament": "Data d'abonament"
+      "devolucioDataCobrament": "Data d'abonament",
+      "signant": "Signa per la part arrendadora",
+      "representacioText": "Text de representació"
     },
     "cercarInquili": "Cerca un inquilí…",
     "validacio": {
@@ -489,7 +493,8 @@
       "parellaModel2": "El NC i la data del model 2 s'han d'informar junts.",
       "parellaNotificacio": "El número de registre i la data de la notificació s'han d'informar junts.",
       "revisioAnterior": "La data de la revisió no pot ser anterior a l'inici del contracte.",
-      "parellaDevolucio": "El NC i la data de sol·licitud de la devolució s'han d'informar junts."
+      "parellaDevolucio": "El NC i la data de sol·licitud de la devolució s'han d'informar junts.",
+      "signantNoCandidat": "Aquesta persona no és propietària ni representant d'un propietari d'aquest immoble."
     },
     "editarTancat": {
       "titol": "Contracte tancat",
@@ -533,6 +538,15 @@
       "documents": "Falten documents",
       "ingresPendent": "Ingrés pendent",
       "cartaPendent": "Carta pendent"
+    },
+    "signant": {
+      "grupPropietaris": "Propietaris",
+      "grupRepresentants": "Representants",
+      "representa": "{{nom}} (representa: {{representats}})",
+      "senseSignant": "Sense signant",
+      "senseCandidats": "L'immoble no té propietaris",
+      "jaNoCandidat": "El signant ja no és propietari ni representant d'un propietari d'aquest immoble.",
+      "descripcioText": "Com signa: en nom propi, en representació de..."
     }
   },
   "exportacio": {

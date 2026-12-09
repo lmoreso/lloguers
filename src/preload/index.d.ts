@@ -3,6 +3,7 @@ import type {
   Config,
   ConfigObtinguda,
   Contracte,
+  CandidatsSignant,
   ContracteDades,
   ContracteLlistat,
   DocumentContracte,
@@ -63,6 +64,10 @@ declare global {
         crear: (dades: ContracteDades) => Promise<Resultat<Contracte>>
         actualitzar: (id: number, dades: ContracteDades) => Promise<Resultat<void>>
         eliminar: (id: number) => Promise<Resultat<void>>
+        candidatsSignant: (
+          idInmoble: number,
+          idContracte: number | null
+        ) => Promise<Resultat<CandidatsSignant>>
       }
       documents: {
         obtenir: (idContracte: number) => Promise<Resultat<DocumentContracte[]>>

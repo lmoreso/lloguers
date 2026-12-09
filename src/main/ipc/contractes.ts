@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import { executar } from '../errors'
 import {
   actualitzarContracte,
+  candidatsSignant,
   crearContracte,
   eliminarContracte,
   obtenirContracte,
@@ -42,6 +43,13 @@ export function registrarIpcContractes(): void {
 
   ipcMain.handle('contractes:actualitzar', (_, id: number, dades: ContracteDades) =>
     executar(() => actualitzarContracte(id, dades))
+  )
+
+  // Qui pot signar un contracte de l'immoble (amb el signant desat del contracte, si ja no és candidat).
+  ipcMain.handle(
+    'contractes:candidatsSignant',
+    (_, idInmoble: number, idContracte: number | null) =>
+      executar(() => candidatsSignant(idInmoble, idContracte))
   )
 
   ipcMain.handle('contractes:eliminar', (_, id: number) => executar(() => eliminarContracte(id)))
