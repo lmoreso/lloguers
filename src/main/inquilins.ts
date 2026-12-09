@@ -1,6 +1,6 @@
 import { db } from './database'
-import { emailValid, ibanValid, normalitzaIban } from '../shared/dadesPersona'
-import type { Inquili, InquiliDades } from '../shared/tipus'
+import { emailValid, esTractament, ibanValid, normalitzaIban } from '../shared/dadesPersona'
+import type { Inquili, InquiliDades, Tractament } from '../shared/tipus'
 
 // Fila tal com surt de SQLite: els indicadors són 0, 1 o NULL.
 type FilaInquili = Omit<Inquili, 'ck_tel1_wassap' | 'ck_tel1_bizum'> & {
@@ -8,7 +8,8 @@ type FilaInquili = Omit<Inquili, 'ck_tel1_wassap' | 'ck_tel1_bizum'> & {
   ck_tel1_bizum: number | null
 }
 
-const COLUMNES = 'id, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban'
+const COLUMNES =
+  'id, tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban'
 
 // SQLite -> aplicació: 1 és true; 0 i NULL són false.
 function deFila(f: FilaInquili): Inquili {
@@ -41,11 +42,19 @@ function booleà(nom: string, v: unknown): boolean {
   return v
 }
 
-// El Renderer no és de fiar: es normalitza i es valida tot aquí. Un objecte sense `email` ni `iban` (codi antic) es
-// desa amb NULL.
+// Un tractament de la llista, o buit (null/undefined/'' -> null). Qualsevol altre valor és un error.
+function tractament(v: unknown): Tractament | null {
+  if (v === null || v === undefined || v === '') return null
+  if (!esTractament(v)) throw new Error('tractament invàlid')
+  return v
+}
+
+// El Renderer no és de fiar: es normalitza i es valida tot aquí. Un objecte sense `email`, `iban` o `tractament` (codi
+// antic) es desa amb NULL.
 function preparar(d: InquiliDades): InquiliDades {
   if (!d) throw new Error('Inquilí invàlid')
   const p: InquiliDades = {
+    tractament: tractament(d.tractament),
     nom: text('nom', d.nom),
     cognoms: text('cognoms', d.cognoms),
     nif: text('nif', d.nif),
@@ -81,8 +90,8 @@ export function obtenirInquili(id: number): Inquili | undefined {
 export function crearInquili(d: InquiliDades): Inquili {
   const r = db
     .prepare(
-      `INSERT INTO inquilins (nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban)
-       VALUES (@nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email, @iban)`
+      `INSERT INTO inquilins (tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban)
+       VALUES (@tractament, @nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email, @iban)`
     )
     .run(aParametres(preparar(d)))
   return obtenirInquili(Number(r.lastInsertRowid)) as Inquili
@@ -90,7 +99,7 @@ export function crearInquili(d: InquiliDades): Inquili {
 
 export function actualitzarInquili(id: number, d: InquiliDades): void {
   db.prepare(
-    `UPDATE inquilins SET nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
+    `UPDATE inquilins SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
       ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum, email=@email, iban=@iban
      WHERE id=@id`
   ).run({ ...aParametres(preparar(d)), id })

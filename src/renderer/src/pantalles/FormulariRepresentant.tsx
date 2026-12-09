@@ -1,10 +1,11 @@
-import { Button, Group, Stack, TextInput } from '@mantine/core'
+import { Button, Group, Select, Stack, TextInput } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
-import { emailValid, ibanValid } from '../../../shared/dadesPersona'
+import { emailValid, esTractament, ibanValid } from '../../../shared/dadesPersona'
 import { buitANull } from '../utils/formulari'
 import { esOk } from '../utils/resultat'
+import { TRACTAMENTS } from '../../../shared/tipus'
 import type { Representant, RepresentantDades } from '../../../shared/tipus'
 
 interface Props {
@@ -17,14 +18,22 @@ interface Props {
 function FormulariRepresentant({ representant, onTancar, onDesat }: Props): React.JSX.Element {
   const { t } = useTranslation()
 
+  // Tractament opcional (Sr. / Sra.); el desplegable es pot netejar.
+  const opcionsTractament = TRACTAMENTS.map((v) => ({
+    value: v,
+    label: t(`comu.tractaments.${v}`)
+  }))
+
   const form = useForm({
     initialValues: {
+      tractament: (representant?.tractament ?? null) as string | null, // el desplegable treballa amb text
       nom: representant?.nom ?? '',
       cognoms: representant?.cognoms ?? '',
       nif: representant?.nif ?? '',
       telefon: representant?.telefon ?? '',
       email: representant?.email ?? '',
-      iban: representant?.iban ?? ''
+      iban: representant?.iban ?? '',
+      domicili: representant?.domicili ?? ''
     },
     validate: {
       nom: (v, vals) =>
@@ -37,12 +46,14 @@ function FormulariRepresentant({ representant, onTancar, onDesat }: Props): Reac
   async function desar(valors: typeof form.values): Promise<void> {
     // L'IBAN el normalitza el Main (sense espais i en majúscules).
     const dades: RepresentantDades = {
+      tractament: esTractament(valors.tractament) ? valors.tractament : null,
       nom: buitANull(valors.nom),
       cognoms: buitANull(valors.cognoms),
       nif: buitANull(valors.nif),
       telefon: buitANull(valors.telefon),
       email: buitANull(valors.email),
-      iban: buitANull(valors.iban)
+      iban: buitANull(valors.iban),
+      domicili: buitANull(valors.domicili)
     }
     const correcte = representant
       ? esOk(await window.api.representants.actualitzar(representant.id, dades))
@@ -56,9 +67,17 @@ function FormulariRepresentant({ representant, onTancar, onDesat }: Props): Reac
   return (
     <form onSubmit={form.onSubmit(desar)}>
       <Stack>
+        <Select
+          clearable
+          data={opcionsTractament}
+          placeholder={t('comu.senseTractament')}
+          label={t('representants.camps.tractament')}
+          {...form.getInputProps('tractament')}
+        />
         <TextInput label={t('representants.camps.nom')} {...form.getInputProps('nom')} />
         <TextInput label={t('representants.camps.cognoms')} {...form.getInputProps('cognoms')} />
         <TextInput label={t('representants.camps.nif')} {...form.getInputProps('nif')} />
+        <TextInput label={t('representants.camps.domicili')} {...form.getInputProps('domicili')} />
         <TextInput label={t('representants.camps.telefon')} {...form.getInputProps('telefon')} />
         <TextInput label={t('representants.camps.email')} {...form.getInputProps('email')} />
         <TextInput

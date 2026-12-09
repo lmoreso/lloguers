@@ -1,8 +1,8 @@
 import { db } from './database'
-import { emailValid, ibanValid, normalitzaIban } from '../shared/dadesPersona'
-import type { Representant, RepresentantDades } from '../shared/tipus'
+import { emailValid, esTractament, ibanValid, normalitzaIban } from '../shared/dadesPersona'
+import type { Representant, RepresentantDades, Tractament } from '../shared/tipus'
 
-const COLUMNES = 'id, nom, cognoms, nif, telefon, email, iban'
+const COLUMNES = 'id, tractament, nom, cognoms, nif, telefon, email, iban, domicili'
 
 // Un text, o buit (null/undefined/en blanc -> null).
 function text(nom: string, v: unknown): string | null {
@@ -11,16 +11,25 @@ function text(nom: string, v: unknown): string | null {
   return v.trim() || null
 }
 
+// Un tractament de la llista, o buit (null/undefined/'' -> null). Qualsevol altre valor és un error.
+function tractament(v: unknown): Tractament | null {
+  if (v === null || v === undefined || v === '') return null
+  if (!esTractament(v)) throw new Error('tractament invàlid')
+  return v
+}
+
 // El Renderer no és de fiar: es normalitza i es valida tot aquí.
 function preparar(d: RepresentantDades): RepresentantDades {
   if (!d) throw new Error('Representant invàlid')
   const p: RepresentantDades = {
+    tractament: tractament(d.tractament),
     nom: text('nom', d.nom),
     cognoms: text('cognoms', d.cognoms),
     nif: text('nif', d.nif),
     telefon: text('telefon', d.telefon),
     email: text('email', d.email),
-    iban: text('iban', d.iban)
+    iban: text('iban', d.iban),
+    domicili: text('domicili', d.domicili)
   }
   if (p.nom === null && p.cognoms === null) throw new Error('Cal el nom o els cognoms')
   if (p.email !== null && !emailValid(p.email)) throw new Error('Adreça de correu invàlida')
@@ -48,8 +57,8 @@ export function crearRepresentant(d: RepresentantDades): Representant {
   const p = preparar(d)
   const r = db
     .prepare(
-      `INSERT INTO representants (nom, cognoms, nif, telefon, email, iban)
-       VALUES (@nom, @cognoms, @nif, @telefon, @email, @iban)`
+      `INSERT INTO representants (tractament, nom, cognoms, nif, telefon, email, iban, domicili)
+       VALUES (@tractament, @nom, @cognoms, @nif, @telefon, @email, @iban, @domicili)`
     )
     .run(p)
   return obtenirRepresentant(Number(r.lastInsertRowid)) as Representant
@@ -58,7 +67,8 @@ export function crearRepresentant(d: RepresentantDades): Representant {
 export function actualitzarRepresentant(id: number, d: RepresentantDades): void {
   const p = preparar(d)
   db.prepare(
-    `UPDATE representants SET nom=@nom, cognoms=@cognoms, nif=@nif, telefon=@telefon, email=@email, iban=@iban
+    `UPDATE representants SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon=@telefon,
+      email=@email, iban=@iban, domicili=@domicili
      WHERE id=@id`
   ).run({ ...p, id })
 }

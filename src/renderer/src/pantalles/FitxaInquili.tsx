@@ -4,6 +4,7 @@ import {
   Checkbox,
   Fieldset,
   Group,
+  Select,
   SimpleGrid,
   Stack,
   Text,
@@ -18,14 +19,16 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CanvisSenseDesar from '../components/CanvisSenseDesar'
 import PantallaTaula from '../components/PantallaTaula'
-import { emailValid, ibanValid } from '../../../shared/dadesPersona'
+import { emailValid, esTractament, ibanValid } from '../../../shared/dadesPersona'
 import { buitANull } from '../utils/formulari'
 import { esOk } from '../utils/resultat'
 import { hiHaCapaOberta } from '../utils/teclat'
 import { useTornar } from '../utils/useTornar'
+import { TRACTAMENTS } from '../../../shared/tipus'
 import type { Inquili, InquiliDades } from '../../../shared/tipus'
 
 interface Valors {
+  tractament: string | null // el desplegable treballa amb text
   nom: string
   cognoms: string
   nif: string
@@ -49,8 +52,15 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
   const nomComplet = (i: { nom: string | null; cognoms: string | null }): string =>
     [i.nom, i.cognoms].filter(Boolean).join(' ') || t('inquilins.senseNom')
 
+  // Tractament opcional (Sr. / Sra.); el desplegable es pot netejar.
+  const opcionsTractament = TRACTAMENTS.map((v) => ({
+    value: v,
+    label: t(`comu.tractaments.${v}`)
+  }))
+
   const form = useForm<Valors>({
     initialValues: {
+      tractament: inquili?.tractament ?? null,
       nom: inquili?.nom ?? '',
       cognoms: inquili?.cognoms ?? '',
       nif: inquili?.nif ?? '',
@@ -72,6 +82,7 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
   // s'ha notificat). L'IBAN el normalitza el Main.
   async function desarValors(v: Valors): Promise<Inquili | null> {
     const dades: InquiliDades = {
+      tractament: esTractament(v.tractament) ? v.tractament : null,
       nom: buitANull(v.nom),
       cognoms: buitANull(v.cognoms),
       nif: buitANull(v.nif),
@@ -202,6 +213,14 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
     >
       <Fieldset legend={t('inquilins.seccions.dades')}>
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
+          <Select
+            clearable
+            data={opcionsTractament}
+            placeholder={t('comu.senseTractament')}
+            label={t('inquilins.camps.tractament')}
+            {...form.getInputProps('tractament')}
+          />
+          <div />
           <TextInput label={t('inquilins.camps.nom')} {...form.getInputProps('nom')} />
           <TextInput label={t('inquilins.camps.cognoms')} {...form.getInputProps('cognoms')} />
           <TextInput label={t('inquilins.camps.nif')} {...form.getInputProps('nif')} />

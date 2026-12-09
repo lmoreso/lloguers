@@ -84,7 +84,12 @@
     "acceptar": "Acceptar",
     "i": " i ",
     "filtres": "Filtres",
-    "anarA": "Anar a ..."
+    "anarA": "Anar a ...",
+    "tractaments": {
+      "sr": "Sr.",
+      "sra": "Sra."
+    },
+    "senseTractament": "Sense tractament"
   },
   "errors": {
     "CONTRACTE_SOLAPAT": "El període se solapa amb un altre contracte d'aquest immoble.",
@@ -138,7 +143,8 @@
       "email": "Correu electrònic",
       "iban": "IBAN",
       "wassap": "WhatsApp",
-      "bizum": "Bizum"
+      "bizum": "Bizum",
+      "tractament": "Tractament"
     },
     "buit": "Encara no hi ha cap inquilí.",
     "senseNom": "(sense nom)",
@@ -167,7 +173,9 @@
       "nif": "NIF",
       "telefon": "Telèfon",
       "email": "Correu electrònic",
-      "iban": "IBAN"
+      "iban": "IBAN",
+      "tractament": "Tractament",
+      "domicili": "Domicili"
     },
     "eliminar": {
       "titol": "Eliminar representant",
@@ -201,7 +209,9 @@
       "bizum": "Bizum",
       "email": "Correu electrònic",
       "iban": "IBAN",
-      "representant": "Representant"
+      "representant": "Representant",
+      "tractament": "Tractament",
+      "domicili": "Domicili"
     },
     "eliminar": {
       "titol": "Eliminar propietari",

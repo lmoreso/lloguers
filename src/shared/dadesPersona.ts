@@ -1,5 +1,12 @@
 // Validacions de dades de persones (representants, propietaris i inquilins), compartides pel Main i el Renderer.
 
+import { TRACTAMENTS, type Tractament } from './tipus'
+
+// Un tractament de la llista ('sr' o 'sra').
+export function esTractament(v: unknown): v is Tractament {
+  return typeof v === 'string' && (TRACTAMENTS as readonly string[]).includes(v)
+}
+
 // Una adreça de correu amb forma raonable: sense espais, una arrova i un punt al domini.
 export function emailValid(email: string): boolean {
   return /^[^ @]+@[^ @]+[.][^ @]+$/.test(email.trim())

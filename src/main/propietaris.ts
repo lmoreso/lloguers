@@ -1,14 +1,15 @@
 import { db } from './database'
-import { emailValid, ibanValid, normalitzaIban } from '../shared/dadesPersona'
+import { emailValid, esTractament, ibanValid, normalitzaIban } from '../shared/dadesPersona'
 import type {
   NomPropietariImmoble,
   Propietari,
   PropietariDades,
-  PropietariImmoble
+  PropietariImmoble,
+  Tractament
 } from '../shared/tipus'
 
 const COLUMNES =
-  'id, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, id_representant'
+  'id, tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, domicili, id_representant'
 
 // Fila tal com surt de SQLite: els indicadors són 0, 1 o NULL; a l'app són boolean.
 type Fila = Omit<Propietari, 'ck_tel1_wassap' | 'ck_tel1_bizum'> & {
@@ -35,12 +36,20 @@ function booleà(nom: string, v: unknown): boolean {
   return v
 }
 
+// Un tractament de la llista, o buit (null/undefined/'' -> null). Qualsevol altre valor és un error.
+function tractament(v: unknown): Tractament | null {
+  if (v === null || v === undefined || v === '') return null
+  if (!esTractament(v)) throw new Error('tractament invàlid')
+  return v
+}
+
 // El Renderer no és de fiar: es normalitza i es valida tot aquí.
 function preparar(d: PropietariDades): PropietariDades {
   if (!d) throw new Error('Propietari invàlid')
   const idRep = d.id_representant ?? null
   if (idRep !== null && !Number.isInteger(idRep)) throw new Error('Representant invàlid')
   const p: PropietariDades = {
+    tractament: tractament(d.tractament),
     nom: text('nom', d.nom),
     cognoms: text('cognoms', d.cognoms),
     nif: text('nif', d.nif),
@@ -49,6 +58,7 @@ function preparar(d: PropietariDades): PropietariDades {
     ck_tel1_bizum: booleà('ck_tel1_bizum', d.ck_tel1_bizum),
     email: text('email', d.email),
     iban: text('iban', d.iban),
+    domicili: text('domicili', d.domicili),
     id_representant: idRep
   }
   if (p.nom === null && p.cognoms === null) throw new Error('Cal el nom o els cognoms')
@@ -85,8 +95,10 @@ export function crearPropietari(d: PropietariDades): Propietari {
   const p = preparar(d)
   const r = db
     .prepare(
-      `INSERT INTO propietaris (nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, id_representant)
-       VALUES (@nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email, @iban, @id_representant)`
+      `INSERT INTO propietaris (tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban,
+         domicili, id_representant)
+       VALUES (@tractament, @nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email, @iban,
+         @domicili, @id_representant)`
     )
     .run(perDesar(p))
   return obtenirPropietari(Number(r.lastInsertRowid)) as Propietari
@@ -95,9 +107,9 @@ export function crearPropietari(d: PropietariDades): Propietari {
 export function actualitzarPropietari(id: number, d: PropietariDades): void {
   const p = preparar(d)
   db.prepare(
-    `UPDATE propietaris SET nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
+    `UPDATE propietaris SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
       ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum, email=@email, iban=@iban,
-      id_representant=@id_representant
+      domicili=@domicili, id_representant=@id_representant
      WHERE id=@id`
   ).run({ ...perDesar(p), id })
 }

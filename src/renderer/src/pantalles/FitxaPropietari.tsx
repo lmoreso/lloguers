@@ -19,14 +19,16 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CanvisSenseDesar from '../components/CanvisSenseDesar'
 import PantallaTaula from '../components/PantallaTaula'
-import { emailValid, ibanValid } from '../../../shared/dadesPersona'
+import { emailValid, esTractament, ibanValid } from '../../../shared/dadesPersona'
 import { buitANull } from '../utils/formulari'
 import { esOk } from '../utils/resultat'
 import { hiHaCapaOberta } from '../utils/teclat'
 import { useTornar } from '../utils/useTornar'
+import { TRACTAMENTS } from '../../../shared/tipus'
 import type { Propietari, PropietariDades, Representant } from '../../../shared/tipus'
 
 interface Valors {
+  tractament: string | null // el desplegable treballa amb text
   nom: string
   cognoms: string
   nif: string
@@ -35,6 +37,7 @@ interface Valors {
   ck_tel1_bizum: boolean
   email: string
   iban: string
+  domicili: string
   id_representant: string | null // el desplegable treballa amb text
 }
 
@@ -56,6 +59,12 @@ function PantallaPropietari({
   const nomComplet = (p: { nom: string | null; cognoms: string | null }): string =>
     [p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom')
 
+  // Tractament opcional (Sr. / Sra.); el desplegable es pot netejar.
+  const opcionsTractament = TRACTAMENTS.map((v) => ({
+    value: v,
+    label: t(`comu.tractaments.${v}`)
+  }))
+
   const opcions = representants.map((r) => ({
     value: String(r.id),
     label: nomComplet(r) + (r.nif ? ` (${r.nif})` : '')
@@ -63,6 +72,7 @@ function PantallaPropietari({
 
   const form = useForm<Valors>({
     initialValues: {
+      tractament: propietari?.tractament ?? null,
       nom: propietari?.nom ?? '',
       cognoms: propietari?.cognoms ?? '',
       nif: propietari?.nif ?? '',
@@ -71,6 +81,7 @@ function PantallaPropietari({
       ck_tel1_bizum: propietari?.ck_tel1_bizum ?? false,
       email: propietari?.email ?? '',
       iban: propietari?.iban ?? '',
+      domicili: propietari?.domicili ?? '',
       id_representant: propietari?.id_representant ? String(propietari.id_representant) : null
     },
     validate: {
@@ -85,6 +96,7 @@ function PantallaPropietari({
   // (l'error ja s'ha notificat). L'IBAN el normalitza el Main.
   async function desarValors(v: Valors): Promise<Propietari | null> {
     const dades: PropietariDades = {
+      tractament: esTractament(v.tractament) ? v.tractament : null,
       nom: buitANull(v.nom),
       cognoms: buitANull(v.cognoms),
       nif: buitANull(v.nif),
@@ -93,6 +105,7 @@ function PantallaPropietari({
       ck_tel1_bizum: v.ck_tel1_bizum,
       email: buitANull(v.email),
       iban: buitANull(v.iban),
+      domicili: buitANull(v.domicili),
       id_representant: v.id_representant ? Number(v.id_representant) : null
     }
     let desat: Propietari | null = null
@@ -221,6 +234,14 @@ function PantallaPropietari({
       <Stack>
         <Fieldset legend={t('propietaris.seccions.dades')}>
           <SimpleGrid cols={{ base: 1, sm: 2 }}>
+            <Select
+              clearable
+              data={opcionsTractament}
+              placeholder={t('comu.senseTractament')}
+              label={t('propietaris.camps.tractament')}
+              {...form.getInputProps('tractament')}
+            />
+            <div />
             <TextInput label={t('propietaris.camps.nom')} {...form.getInputProps('nom')} />
             <TextInput label={t('propietaris.camps.cognoms')} {...form.getInputProps('cognoms')} />
             <TextInput label={t('propietaris.camps.nif')} {...form.getInputProps('nif')} />
@@ -247,6 +268,11 @@ function PantallaPropietari({
               {...form.getInputProps('iban')}
             />
           </SimpleGrid>
+          <TextInput
+            mt="md"
+            label={t('propietaris.camps.domicili')}
+            {...form.getInputProps('domicili')}
+          />
         </Fieldset>
 
         <Fieldset legend={t('propietaris.seccions.representant')}>

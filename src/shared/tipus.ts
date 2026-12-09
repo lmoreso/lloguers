@@ -35,6 +35,7 @@ export type ImmobleDades = Omit<Immoble, 'id'>
 
 export interface Inquili {
   id: number
+  tractament: Tractament | null
   nom: string | null
   cognoms: string | null
   nif: string | null
@@ -51,18 +52,21 @@ export type InquiliDades = Omit<Inquili, 'id'>
 
 export interface Representant {
   id: number
+  tractament: Tractament | null
   nom: string | null
   cognoms: string | null
   nif: string | null
   telefon: string | null
   email: string | null
   iban: string | null // sense espais i en majúscules
+  domicili: string | null // una sola línia de text lliure
 }
 
 export type RepresentantDades = Omit<Representant, 'id'>
 
 export interface Propietari {
   id: number
+  tractament: Tractament | null
   nom: string | null
   cognoms: string | null
   nif: string | null
@@ -71,6 +75,7 @@ export interface Propietari {
   ck_tel1_bizum: boolean
   email: string | null
   iban: string | null // sense espais i en majúscules
+  domicili: string | null // una sola línia de text lliure
   id_representant: number | null
 }
 
@@ -223,6 +228,11 @@ export interface RevisioLlistat {
 // i registrar-lo a i18n/index.ts (vegeu "Afegir un idioma nou" a NOTES.md).
 export const IDIOMES = ['ca', 'es'] as const
 export type Idioma = (typeof IDIOMES)[number]
+
+// Tractament d'una persona (inquilins, propietaris i representants), per a les cartes i els contractes. Opcional
+// (NULL). La BD no el valida: el validen el Main i el formulari. El nom visible surt de comu.tractaments.*.
+export const TRACTAMENTS = ['sr', 'sra'] as const
+export type Tractament = (typeof TRACTAMENTS)[number]
 
 // Tipus de document d'un contracte: llista fixa al codi (el nom visible surt de la traducció). La BD no els
 // valida: els valida el Main. Afegir-ne un és codi (aquí, als JSON i a la lògica que l'usi).
