@@ -29,8 +29,8 @@ export interface DefColumna<T> {
   // Només si la columna `_text` no es diu `<nom>_text` (p. ex. increment_aplicat -> increment_text).
   nomText?: string
   tipus: TipusColumna
-  // Un camp de la fila (comprovat per TypeScript) o un càlcul.
-  valor: CampExportable<T> | ((fila: T) => ValorExportacio)
+  // Un camp de la fila (comprovat per TypeScript) o un càlcul (rep també `t`, per als valors traduïts).
+  valor: CampExportable<T> | ((fila: T, t: TFunction) => ValorExportacio)
 }
 
 // Els tipus que porten columna `_text` al mode cartes, amb la funció que la formata.
@@ -46,8 +46,8 @@ export function nomTextDe<T>(def: DefColumna<T>): string | null {
   return def.nomText ?? `${def.nom}_text`
 }
 
-function valorDe<T>(def: DefColumna<T>, fila: T): ValorExportacio {
-  if (typeof def.valor === 'function') return def.valor(fila)
+function valorDe<T>(def: DefColumna<T>, fila: T, t: TFunction): ValorExportacio {
+  if (typeof def.valor === 'function') return def.valor(fila, t)
   return (fila[def.valor] as ValorExportacio | undefined) ?? null
 }
 
@@ -75,7 +75,7 @@ export function construirExportacio<T>(
     const triades = defs.filter((d) => d.titol !== undefined)
     return {
       columnes: triades.map((d) => ({ titol: titolDe(d, t), tipus: d.tipus })),
-      files: dades.map((fila) => triades.map((d) => valorDe(d, fila)))
+      files: dades.map((fila) => triades.map((d) => valorDe(d, fila, t)))
     }
   }
 
@@ -87,7 +87,7 @@ export function construirExportacio<T>(
   })
   const files = dades.map((fila) =>
     triades.flatMap((d) => {
-      const valor = valorDe(d, fila)
+      const valor = valorDe(d, fila, t)
       const formatar = FORMAT_TEXT[d.tipus]
       return nomTextDe(d) === null || formatar === undefined ? [valor] : [valor, formatar(valor)]
     })
