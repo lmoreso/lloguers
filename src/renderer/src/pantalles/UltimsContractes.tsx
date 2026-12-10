@@ -5,6 +5,7 @@ import {
   Button,
   Grid,
   Group,
+  Menu,
   SegmentedControl,
   Stack,
   Table,
@@ -14,6 +15,7 @@ import {
 } from '@mantine/core'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { notifications } from '@mantine/notifications'
 import AvisosContracte from '../components/AvisosContracte'
 import { adreca, formatM2 } from '../../../shared/utilitats'
 import { formatData } from '../../../shared/utilitats'
@@ -30,11 +32,22 @@ import type {
   ColumnaIFilesExport,
   Propietari
 } from '../../../shared/tipus'
-import { IconFileExport, IconInfoCircle, IconPencil, IconPlus } from '@tabler/icons-react'
+import {
+  IconChevronDown,
+  IconDeviceFloppy,
+  IconFileExport,
+  IconInfoCircle,
+  IconMailForward,
+  IconPencil,
+  IconPlus
+} from '@tabler/icons-react'
 import { useEditarContracte } from '@renderer/utils/useEditarContracte'
 // import { AvisosContracteTxt } from '@renderer/utils/avisosContracte'
 import ModalExportacio from '../components/ModalExportacio'
-import { DadesExportacioDetallades } from '../utils/exportImmoblesIContractes'
+import {
+  DadesCartesContractes,
+  DadesExportacioDetallades
+} from '../utils/exportImmoblesIContractes'
 import dayjs from 'dayjs'
 import FiltresUltimsContractes from '../components/FiltresUltimsContractes'
 import {
@@ -120,14 +133,18 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
     [dades]
   )
 
-  async function exportar(format: FormatExportacio): Promise<void> {
-    // Els propietaris actuals de cada immoble, el de més percentatge primer (ordre de `nomsPerImmoble`). Si
-    // alguna lectura falla, `esOk` mostra l'error i no s'exporta res.
+  // Hi ha algun contracte visible (un immoble sense contracte no genera cap carta).
+  const hiHaContractesVisibles = filesVisibles.some((f) => f.contracte !== null)
+  const [actualitzantCartes, setActualitzantCartes] = useState(false)
+
+  // Els propietaris actuals de cada immoble, el de més percentatge primer (ordre de `nomsPerImmoble`). Si alguna
+  // lectura falla, `esOk` mostra l'error i retorna null: no s'exporta res.
+  async function carregarPropietaris(): Promise<Map<number, Propietari[]> | null> {
     const [rNoms, rPropietaris] = await Promise.all([
       window.api.propietaris.nomsPerImmoble(),
       window.api.propietaris.obtenir()
     ])
-    if (!esOk(rNoms) || !esOk(rPropietaris)) return
+    if (!esOk(rNoms) || !esOk(rPropietaris)) return null
     const perId = new Map(rPropietaris.dades.map((p) => [p.id, p]))
     const propietaris = new Map<number, Propietari[]>()
     for (const { id_inmoble, id_propietari } of rNoms.dades) {
@@ -137,6 +154,12 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
       llista.push(p)
       propietaris.set(id_inmoble, llista)
     }
+    return propietaris
+  }
+
+  async function exportar(format: FormatExportacio): Promise<void> {
+    const propietaris = await carregarPropietaris()
+    if (!propietaris) return
 
     const dadesCuinades: ColumnaIFilesExport = DadesExportacioDetallades(
       filesVisibles,
@@ -153,6 +176,41 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
     }
 
     await exportarDades(dadesExportacio, t)
+  }
+
+  // Escriu el fitxer fix de les cartes amb els contractes visibles (mode cartes). La ruta la decideix el Main. Si no
+  // queda cap contracte per exportar, no s'escriu res (el fitxer anterior no se sobreescriu amb un de buit).
+  async function actualitzarCartes(): Promise<void> {
+    setActualitzantCartes(true)
+    try {
+      const propietaris = await carregarPropietaris()
+      if (!propietaris) return
+      const { exportacio, exportats, saltats } = DadesCartesContractes(
+        filesVisibles,
+        t,
+        propietaris,
+        config.idioma
+      )
+      if (exportats > 0) {
+        const resposta = await window.api.cartes.actualitzar('contractes', exportacio)
+        if (esOk(resposta)) {
+          notifications.show({
+            color: 'green',
+            message: t('exportacio.contractesActualitzats', { count: exportats })
+          })
+        }
+      }
+      // Els contractes saltats no es detallen aquí: a la llista porten l'avís "Falta signant".
+      if (saltats.length > 0) {
+        notifications.show({
+          color: 'yellow',
+          autoClose: false,
+          message: t('exportacio.contractesSaltats', { count: saltats.length })
+        })
+      }
+    } finally {
+      setActualitzantCartes(false)
+    }
   }
 
   function infoImmoble(i: Immoble): React.JSX.Element {
@@ -244,13 +302,39 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
                 <Title order={2}>{t('contractes.ultims.titol')} </Title>
                 <AjudaContextual fitxer="ultimsContractes" idioma={config.idioma} iconSize={32} />
               </Group>
-              {filesVisibles.length > 0 && (
-                <Button
-                  leftSection={<IconFileExport size={16} />}
-                  onClick={() => setModalExportacioObert(true)}
-                >
-                  {t('exportacio.titol')}
-                </Button>
+              {!carregant && (
+                <Menu position="bottom-end" width={340}>
+                  <Menu.Target>
+                    <Button
+                      leftSection={<IconFileExport size={16} />}
+                      rightSection={<IconChevronDown size={16} />}
+                    >
+                      {t('exportacio.titol')}
+                    </Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Item
+                      leftSection={<IconDeviceFloppy size={16} />}
+                      disabled={filesVisibles.length === 0}
+                      onClick={() => setModalExportacioObert(true)}
+                    >
+                      <Text size="sm">{t('exportacio.menu.desar')}</Text>
+                      <Text size="xs" c="dimmed">
+                        {t('exportacio.menu.desarAjuda')}
+                      </Text>
+                    </Menu.Item>
+                    <Menu.Item
+                      leftSection={<IconMailForward size={16} />}
+                      disabled={!hiHaContractesVisibles || actualitzantCartes}
+                      onClick={() => void actualitzarCartes()}
+                    >
+                      <Text size="sm">{t('exportacio.menu.cartes')}</Text>
+                      <Text size="xs" c="dimmed">
+                        {t('exportacio.menu.cartesAjuda')}
+                      </Text>
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
               )}
             </Group>
             {carregant && <Text c="dimmed">{t('comu.carregant')}</Text>}

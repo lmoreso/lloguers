@@ -62,6 +62,19 @@ const COLUMNES_LLISTAT = `${['id', ...CAMPS].map((c) => `c.${c}`).join(', ')},
   CASE WHEN c.signant_propietari IS NOT NULL
     THEN (SELECT sp.cognoms FROM propietaris sp WHERE sp.id = c.signant_propietari)
     ELSE (SELECT sr.cognoms FROM representants sr WHERE sr.id = c.signant_representant) END AS signant_cognoms,
+  CASE WHEN c.signant_propietari IS NOT NULL
+    THEN (SELECT sp.nif FROM propietaris sp WHERE sp.id = c.signant_propietari)
+    ELSE (SELECT sr.nif FROM representants sr WHERE sr.id = c.signant_representant) END AS signant_nif,
+  CASE WHEN c.signant_propietari IS NOT NULL
+    THEN (SELECT sp.tractament FROM propietaris sp WHERE sp.id = c.signant_propietari)
+    ELSE (SELECT sr.tractament FROM representants sr WHERE sr.id = c.signant_representant) END AS signant_tractament,
+  CASE WHEN c.signant_propietari IS NOT NULL
+    THEN (SELECT sp.domicili FROM propietaris sp WHERE sp.id = c.signant_propietari)
+    ELSE (SELECT sr.domicili FROM representants sr WHERE sr.id = c.signant_representant) END AS signant_domicili,
+  CASE WHEN c.signant_propietari IS NOT NULL
+    THEN (SELECT sp.municipi FROM propietaris sp WHERE sp.id = c.signant_propietari)
+    ELSE (SELECT sr.municipi FROM representants sr WHERE sr.id = c.signant_representant) END AS signant_municipi,
+  (SELECT COUNT(*) FROM immoble_propietaris ip WHERE ip.id_inmoble = c.id_inmoble) AS nombre_propietaris,
   EXISTS (SELECT 1 FROM documents_contracte d
     WHERE d.id_contracte = c.id AND d.tipus = 'fianca_model2') AS te_doc_model2,
   EXISTS (SELECT 1 FROM documents_contracte d

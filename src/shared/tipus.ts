@@ -192,6 +192,13 @@ export interface ContracteLlistat extends Contracte {
   // Nom del signant per la part arrendadora (el propietari o el representant); null si no n'hi ha.
   signant_nom: string | null
   signant_cognoms: string | null
+  // Altres dades del signant (per a les cartes), de propietaris o de representants segons qui signa.
+  signant_nif: string | null
+  signant_tractament: Tractament | null
+  signant_domicili: string | null
+  signant_municipi: string | null
+  // Quants propietaris té ara l'immoble del contracte (calculat al Main). Amb més d'un, el contracte necessita signant.
+  nombre_propietaris: number
   // Si el contracte té algun document adjunt de la classe corresponent (calculat al Main).
   te_doc_model2: boolean
   te_doc_notificacio: boolean
@@ -441,7 +448,7 @@ export const FORMATS_EXPORTACIO = ['ods', 'xlsx', 'csv'] as const
 export type FormatExportacio = (typeof FORMATS_EXPORTACIO)[number]
 
 // Tipus de fitxer de cartes que el Main pot escriure (~/Lloguers/cartes/<tipus>.<ext>). Llista blanca.
-export const TIPUS_CARTES = ['revisions'] as const
+export const TIPUS_CARTES = ['revisions', 'contractes'] as const
 export type TipusCartes = (typeof TIPUS_CARTES)[number]
 
 // Resposta de cartes:actualitzar: el nombre de files escrites.

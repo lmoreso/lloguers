@@ -113,6 +113,16 @@ export function devolucioPendent(c: ContracteLlistat): boolean {
   )
 }
 
+// Contracte sense signant en un immoble amb més d'un propietari: cal triar qui signa. Les cartes de Contractes
+// no l'exporten fins que en tingui.
+export function faltaSignant(
+  c: Pick<ContracteLlistat, 'nombre_propietaris' | 'signant_propietari' | 'signant_representant'>
+): boolean {
+  return (
+    c.nombre_propietaris > 1 && c.signant_propietari === null && c.signant_representant === null
+  )
+}
+
 // Cert si el contracte té algun avís de qualsevol tipus.
 export function teAvisos(c: ContracteLlistat, config: ConfigObtinguda): boolean {
   return (
@@ -120,6 +130,7 @@ export function teAvisos(c: ContracteLlistat, config: ConfigObtinguda): boolean 
     cartaPendent(c) ||
     faltenDocuments(c) ||
     ingresPendent(c) ||
-    devolucioPendent(c)
+    devolucioPendent(c) ||
+    faltaSignant(c)
   )
 }

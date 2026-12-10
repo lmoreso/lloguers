@@ -4,6 +4,7 @@ import {
   avisos,
   cartaPendent,
   devolucioPendent,
+  faltaSignant,
   faltenDocuments,
   ingresPendent
 } from '../utils/avisosContracte'
@@ -28,6 +29,7 @@ function AvisosContracte({ contracte: c, config }: Props): React.JSX.Element {
       {cartaPendent(c) && <Badge color="orange">{t('contractes.avisos.cartaPendent')}</Badge>}
       {ingresPendent(c) && <Badge color="orange">{t('contractes.avisos.ingresPendent')}</Badge>}
       {faltenDocuments(c) && <Badge color="orange">{t('contractes.avisos.documents')}</Badge>}
+      {faltaSignant(c) && <Badge color="orange">{t('contractes.avisos.faltaSignant')}</Badge>}
       {devolucioPendent(c) && (
         <Badge color="yellow">{t('contractes.avisos.devolucioPendent')}</Badge>
       )}

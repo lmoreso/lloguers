@@ -542,7 +542,8 @@
       },
       "documents": "Falten documents",
       "ingresPendent": "Ingrés pendent",
-      "cartaPendent": "Carta pendent"
+      "cartaPendent": "Carta pendent",
+      "faltaSignant": "Falta signant"
     },
     "signant": {
       "grupPropietaris": "Propietaris",
@@ -595,7 +596,15 @@
       "cartesAjuda": "Substitueix les dades de l'exportació anterior."
     },
     "cartesActualitzades_one": "Dades d'{{count}} carta actualitzada.",
-    "cartesActualitzades_other": "Dades de {{count}} cartes actualitzades."
+    "cartesActualitzades_other": "Dades de {{count}} cartes actualitzades.",
+    "destinataris": {
+      "arrendador": "arrendador",
+      "arrendatari": "arrendatari"
+    },
+    "contractesActualitzats_one": "Dades d'{{count}} contracte actualitzat.",
+    "contractesActualitzats_other": "Dades de {{count}} contractes actualitzades.",
+    "contractesSaltats_one": "No s'ha exportat {{count}} contracte perquè no té signant i l'immoble té més d'un propietari. El trobaràs a la llista amb l'avís «Falta signant».",
+    "contractesSaltats_other": "No s'han exportat {{count}} contractes perquè no tenen signant i l'immoble té més d'un propietari. Els trobaràs a la llista amb l'avís «Falta signant»."
   },
   "revisions": {
     "global": {
