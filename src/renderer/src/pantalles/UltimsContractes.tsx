@@ -27,7 +27,8 @@ import type {
   DadesExportacio,
   FormatExportacio,
   ConfigObtinguda,
-  ColumnaIFilesExport
+  ColumnaIFilesExport,
+  Propietari
 } from '../../../shared/tipus'
 import { IconFileExport, IconInfoCircle, IconPencil, IconPlus } from '@tabler/icons-react'
 import { useEditarContracte } from '@renderer/utils/useEditarContracte'
@@ -120,7 +121,28 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
   )
 
   async function exportar(format: FormatExportacio): Promise<void> {
-    const dadesCuinades: ColumnaIFilesExport = DadesExportacioDetallades(filesVisibles, t)
+    // Els propietaris actuals de cada immoble, el de més percentatge primer (ordre de `nomsPerImmoble`). Si
+    // alguna lectura falla, `esOk` mostra l'error i no s'exporta res.
+    const [rNoms, rPropietaris] = await Promise.all([
+      window.api.propietaris.nomsPerImmoble(),
+      window.api.propietaris.obtenir()
+    ])
+    if (!esOk(rNoms) || !esOk(rPropietaris)) return
+    const perId = new Map(rPropietaris.dades.map((p) => [p.id, p]))
+    const propietaris = new Map<number, Propietari[]>()
+    for (const { id_inmoble, id_propietari } of rNoms.dades) {
+      const p = perId.get(id_propietari)
+      if (!p) continue
+      const llista = propietaris.get(id_inmoble) ?? []
+      llista.push(p)
+      propietaris.set(id_inmoble, llista)
+    }
+
+    const dadesCuinades: ColumnaIFilesExport = DadesExportacioDetallades(
+      filesVisibles,
+      t,
+      propietaris
+    )
 
     const dadesExportacio: DadesExportacio = {
       nomFitxer: t('exportacio.ultimsContractes.nomFitxer'),

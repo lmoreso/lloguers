@@ -49,11 +49,19 @@ const CAMPS: (keyof ContracteDades)[] = [
 
 const COLUMNES = ['id', ...CAMPS].join(', ')
 
-// Les mateixes columnes amb el prefix de la taula, més els noms dels dos inquilins (JOIN) i si el
-// contracte té algun document de les classes de la fiança (EXISTS: 0 o 1).
+// Les mateixes columnes amb el prefix de la taula, més els noms i el tractament dels dos inquilins (JOIN), el nom
+// del signant (subconsultes per clau primària: el propietari si n'hi ha, si no el representant; així no cal tocar els
+// JOIN de cada consulta) i si el contracte té algun document de les classes de la fiança (EXISTS: 0 o 1).
 const COLUMNES_LLISTAT = `${['id', ...CAMPS].map((c) => `c.${c}`).join(', ')},
   q.nom AS inquili_nom, q.cognoms AS inquili_cognoms, q.nif AS inquili1_nif, q.telefon_1 AS inquili1_telefon,
   q2.nom AS inquili2_nom, q2.cognoms AS inquili2_cognoms, q2.nif AS inquili2_nif, q2.telefon_1 AS inquili2_telefon,
+  q.tractament AS inquili1_tractament, q2.tractament AS inquili2_tractament,
+  CASE WHEN c.signant_propietari IS NOT NULL
+    THEN (SELECT sp.nom FROM propietaris sp WHERE sp.id = c.signant_propietari)
+    ELSE (SELECT sr.nom FROM representants sr WHERE sr.id = c.signant_representant) END AS signant_nom,
+  CASE WHEN c.signant_propietari IS NOT NULL
+    THEN (SELECT sp.cognoms FROM propietaris sp WHERE sp.id = c.signant_propietari)
+    ELSE (SELECT sr.cognoms FROM representants sr WHERE sr.id = c.signant_representant) END AS signant_cognoms,
   EXISTS (SELECT 1 FROM documents_contracte d
     WHERE d.id_contracte = c.id AND d.tipus = 'fianca_model2') AS te_doc_model2,
   EXISTS (SELECT 1 FROM documents_contracte d

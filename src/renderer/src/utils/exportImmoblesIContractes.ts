@@ -1,6 +1,13 @@
-import type { ColumnaExportacio, ColumnaIFilesExport, FilaDades } from '../../../shared/tipus'
+import type {
+  ColumnaExportacio,
+  ColumnaIFilesExport,
+  FilaDades,
+  Propietari
+} from '../../../shared/tipus'
 // import { adreca, nomSencer } from '../../../shared/utilitats'
 import type { TFunction } from 'i18next'
+import { esTractament, formatIban } from '../../../shared/dadesPersona'
+import { nomsInquilins1i2 } from './inquilins'
 
 /**
  * Dades necessàries per exportar un immoble amb el seu contracte i els dos inquilins.
@@ -44,11 +51,32 @@ export function DadesExportacioResum(dades: FilaDades[], t: TFunction): ColumnaI
 }
  */
 
+// Tractament traduït amb les etiquetes del selector (En / Na; Don / Doña). Un valor desconegut surt buit, per no
+// exportar mai una clau sense traduir.
+function textTractament(tractament: string | null, t: TFunction): string | null {
+  return esTractament(tractament) ? t(`comu.tractaments.${tractament}`) : null
+}
+
+// "Nom Cognoms" (retallats); buit si no hi ha cap dels dos.
+function nomICognoms(nom: string | null, cognoms: string | null): string | null {
+  const text = [nom?.trim(), cognoms?.trim()].filter(Boolean).join(' ')
+  return text === '' ? null : text
+}
+
+// Quants propietaris de cada immoble s'exporten (el de més percentatge primer). Si n'hi ha més, no surten.
+const MAX_PROPIETARIS = 4
+
 /**
  * Dades necessàries per exportar un immoble amb el seu contracte i els dos inquilins.
- *
+ * `propietaris`: els propietaris actuals de cada immoble (per id d'immoble), el de més percentatge primer.
  */
-export function DadesExportacioDetallades(dades: FilaDades[], t: TFunction): ColumnaIFilesExport {
+export function DadesExportacioDetallades(
+  dades: FilaDades[],
+  t: TFunction,
+  propietaris: ReadonlyMap<number, readonly Propietari[]>
+): ColumnaIFilesExport {
+  const numsPropietari = Array.from({ length: MAX_PROPIETARIS }, (_, k) => k + 1)
+
   const columnes = [
     // IMMOBLE
     { titol: t('immobles.camps.id'), tipus: 'numero' },
@@ -95,12 +123,15 @@ export function DadesExportacioDetallades(dades: FilaDades[], t: TFunction): Col
     { titol: `${t('immobles.inquili1')} - ${t('inquilins.camps.cognoms')}`, tipus: 'text' },
     { titol: `${t('immobles.inquili1')} - ${t('inquilins.camps.nif')}`, tipus: 'text' },
     { titol: `${t('immobles.inquili1')} - ${t('inquilins.camps.telefon')}`, tipus: 'text' },
+    { titol: `${t('immobles.inquili1')} - ${t('inquilins.camps.tractament')}`, tipus: 'text' },
 
     // INQUILÍ 2
     { titol: `${t('immobles.inquili2')} - ${t('inquilins.camps.nom')}`, tipus: 'text' },
     { titol: `${t('immobles.inquili2')} - ${t('inquilins.camps.cognoms')}`, tipus: 'text' },
     { titol: `${t('immobles.inquili2')} - ${t('inquilins.camps.nif')}`, tipus: 'text' },
     { titol: `${t('immobles.inquili2')} - ${t('inquilins.camps.telefon')}`, tipus: 'text' },
+    { titol: `${t('immobles.inquili2')} - ${t('inquilins.camps.tractament')}`, tipus: 'text' },
+    { titol: t('contractes.camps.inquilins'), tipus: 'text' },
 
     // CONTRACTE
     { titol: t('immobles.camps.id') + ' - ' + t('contractes.titol'), tipus: 'numero' },
@@ -129,7 +160,28 @@ export function DadesExportacioDetallades(dades: FilaDades[], t: TFunction): Col
     { titol: t('contractes.camps.justificacioImport'), tipus: 'text' },
     { titol: t('contractes.camps.comentaris'), tipus: 'text' },
     { titol: t('contractes.avisos.estatCaducitat.fi.literal'), tipus: 'text' },
-    { titol: t('contractes.avisos.estatCaducitat.revisio.literal'), tipus: 'text' }
+    { titol: t('contractes.avisos.estatCaducitat.revisio.literal'), tipus: 'text' },
+
+    // SIGNANT I COBRAMENT
+    { titol: `${t('contractes.camps.signant')} - ${t('contractes.signant.tipus')}`, tipus: 'text' },
+    {
+      titol: `${t('contractes.camps.signant')} - ${t('contractes.signant.nomCognoms')}`,
+      tipus: 'text'
+    },
+    { titol: t('contractes.camps.representacioText'), tipus: 'text' },
+    { titol: t('contractes.camps.ibanArrendador'), tipus: 'text' },
+
+    // PROPIETARIS (fins a MAX_PROPIETARIS)
+    ...numsPropietari.flatMap((n) => {
+      const prefix = t('contractes.exportacio.propietari', { n })
+      return [
+        { titol: `${prefix} - ${t('contractes.signant.nomCognoms')}`, tipus: 'text' },
+        { titol: `${prefix} - ${t('propietaris.camps.nif')}`, tipus: 'text' },
+        { titol: `${prefix} - ${t('propietaris.camps.tractament')}`, tipus: 'text' },
+        { titol: `${prefix} - ${t('propietaris.camps.domicili')}`, tipus: 'text' },
+        { titol: `${prefix} - ${t('propietaris.camps.municipi')}`, tipus: 'text' }
+      ]
+    })
   ] as ColumnaExportacio[]
 
   const filesExportades = dades.map(({ immoble: i, contracte: c }) => {
@@ -141,14 +193,13 @@ export function DadesExportacioDetallades(dades: FilaDades[], t: TFunction): Col
         ? null
         : t(`contractes.avisos.estatCaducitat.revisio.${c.caducitat_revisio}`)
 
-    console.log(
-      i.id,
-      c?.id,
-      c?.caducitat_fi,
-      caducitat_fi_txt,
-      c?.caducitat_revisio,
-      caducitat_revisio_txt
-    )
+    const signant_tipus_txt = !c
+      ? null
+      : c.signant_propietari !== null
+        ? t('contractes.signant.tipusValor.propietari')
+        : c.signant_representant !== null
+          ? t('contractes.signant.tipusValor.representant')
+          : null
 
     return [
       // IMMOBLE
@@ -184,12 +235,22 @@ export function DadesExportacioDetallades(dades: FilaDades[], t: TFunction): Col
       c?.inquili_cognoms ?? null,
       c?.inquili1_nif ?? null,
       c?.inquili1_telefon ?? null,
+      textTractament(c?.inquili1_tractament ?? null, t),
 
       // INQUILÍ 2
       c?.inquili2_nom ?? null,
       c?.inquili2_cognoms ?? null,
       c?.inquili2_nif ?? null,
       c?.inquili2_telefon ?? null,
+      textTractament(c?.inquili2_tractament ?? null, t),
+      !c
+        ? null
+        : nomsInquilins1i2(
+            c.inquili_nom,
+            c.inquili_cognoms,
+            c.id_inquili_2 === null ? null : c.inquili2_nom,
+            c.id_inquili_2 === null ? null : c.inquili2_cognoms
+          ),
 
       // CONTRACTE
       c?.id ?? null,
@@ -218,7 +279,29 @@ export function DadesExportacioDetallades(dades: FilaDades[], t: TFunction): Col
       c?.devolucio_motiu ?? null,
       c?.comentaris ?? null,
       caducitat_fi_txt,
-      caducitat_revisio_txt
+      caducitat_revisio_txt,
+
+      // SIGNANT I COBRAMENT
+      signant_tipus_txt,
+      signant_tipus_txt === null
+        ? null
+        : nomICognoms(c?.signant_nom ?? null, c?.signant_cognoms ?? null),
+      c?.representacio_text ?? null,
+      c?.iban_arrendador ? formatIban(c.iban_arrendador) : null,
+
+      // PROPIETARIS
+      ...numsPropietari.flatMap((n) => {
+        const p = propietaris.get(i.id)?.[n - 1]
+        return p
+          ? [
+              nomICognoms(p.nom, p.cognoms),
+              p.nif ?? null,
+              textTractament(p.tractament, t),
+              p.domicili ?? null,
+              p.municipi ?? null
+            ]
+          : [null, null, null, null, null]
+      })
     ]
   })
 

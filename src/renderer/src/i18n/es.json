@@ -551,7 +551,13 @@
       "senseSignant": "Sin firmante",
       "senseCandidats": "El inmueble no tiene propietarios",
       "jaNoCandidat": "El firmante ya no es propietario ni representante de un propietario de este inmueble.",
-      "descripcioText": "Cómo firma: en nombre propio, en representación de..."
+      "descripcioText": "Cómo firma: en nombre propio, en representación de...",
+      "tipus": "Tipo",
+      "nomCognoms": "Nombre y apellidos",
+      "tipusValor": {
+        "propietari": "Propietario",
+        "representant": "Representante"
+      }
     },
     "iban": {
       "opcio": "{{titulars}}: {{iban}}",
@@ -559,6 +565,9 @@
       "senseIban": "Sin IBAN",
       "capPropietariAmbIban": "Ningún propietario del inmueble tiene IBAN",
       "jaNoCoincideix": "El IBAN ya no coincide con el de ningún propietario de este inmueble."
+    },
+    "exportacio": {
+      "propietari": "Propietario {{n}}"
     }
   },
   "exportacio": {

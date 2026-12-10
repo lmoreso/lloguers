@@ -187,6 +187,11 @@ export interface ContracteLlistat extends Contracte {
   inquili2_cognoms: string | null
   inquili2_nif: string | null
   inquili2_telefon: string | null
+  inquili1_tractament: Tractament | null
+  inquili2_tractament: Tractament | null // null també si no hi ha segon inquilí
+  // Nom del signant per la part arrendadora (el propietari o el representant); null si no n'hi ha.
+  signant_nom: string | null
+  signant_cognoms: string | null
   // Si el contracte té algun document adjunt de la classe corresponent (calculat al Main).
   te_doc_model2: boolean
   te_doc_notificacio: boolean
