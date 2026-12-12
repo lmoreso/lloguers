@@ -114,8 +114,10 @@ function pestanyaDelPrimerError(errors: Record<string, unknown>): string {
 
 // Què rep la capçalera (que dibuixa la fitxa) del formulari.
 export interface AccionsCapcalera {
-  // Executa una acció que canvia de pantalla; si hi ha canvis sense desar, pregunta abans.
-  anarAmbGuarda: (accio: () => void) => void
+  // Executa una acció que canvia de pantalla; si hi ha canvis sense desar, pregunta abans. Amb `quedarSe`, l'acció
+  // es queda a la pantalla (p. ex. exportar): "Desar i continuar" avisa el pare del desat abans de l'acció i
+  // "Descartar" torna el formulari als valors carregats.
+  anarAmbGuarda: (accio: () => void, quedarSe?: boolean) => void
   // Desa el formulari (el mateix que fa Ctrl+S).
   desar: () => void
   // Torna a la llista de contractes de l'immoble (amb la mateixa protecció).
@@ -564,8 +566,10 @@ function FormulariContracte({
     form.onSubmit(desar, (errors) => onPestanya(pestanyaDelPrimerError(errors)))()
   }
 
-  // Executa una acció que canvia de pantalla; si hi ha canvis sense desar, pregunta abans.
-  function anarAmbGuarda(accio: () => void): void {
+  // Executa una acció que canvia de pantalla; si hi ha canvis sense desar, pregunta abans. Amb `quedarSe` (accions
+  // que no surten de la pantalla, com exportar), "Desar i continuar" crida `onDesat` (el pare recarrega les dades i
+  // torna a muntar el formulari) abans de l'acció, i "Descartar" torna el formulari als valors carregats.
+  function anarAmbGuarda(accio: () => void, quedarSe = false): void {
     if (!form.isDirty()) {
       accio()
       return
@@ -581,10 +585,13 @@ function FormulariContracte({
             if (validacio.hasErrors) onPestanya(pestanyaDelPrimerError(validacio.errors))
             const desat = validacio.hasErrors ? null : await desarValors(form.values)
             modals.closeAll()
-            if (desat !== null) accio()
+            if (desat === null) return
+            if (quedarSe) onDesat(desat)
+            accio()
           }}
           onDescartar={() => {
             modals.closeAll()
+            if (quedarSe) form.reset()
             accio()
           }}
         />

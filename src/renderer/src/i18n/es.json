@@ -74,6 +74,7 @@
     "eliminar": "Eliminar",
     "desar": "Guardar",
     "cancellar": "Cancelar",
+    "continuar": "Continuar",
     "cercar": "Buscar",
     "si": "Sí",
     "no": "No",
@@ -385,6 +386,9 @@
     }
   },
   "contractes": {
+    "exportar": "Exportar contrato",
+    "exportarSenseDesar": "Guarda el contrato antes de exportarlo.",
+    "avisSignantExportacio": "Este inmueble tiene más de un propietario y el contrato no tiene firmante. Los datos del firmante saldrán vacíos. ¿Quieres continuar?",
     "titol": "Contratos",
     "titolImmoble": "Contratos de {{adreca}}",
     "nou": "Nuevo contrato",

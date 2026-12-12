@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Group, Menu, Stack, Text, Title } from '@mantine/core'
-import { IconArrowRight, IconCheck, IconCornerUpLeft, IconFiles } from '@tabler/icons-react'
+import { Alert, Button, Group, Menu, Stack, Text, Title, Tooltip } from '@mantine/core'
+import {
+  IconArrowRight,
+  IconCheck,
+  IconChevronDown,
+  IconCornerUpLeft,
+  IconDeviceFloppy,
+  IconFileExport,
+  IconFiles,
+  IconMailForward
+} from '@tabler/icons-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { adreca } from '../../../shared/utilitats'
@@ -13,7 +22,10 @@ import type {
   Immoble,
   Inquili,
   ContracteLlistat,
-  ConfigObtinguda
+  ConfigObtinguda,
+  FilaDades,
+  FormatExportacio,
+  Propietari
 } from '../../../shared/tipus'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
@@ -25,10 +37,26 @@ import {
   cartaPendent,
   devolucioPendent,
   documentsQueFalten,
+  faltaSignant,
   ingresPendent
 } from '../utils/avisosContracte'
 import { useTornar } from '../utils/useTornar'
 import { navegarContractes } from '@renderer/utils/navegarContractes'
+import ModalExportacio from '@renderer/components/ModalExportacio'
+import exportarDades from '@renderer/utils/exportarDades'
+import {
+  DadesCartesContractes,
+  DadesExportacioDetallades
+} from '@renderer/utils/exportImmoblesIContractes'
+
+type OpcioExportacio = 'fitxer' | 'cartes'
+
+// Les dades d'un contracte per exportar-lo: la fila (immoble i contracte, com a la llista) i els propietaris
+// actuals de l'immoble.
+interface DadesContracteExportacio {
+  fila: FilaDades
+  propietaris: Map<number, Propietari[]>
+}
 
 interface Props {
   config: ConfigObtinguda
@@ -61,6 +89,10 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
   const [versioDades, setVersioDades] = useState(0)
   // Torna a la pantalla que ha cridat aquesta; si no n'hi ha cap, a la llista de l'immoble (o a Immobles, si l'immoble no existeix).
   const tornarEnrere = useTornar(`/immobles/${id}/contractes`)
+  // Exportació del contracte. Viu aquí i no al formulari, que es torna a muntar en desar (amb "Desar i continuar" el
+  // modal de format es perdria).
+  const [modalExportacioObert, setModalExportacioObert] = useState(false)
+  const [exportantCartes, setExportantCartes] = useState(false)
 
   useEffect(() => {
     let cancelat = false
@@ -110,6 +142,95 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
     setContracte(desat)
     setVersioForm((v) => v + 1)
     setVersioDades((v) => v + 1)
+  }
+
+  // Les dades del contracte obert, llegides ara de la BD (després de "Desar i continuar" ja hi són), amb les mateixes
+  // columnes que la llista de Contractes. Els propietaris, el de més percentatge primer (ordre de `deImmoble`). Si
+  // alguna lectura falla, `esOk` mostra l'error i retorna null: no s'exporta res.
+  async function llegirFila(): Promise<DadesContracteExportacio | null> {
+    const [rContracte, rImmoble, rDeImmoble, rPropietaris] = await Promise.all([
+      window.api.contractes.obtenirUnExt(Number(idContracte)),
+      window.api.inmobles.obtenirUn(Number(id)),
+      window.api.propietaris.deImmoble(Number(id)),
+      window.api.propietaris.obtenir()
+    ])
+    if (!esOk(rContracte) || !esOk(rImmoble) || !esOk(rDeImmoble) || !esOk(rPropietaris)) {
+      return null
+    }
+    const c = rContracte.dades
+    const i = rImmoble.dades
+    if (c === null || i === null) {
+      notifications.show({ color: 'red', message: t('contractes.noTrobat') })
+      return null
+    }
+    // Omple `caducitat_fi` i `caducitat_revisio`, que surten a l'exportació (a la llista ho fa la mateixa crida).
+    avisos(c, config)
+    const perId = new Map(rPropietaris.dades.map((p) => [p.id, p]))
+    const delImmoble = rDeImmoble.dades.flatMap(
+      ({ id_propietari }) => perId.get(id_propietari) ?? []
+    )
+    return { fila: { immoble: i, contracte: c }, propietaris: new Map([[i.id, delImmoble]]) }
+  }
+
+  // "Desar les dades en un fitxer…" (mode usuari, amb el modal de format i el diàleg del sistema).
+  async function exportarFitxer(format: FormatExportacio): Promise<void> {
+    const dades = await llegirFila()
+    if (dades === null) return
+    const exportacio = DadesExportacioDetallades([dades.fila], t, dades.propietaris)
+    await exportarDades(
+      {
+        nomFitxer: t('exportacio.ultimsContractes.nomFitxer'),
+        titolDialog: t('exportacio.ultimsContractes.titolDialog'),
+        format,
+        columnes: exportacio.columnes,
+        files: exportacio.files
+      },
+      t
+    )
+  }
+
+  // "Actualitzar les dades de les cartes" (mode cartes): el fitxer de les cartes passa a tenir només aquest contracte
+  // (una fila per a l'arrendador i una per a l'arrendatari). Si l'immoble té més d'un propietari i el contracte no té
+  // signant, primer ho pregunta; si l'usuari continua, s'exporta amb les columnes del signant buides.
+  async function actualitzarCartes(): Promise<void> {
+    setExportantCartes(true)
+    try {
+      const dades = await llegirFila()
+      if (dades === null) return
+      if (dades.fila.contracte && faltaSignant(dades.fila.contracte)) {
+        const continuar = await new Promise<boolean>((resolve) =>
+          modals.openConfirmModal({
+            title: t('contractes.exportar'),
+            children: <Text size="sm">{t('contractes.avisSignantExportacio')}</Text>,
+            labels: { confirm: t('comu.continuar'), cancel: t('comu.cancellar') },
+            onConfirm: () => resolve(true),
+            onCancel: () => resolve(false),
+            onClose: () => resolve(false)
+          })
+        )
+        if (!continuar) return
+      }
+      const { exportacio, exportats } = DadesCartesContractes(
+        [dades.fila],
+        t,
+        dades.propietaris,
+        config.idioma,
+        { saltarSenseSignant: false }
+      )
+      const resposta = await window.api.cartes.actualitzar('contractes', exportacio)
+      if (!esOk(resposta)) return
+      notifications.show({
+        color: 'green',
+        message: t('exportacio.contractesActualitzats', { count: exportats })
+      })
+    } finally {
+      setExportantCartes(false)
+    }
+  }
+
+  function exportar(opcio: OpcioExportacio): void {
+    if (opcio === 'fitxer') setModalExportacioObert(true)
+    else void actualitzarCartes()
   }
 
   function demanarEliminar(c: Contracte): void {
@@ -254,6 +375,44 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
                 </Button>
               </>
             )}
+            {/* El mateix menú que el de la llista de Contractes, amb aquest contracte sol. En un contracte nou
+                (sense desar), desactivat. */}
+            <Tooltip label={t('contractes.exportarSenseDesar')} disabled={contracte !== null}>
+              <div>
+                <Menu position="bottom-end" width={340} disabled={contracte === null}>
+                  <Menu.Target>
+                    <Button
+                      disabled={contracte === null}
+                      leftSection={<IconFileExport size={16} />}
+                      rightSection={<IconChevronDown size={16} />}
+                    >
+                      {t('contractes.exportar')}
+                    </Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Item
+                      leftSection={<IconDeviceFloppy size={16} />}
+                      onClick={() => anarAmbGuarda(() => exportar('fitxer'), true)}
+                    >
+                      <Text size="sm">{t('exportacio.menu.desar')}</Text>
+                      <Text size="xs" c="dimmed">
+                        {t('exportacio.menu.desarAjuda')}
+                      </Text>
+                    </Menu.Item>
+                    <Menu.Item
+                      leftSection={<IconMailForward size={16} />}
+                      disabled={exportantCartes}
+                      onClick={() => anarAmbGuarda(() => exportar('cartes'), true)}
+                    >
+                      <Text size="sm">{t('exportacio.menu.cartes')}</Text>
+                      <Text size="xs" c="dimmed">
+                        {t('exportacio.menu.cartesAjuda')}
+                      </Text>
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
+              </div>
+            </Tooltip>
           </Group>
         </Group>
       </Stack>
@@ -299,6 +458,16 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
           config={config}
         />
       )}
+
+      <ModalExportacio
+        obert={modalExportacioObert}
+        titol={t('exportacio.ultimsContractes.titolDialog')}
+        onAcceptar={(format) => {
+          setModalExportacioObert(false)
+          void exportarFitxer(format)
+        }}
+        onCancellar={() => setModalExportacioObert(false)}
+      />
     </>
   )
 }

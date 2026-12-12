@@ -74,6 +74,7 @@
     "eliminar": "Eliminar",
     "desar": "Desar",
     "cancellar": "Cancel·lar",
+    "continuar": "Continuar",
     "cercar": "Cercar",
     "si": "Sí",
     "no": "No",
@@ -385,6 +386,9 @@
     }
   },
   "contractes": {
+    "exportar": "Exportar contracte",
+    "exportarSenseDesar": "Desa el contracte abans d'exportar-lo.",
+    "avisSignantExportacio": "Aquest immoble té més d'un propietari i el contracte no té signant. Les dades del signant sortiran buides. Vols continuar?",
     "titol": "Contractes",
     "titolImmoble": "Contractes de {{adreca}}",
     "nou": "Nou contracte",

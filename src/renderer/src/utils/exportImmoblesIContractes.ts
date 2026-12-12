@@ -189,6 +189,19 @@ function nomFitxer(f: FilaExportContracte, t: TFunction): string | null {
 
 // Les columnes de l'exportació de Contractes, per als dos modes (vegeu `exportacio.ts`). Guarda claus d'i18n i
 // càlculs, no textos traduïts.
+//
+// El mode cartes està pensat per a la combinació de correspondència del contracte, i per això difereix del mode
+// usuari:
+// - Noms curts, amb un prefix per grup, perquè siguin fàcils de trobar a la llista de camps del Writer: `im_`
+//   (immoble), `inq1_` / `inq2_` (inquilins), `ct_` (contracte), `sig_` (signant) i `prop<n>_` (propietaris).
+//   `destinatari`, `nom_fitxer`, `immoble_adreca`, `inquilins_noms`, `arrendataris_text`, `signant_tipus`,
+//   `representacio_text`, `iban_arrendador` i `nombre_propietaris` no porten prefix.
+// - Només hi surten els camps que fan falta per redactar el contracte. Els altres tenen el `nom` comentat: surten
+//   només al mode usuari. Per afegir-ne un a les cartes, n'hi ha prou amb descomentar-lo (amb el prefix del grup).
+// - Algunes columnes surten en un altre lloc o en una altra forma que al mode usuari: l'adreça sencera en lloc de
+//   via, número, pis i porta; el nom complet dels inquilins en lloc de nom i cognoms; i les superfícies juntes
+//   (`im_superficie_util` es defineix dues vegades, una per mode).
+// Els noms del mode cartes són els que fan servir les plantilles: si se'n canvia un, la plantilla perd el camp.
 export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
   // Només mode cartes: a qui va la carta (arrendador / arrendatari, traduït).
   { nom: 'destinatari', tipus: 'text', valor: (f, t) => textDestinatari(f, t) },
@@ -239,6 +252,8 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     nom: 'im_superficie_m2',
     valor: im('superficie_m2')
   },
+  // Només mode cartes: la superfície útil de la cèdula, al costat de les altres superfícies. Al mode usuari surt
+  // amb la cèdula (definició de més avall, sense `nom`).
   {
     /* titol: compost('immobles.seccions.cedula', 'immobles.camps.superficieUtil'), */
     tipus: 'decimal',
@@ -305,6 +320,7 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     /* nom: 'immoble_ced_hab_caduc', */
     valor: im('ced_hab_caduc')
   },
+  // Només mode usuari: al mode cartes, `im_superficie_util` surt amb les altres superfícies (més amunt).
   {
     titol: compost('immobles.seccions.cedula', 'immobles.camps.superficieUtil'),
     tipus: 'decimal',
@@ -674,13 +690,15 @@ export interface CartesContractes {
 /**
  * Exportació per a les cartes: columnes de nom fix, amb els `_text`. Per a cada contracte visible, una fila
  * d'arrendador i just després una d'arrendatari; els immobles sense contracte no en generen cap. Els contractes
- * que necessiten signant i no en tenen se salten (vegeu `faltaSignant`).
+ * que necessiten signant i no en tenen se salten (vegeu `faltaSignant`), tret que `saltarSenseSignant` sigui fals
+ * (exportació d'un sol contracte, que ja ha avisat l'usuari): llavors s'exporten amb les columnes del signant buides.
  */
 export function DadesCartesContractes(
   dades: FilaDades[],
   t: TFunction,
   propietaris: ReadonlyMap<number, readonly Propietari[]>,
-  idioma: Idioma
+  idioma: Idioma,
+  { saltarSenseSignant = true }: { saltarSenseSignant?: boolean } = {}
 ): CartesContractes {
   const files: FilaExportContracte[] = []
   const saltats: FilaDades[] = []
@@ -688,7 +706,7 @@ export function DadesCartesContractes(
   for (const fila of dades) {
     const { immoble, contracte } = fila
     if (!contracte) continue
-    if (faltaSignant(contracte)) {
+    if (saltarSenseSignant && faltaSignant(contracte)) {
       saltats.push(fila)
       continue
     }

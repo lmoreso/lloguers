@@ -33,7 +33,7 @@ Tot penja d'una sola carpeta, per facilitar les còpies de seguretat i la portab
 │           └── <id_document>_<nom_segur>.<ext>
 └── cartes/                           ← l'escriu l'app (vegeu "Exportació i cartes")
     ├── revisions.<ext>               ← fet (fase 2)
-    ├── contractes.<ext>              ← pendent (fase 3)
+    ├── contractes.<ext>              ← dades de les cartes de contractes
     ├── Lloguers_revisions.odb        ← el crea l'usuari al LibreOffice (un cop per màquina)
     └── Lloguers_contractes.odb
 ```
@@ -260,11 +260,12 @@ dues o cap; les dades de devolució (dates, import i motiu) només amb el contra
 - Exemple (català, dos inquilins sense tractament): `En/Na EDGAR FUENTES DE LA ROSA, major d’edat, amb document d’identitat número 41625996K, i En/Na NATALIA TENA PARRA, major d’edat, amb document d’identitat número 79272396K`.
 - El text **segueix l'idioma de l'app**. **Verificat** amb 26 proves de text exacte. Encara no la crida ningú: es farà servir a l'exportació per a cartes (cop 2).
 
-**Decidit, pendent de fer (exportació de Contractes, en dos cops)**
-- **Cop 1**: actualitzar l'exportació d'usuari de Contractes que ja existeix (títols traduïts, modal de format i diàleg del sistema) amb els camps nous: tractament dels inquilins, signant (tipus i nom), text de representació i IBAN de l'arrendador. Sense menú ni mode cartes.
-- **Cop 2**: el **mode cartes** de Contractes, com a Revisions (menú *Exportar* amb dues opcions, fitxer fix `~/Lloguers/cartes/contractes.<ext>`, noms curts sense traduir) amb dues particularitats: **dues files per contracte**, amb un camp extra que diu `arrendador` o `arrendatari` a cada fila, i els propietaris com a **camps numerats fins a 3** (`propietari1_nom`, `propietari1_nif`, `propietari1_domicili`, `propietari1_municipi`... fins a `propietari3_*`, més `nombre_propietaris`). Sense columna de "cas d'arrendador": l'usuari tria la plantilla ell mateix. Qui té tractament i domicili es posa al fitxer tal com és (no es construeixen els paràgrafs de l'arrendador). Columna de la part dels arrendataris amb `textArrendataris`.
-- **L'exportació de Contractes avisa del signant**: si l'immoble té **més d'un propietari** i el contracte **no té signant**, en exportar **un sol contracte** surt un avís (l'usuari decideix si continua); a l'exportació **massiva** el contracte **es salta** i, en acabar, un missatge diu quins no s'han exportat i per què. Amb un sol propietari no cal signant. Només al mode cartes (*Desar les dades en un fitxer…* no canvia).
-- **Plantilles**: l'usuari farà servir **diverses plantilles** segons la part arrendadora. L'app no construeix els paràgrafs de l'arrendador.
+**Fet (exportació de Contractes, en dos cops)**
+- **Cop 1**: l'exportació d'usuari de Contractes (*Desar les dades en un fitxer…*) porta els camps nous: tractament dels inquilins, signant (tipus i nom), text de representació, IBAN de l'arrendador, una columna "Inquilins" i els propietaris (1–4, 5 columnes cadascun).
+- **Cop 2a**: el **mode cartes** de Contractes a la llista (menú *Exportar* amb dues opcions, fitxer fix `~/Lloguers/cartes/contractes.<ext>`, `TIPUS_CARTES = ['revisions','contractes']`), amb **dues files per contracte** (`arrendador` i `arrendatari`) i els propietaris numerats **fins a 4**. Detall (columnes reals) a "Exportació i cartes → Contractes".
+- **Cop 2b**: menú **Exportar contracte** a la fitxa del contracte (vegeu "Exportació i cartes → Contractes").
+- **Avís de signant**: si l'immoble té **més d'un propietari** i el contracte **no té signant** (`faltaSignant`): a l'exportació **massiva** el contracte **es salta** (notificació groga amb el recompte); a la **fitxa d'un contracte** es demana confirmació i, si es continua, s'exporta amb les dades del signant buides. Amb un sol propietari no cal signant. La llista Contractes mostra l'etiqueta **«Falta signant»**. Només al mode cartes (*Desar les dades en un fitxer…* no canvia).
+- **Plantilles**: l'usuari fa servir **diverses plantilles** segons la part arrendadora (propietari sol, representant, diversos propietaris...). L'app **no** construeix els paràgrafs de l'arrendador; només el de la part arrendatària (`arrendataris_text`).
 
 ### Documents del contracte
 
@@ -366,12 +367,12 @@ amb un `EXISTS` sobre `revisions_lloguer`.
 
 ## Exportació i cartes
 
-**Estat**: **fases 1 i 2 fetes per a Revisions** (base de l'exportació, fitxer fix, menú *Exportar*, format a Configuració, `FITXER_BLOQUEJAT`), a la llista global i a la pantalla d'un contracte. **Fase 3 pendent**: aplicar-ho igual a **Contractes** (llista i edició). Guia d'usuari (configuració del LibreOffice i combinació de
+**Estat**: **fases 1 i 2 fetes per a Revisions** (base de l'exportació, fitxer fix, menú *Exportar*, format a Configuració, `FITXER_BLOQUEJAT`), a la llista global i a la pantalla d'un contracte. **Fase 3 feta per a Contractes** (llista, mode cartes amb dues files per contracte, i menú *Exportar contracte* a la fitxa; el darrer pas, la fitxa, estava pendent de la prova manual i del commit quan es va escriure això). Guia d'usuari (configuració del LibreOffice i combinació de
 correspondència): `src/renderer/src/ajudes/ca/` (còpia al projecte: `claude/Guia ODBC i combinació de correspondència.md`).
 
 ### Situació actual
 
-A la llista global de Revisions i a la pantalla d'un contracte, *Exportar* és un menú amb dues opcions (vegeu "Interfície"). L'opció *Desar les dades en un fitxer…* obre un modal per triar el format (`.ods`, `.xlsx` o `.csv`) i després el diàleg del sistema per triar ruta i nom; exporta les dades dels registres visibles amb títols de columna **traduïts** (`DadesExportacioRevisions`, que rep `RevisioLlistat[]` i `t` i retorna `ColumnaIFilesExport`). **A la llista de Contractes** (fase 3) encara hi ha només l'exportació antiga: un sol botó, modal de format i diàleg del sistema.
+A la llista global de Revisions i a la pantalla d'un contracte, *Exportar* és un menú amb dues opcions (vegeu "Interfície"). L'opció *Desar les dades en un fitxer…* obre un modal per triar el format (`.ods`, `.xlsx` o `.csv`) i després el diàleg del sistema per triar ruta i nom; exporta les dades dels registres visibles amb títols de columna **traduïts** (`DadesExportacioRevisions`, que rep `RevisioLlistat[]` i `t` i retorna `ColumnaIFilesExport`). **A la llista de Contractes** i a la fitxa del contracte hi ha el mateix menú (vegeu "Contractes", més avall).
 
 Error corregit a l'exportació d'Immobles i Contractes (`exportImmoblesIContractes.ts`): l'estat de caducitat de la **revisió** es traduïa amb la clau de la **fi** de contracte (`...estatCaducitat.fi...`); ara fa servir `...estatCaducitat.revisio...`.
 
@@ -439,7 +440,7 @@ function construirExportacio<T>(defs: DefColumna<T>[], dades: T[], mode: 'usuari
   hi hagi gestió de plantilles). Cada opció porta una línia d'ajuda en gris:
   1. **Desar les dades en un fitxer…** — *Tries el format i on desar-lo.* (Modal de format + diàleg del sistema; els punts suspensius indiquen que s'obre un diàleg.)
   2. **Actualitzar les dades de les cartes** — *Substitueix les dades de l'exportació anterior.* (Directa, sense diàleg.) La línia d'ajuda **no** esmenta el Writer.
-- On: **fet** a la llista global de **Revisions** (files visibles) i a la pantalla de revisions d'un contracte (*Exportar última revisió*, una sola fila). **Pendent (fase 3)**: la llista de **Contractes** i l'edició d'un contracte. A la llista global, el botó surt sempre (fora de "Per fer") i, sense files visibles, les dues opcions són desactivades.
+- On: **fet** a la llista global de **Revisions** (files visibles) i a la pantalla de revisions d'un contracte (*Exportar última revisió*, una sola fila). **Contractes**: vegeu més avall. A la llista global de Revisions, el botó surt sempre (fora de "Per fer") i, sense files visibles, les dues opcions són desactivades.
 - Opció 2: desactivada si no hi ha cap fila visible. En acabar, notificació amb el recompte: *"Dades de 12 cartes actualitzades."* (o *"... d'1 carta ..."*).
 - **No** hi ha botó propi per obrir el Writer ni gestió de plantilles (de moment, confús); l'usuari obre la plantilla pel seu compte.
 
@@ -471,9 +472,41 @@ function construirExportacio<T>(defs: DefColumna<T>[], dades: T[], mode: 'usuari
   amb la mateixa regla que `nomSegur` (cal moure-la a `src/shared/` perquè el Renderer la pugui fer servir). Sense nom ni cognoms: `revisions_<id_revisio>_<data>`. Fàcil de
   canviar si cal: el separador és la constant `SEPARADOR_NOM_FITXER = '_'`.
 
+### Contractes (cartes i exportació)
+
+**Fitxers**: `src/renderer/src/utils/exportImmoblesIContractes.ts` (`COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[]`, `DadesExportacioContractes` per al mode usuari, `DadesCartesContractes(contractes, immobles, propietaris, t, idioma, { saltarSenseSignant })` per al mode cartes), `utils/avisosContracte.ts` (`faltaSignant`), `pantalles/UltimsContractes.tsx` (menú de la llista) i `pantalles/FitxaContracte.tsx` (menú de la fitxa). Els noms de les columnes són els que va posar l'usuari (commit `7f0b1c8`): prefixos `im_`, `inq1_`/`inq2_`, `ct_`, `sig_`, `prop<n>_`.
+
+**Mode cartes: 68 columnes** (58 amb `nom` + 10 `_text` generats; verificat executant el codi). `DefColumna.valor` és `(fila, t) => …`. Ordre:
+- `destinatari` (1a columna; valor traduït: `arrendador` / `arrendatari`, en castellà `arrendatario`; **el nom de la columna no es tradueix**), `nom_fitxer`, `immoble_adreca`.
+- Immoble: `im_codi_postal`, `im_localitat`, `im_provincia`, `im_ref_catastral`, `im_superficie_m2`*, `im_superficie_util`*, `im_superficie_pati`*, `im_cert_en_class`, `im_cert_en_data`*, `im_ced_hab_reg`, `im_ced_hab_data`*.
+- Inquilins: `inq1_tractament`, `inq1_nom_complet`, `inq1_nif`, `inq1_telefon`, `inq2_tractament`, `inq2_nom_complet` (buit sense segon inquilí), `inq2_nif`, `inq2_telefon`, `inquilins_noms` (conjunció traduïda) i `arrendataris_text` (`textArrendataris(…, idioma)`, vegeu "Fet (pas 3b)").
+- Contracte: `ct_data_inici`*, `ct_data_fi`*, `ct_lloguer_ini`*, `ct_fianca_import`*, `ct_fianca_adicional`*.
+- Signant (tipus text): `signant_tipus` («Propietari» / «Representant», traduït), `sig_nom_complet`, `sig_nif`, `sig_tractament` (traduït), `sig_domicili`, `sig_municipi` (6 columnes). Els valors venen de les subconsultes `signant_*` de `COLUMNES_LLISTAT` (`contractes.ts`): dades del propietari si signa un propietari, si no, les del representant.
+- Després: `representacio_text`, `iban_arrendador` (`formatIban`), `nombre_propietaris` (total, encara que no en surtin tots; es calcula amb el mapa de propietaris del Renderer).
+- Propietaris: `prop1_…` a `prop4_…` (`MAX_PROPIETARIS = 4`, el de més percentatge primer; si n'hi ha més, la resta no surten), cadascun amb `prop<n>_tractament` (traduït), `prop<n>_nom_complet`, `prop<n>_nif`, `prop<n>_domicili`, `prop<n>_municipi`; les que sobren, buides.
+- (* = genera `<nom>_text`: `data`, `moneda` i `decimal`; cap columna de Contractes fa servir `nomText`.)
+
+**Només mode usuari** (`nom` comentat a `COLUMNES_CONTRACTES`; l'usuari ho va decidir i el codi no diu per què): `immoble_id`, `immoble_via`, `immoble_num_via`, `immoble_pis`, `immoble_porta` (al mode cartes hi ha `immoble_adreca`); `immoble_superficie_llocs_comuns`, `immoble_percentatge_finca`, `immoble_cert_en_reg`, `immoble_cert_en_caduc`, `immoble_ced_hab_caduc`, `immoble_val_cadastral_*`, `immoble_any_construccio`, `immoble_data_compra`, `immoble_valor_compra`; `inquili_nom`, `inquili_cognoms`, `inquili2_nom`, `inquili2_cognoms` (al mode cartes, `inq*_nom_complet`); `id_contracte`, `id_inquili`, `id_inquili_2`, `ct_motiu_fi`, `d_fi_prevista`, `lloguer_actual`, `data_ultima_revisio`, tota la fiança i devolució (`fianca_*`, `devolucio_*`), `comentaris`, `caducitat_fi`, `caducitat_revisio`. `id_inmoble` no ha tingut mai `nom`. **`im_superficie_util` està definida dues vegades** (una per a cada mode: la de cartes sense `titol`, la d'usuari sense `nom`); és coherent.
+
+**`nom_fitxer`** (`nomFitxer`): `contractes_<id_contracte>_<nom i cognoms del primer inquilí>_<data_inici AAAA-MM-DD>_<destinatari traduït>`, p. ex. `contractes_9_EDGAR FUENTES_2024-01-01_arrendatari`. És **únic per fila** (id + destinatari), de manera que el Writer no sobreescriu documents. Cada part passa per `netejarNomFitxer`; màxim `LLARGADA_NOM_FITXER = 120` i **només es talla el nom de l'inquilí** (l'id, la data i el destinatari no es tallen mai). Sense nom ni cognoms, la part s'omet. Separador `SEPARADOR_NOM_FITXER = '_'`. *(El `nom_fitxer` de Revisions, en canvi, pot repetir-se per al mateix inquilí i dia en contractes diferents; vegeu Pendents.)*
+
+**Dues files per contracte**: `arrendador` primer i `arrendatari` després (`DESTINATARIS`). Els immobles sense contracte no generen files. Les dues files són idèntiques tret de `destinatari` i `nom_fitxer`.
+
+**Salt per signant** (`faltaSignant`, `avisosContracte.ts`): cert si `nombre_propietaris > 1` (comptat pel Main amb `COUNT(*)` a `immoble_propietaris`, **també en contractes tancats**: la regla no mira `data_fi`) i el contracte no té ni `signant_propietari` ni `signant_representant`.
+- **Llista Contractes** (`UltimsContractes.tsx`): notificació verda amb `contractesActualitzats` si s'ha exportat algun contracte; si n'hi ha de saltats, notificació groga que **no es tanca sola**, d'una sola línia (`contractesSaltats` amb el recompte; no diu quins). Si tots se salten, no s'escriu el fitxer.
+- **Etiqueta «Falta signant»**: `Badge` taronja (`contractes.avisos.faltaSignant`) a `components/AvisosContracte.tsx`, que fan servir la llista Contractes i la llista de contractes de cada immoble. La regla també compta a `teAvisos` (filtre «amb avisos» d'Immobles i `FitxaImmoble`). **La barra taronja de la fitxa del contracte no la mostra** (no és a les línies de `FitxaContracte`).
+
+**Menú «Exportar contracte» a la fitxa** (`FitxaContracte.tsx`, a la dreta d'*Eliminar*; el **cop 2b**):
+- Desactivat en un contracte nou sense desar. Dues opcions: *Desar les dades en un fitxer…* (una sola fila) i *Actualitzar les dades de les cartes* (les **dues files** d'aquest contracte, que **substitueixen** tot el `contractes.<ext>`).
+- Si `faltaSignant`, abans d'exportar surt un diàleg de confirmació (*Continuar* / *Cancel·lar*); si es continua, s'exporta amb `saltarSenseSignant: false` (dades del signant buides).
+- **Canvis sense desar**: diàleg *Desar i continuar* / *Descartar* / *Cancel·lar*. L'estat i les funcions d'exportació són al pare `FitxaContracte`; el formulari exposa `anarAmbGuarda(accio, quedarSe = false)` (`FormulariContracte.tsx`), que comparteixen *Tornar*, *Anar a*, *Documents*, *Afegir* i l'exportació. `quedarSe` és cert quan, després de desar, es continua a la mateixa pantalla.
+- Claus noves: `contractes.exportar`, `contractes.exportarSenseDesar`, `contractes.avisSignantExportacio`, `comu.continuar`; `exportacio.destinataris.arrendador|arrendatari`, `exportacio.contractesActualitzats_one|_other`, `exportacio.contractesSaltats_one|_other` (han desaparegut `contracteSaltat` i `contractesSaltatsMes`), `contractes.avisos.faltaSignant`, `contractes.exportacio.propietari` («Propietari {{n}}», per als títols del mode usuari).
+- **Verificat** amb un script fora del repositori (172 comprovacions, sobre el codi real: 7 casos de signant, 0 a 4 propietaris, contracte tancat sense signant), `typecheck` i `lint` nets.
+- **Estat**: les proves manuals i el commit del cop 2b estaven pendents quan s'ha escrit aquest apartat.
+
 ### Pendent
 
-- **Fase 3**: la llista de Contractes i l'edició d'un contracte (`COLUMNES_CONTRACTES`, `nom_fitxer` amb prefix `contractes`, `TIPUS_CARTES` amb `'contractes'`).
+- **Plantilles del Writer**: no consta que el canvi de noms de columna (`immoble_*` → `im_*`, `signant_*` → `sig_*`, `propietari*` → `prop*`, `inquili*` → `inq*`) s'hagi aplicat a totes les plantilles; les plantilles de Contractes han de fer servir els noms de dalt.
 - Dates a l'ODS: comprovades a mà amb el Calc (també en obrir un `.csv`): surten bé. El format `dd/mmmm/yyyy` que veu `xlsx` en rellegir-lo no afecta com es mostren.
 
 ## Convencions de l'app
@@ -604,20 +637,21 @@ natius (`dialog.showOpenDialog`) reben els títols **ja traduïts** del Renderer
 **Fet**: base (projecte, BD amb migracions, tipus compartits); backend de tots els blocs (immobles, propietaris, inquilins, configuració, contractes, documents, documents d'immoble i revisions);
 base de la UI (Mantine, i18n, router, utilitats); Inquilins (amb email i IBAN, en pantalla pròpia); **Propietaris i Representants** (pantalles pròpies i entrada al menú), **propietaris dels immobles** (pestanya amb llista editable i percentatges que sumen 100) i camps de cadastre de la finca; Immobles (llista, edició en pestanyes, avisos, camps nous, documents únics i pantalla de documents); Contractes (formulari
 reorganitzat amb fiança INCASOL i devolució, documents amb clips i pantalla pròpia, avisos, llista global de Contractes amb quatre filtres); **revisions de lloguer** (historial, pantalla del contracte, pantalla
-global amb el circuit Per fer / Cartes pendents / Enviades / Totes, filtres per rang de dates i inquilí, vistes per a les cartes i avís); **signants del contracte** (migració 009, `tractament` i `domicili` a les persones, signant i text de representació al formulari del contracte); neteja de les traduccions sense ús; idioma al primer arrencament; publicació empaquetada (`.deb`, icona, Quant a); exportació per a cartes de **Revisions** (fases 1 i 2: definició única de columnes, fitxer fix a `~/Lloguers/cartes/`, format a Configuració, menú *Exportar* a la llista global i a la pantalla d'un contracte, `FITXER_BLOQUEJAT`); exportació antiga (format i ruta a triar) a Contractes; correcció de la lectura de `diesAvisRevisioLloguer` (la clau es llegia amb accent i el valor desat no es llegia mai) i de l'esborrat de `posicioMenu`.
+global amb el circuit Per fer / Cartes pendents / Enviades / Totes, filtres per rang de dates i inquilí, vistes per a les cartes i avís); **signants del contracte** (migració 009, `tractament` i `domicili` a les persones, signant i text de representació al formulari del contracte); neteja de les traduccions sense ús; idioma al primer arrencament; publicació empaquetada (`.deb`, icona, Quant a); exportació per a cartes de **Revisions** (fases 1 i 2: definició única de columnes, fitxer fix a `~/Lloguers/cartes/`, format a Configuració, menú *Exportar* a la llista global i a la pantalla d'un contracte, `FITXER_BLOQUEJAT`); exportació de **Contractes** (usuari i cartes, dues files per contracte, menú a la llista i a la fitxa del contracte, etiqueta «Falta signant»); correcció de la lectura de `diesAvisRevisioLloguer` (la clau es llegia amb accent i el valor desat no es llegia mai) i de l'esborrat de `posicioMenu`.
 
-**Pendents** (decidits, no fets):
+**Pendents** (decidits, no fets). Els noms "fase 1/2/3" de l'exportació ja són fets; la "correcció de contractes" és una altra cosa:
 
 - **Revisar la UI**: la navegació entre pantalles, el botó "Descartar" del diàleg de canvis sense desar (resulta confús) i el criteri "cap botó a sota" als formularis que encara en tenen.
-- **Fase 3 de contractes** (no analitzada en detall; convé un resum funcional abans de programar): corregir l'immoble d'un contracte mal assignat (entrada al menú d'accions, amb desplegable;
+- **Correcció de contractes** (abans anomenada "fase 3"; no analitzada en detall; convé un resum funcional abans de programar): corregir l'immoble d'un contracte mal assignat (entrada al menú d'accions, amb desplegable;
   els documents no es mouen perquè van per `id_contracte`; el trigger de solapament ja valida el nou immoble) i canvi de signants (annex; ara només s'edita `id_inquili` / `id_inquili_2` i no es
   guarda qui hi havia abans). L'historial de revisions de lloguer ja és fet.
 - **Configuració i Quant a**: Configuració només té el selector d'idioma; s'hi afegirà el **format de les cartes** (vegeu "Exportació i cartes"). Pantalla de tipus de documents: ja no cal (són fixos al codi).
 - **Empaquetat**: publicat tot fins als documents i la fiança (passos fins al 26). Les **revisions de lloguer** (migració 006 i les seves pantalles) encara no s'han empaquetat. Abans
-  d'instal·lar una versió amb migracions noves, còpia de seguretat de la BD. La darrera versió **publicada** és la **1.0.17** (porta les migracions fins a la 008, els propietaris i les cartes de Revisions); el `package.json` ja porta el número següent, perquè la versió es puja just després de publicar. El codi porta les migracions 001–009 (carregades amb `import.meta.glob('./migrations/*.sql')`).
-- **Migracions 008 i 009**: la 008 ja és aplicada. La 009 s'aplica sola a la propera arrencada de cada instal·lació; només afegeix columnes buides, però, com sempre, còpia de seguretat de `~/Lloguers` abans (inclou el `-wal`, o fes-la amb `sqlite3 ... ".backup ..."`, perquè la BD treballa en mode WAL).
-- **Circuit de signants**: vegeu "Signants del contracte" (passos 1, 2, 3a i 3b fets i provats; pendents: els dos cops de l'exportació de Contractes i l'avís/salt per signant).
-- **Exportació i cartes, fase 3**: aplicar el menú *Exportar* i el mode cartes a la llista de Contractes i a l'edició d'un contracte. Detall a "Exportació i cartes". La plantilla i les fonts de dades del LibreOffice les gestiona l'usuari.
+  d'instal·lar una versió amb migracions noves, còpia de seguretat de la BD. La darrera versió **publicada** és la **1.0.17** (porta les migracions fins a la 008, els propietaris i les cartes de Revisions); el `package.json` ja porta el número següent, perquè la versió es puja just després de publicar. El codi porta les migracions 001–010 (carregades amb `import.meta.glob('./migrations/*.sql')`).
+- **Migracions 009 i 010**: la 008 ja és aplicada (i publicada a la 1.0.17). La 009 i la 010 s'apliquen soles a la primera arrencada de la propera versió publicada a cada instal·lació; només afegeixen columnes buides, però, com sempre, còpia de seguretat de `~/Lloguers` abans (inclou el `-wal`, o fes-la amb `sqlite3 ... ".backup ..."`, perquè la BD treballa en mode WAL).
+- **Circuit de signants**: vegeu "Signants del contracte" (passos 1, 2, 3a i 3b fets i provats, i l'exportació de Contractes feta; vegeu "Exportació i cartes → Contractes").
+- **Exportació i cartes de Contractes**: fet (llista i fitxa); vegeu "Exportació i cartes → Contractes". Falta confirmar a mà el menú de la fitxa i fer-ne el commit. La plantilla i les fonts de dades del LibreOffice les gestiona l'usuari.
+- **Millores de l'exportació de Contractes** (no fetes): la notificació de salts no diu quins contractes s'han saltat; la barra taronja de la fitxa no mostra «Falta signant»; el `nom_fitxer` de Revisions pot repetir-se (mateix inquilí i dia en contractes diferents) i es podria fer únic amb l'id, com a Contractes.
 - **Títols literals** de l'exportació (`Id.Rev.`, `Id.Contr.`, `Id. <immoble>`): passar-los a i18n.
 - **Missatge d'eliminació amb dades relacionades**: `FK_VIOLADA` diu el mateix si un propietari té immobles o si signa un contracte ("L'operació no és possible perquè hi ha dades relacionades."). Es pot afinar a la pantalla d'eliminar.
 - **Guia d'ajuda**: apartat per registrar un `.csv` (connexió Text) quan el format de les cartes sigui `csv`.
