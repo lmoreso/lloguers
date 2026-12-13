@@ -19,7 +19,14 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CanvisSenseDesar from '../components/CanvisSenseDesar'
 import PantallaTaula from '../components/PantallaTaula'
-import { emailValid, esTractament, ibanValid } from '../../../shared/dadesPersona'
+import {
+  emailValid,
+  esTractament,
+  ibanValid,
+  nifAcceptat,
+  nifValid,
+  normalitzaNif
+} from '../../../shared/dadesPersona'
 import { buitANull } from '../utils/formulari'
 import { esOk } from '../utils/resultat'
 import { hiHaCapaOberta } from '../utils/teclat'
@@ -58,6 +65,9 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
     label: t(`comu.tractaments.${v}`)
   }))
 
+  // NIF tal com és a la BD (null en una fitxa nova): si no canvia, no es bloqueja encara que sigui invàlid.
+  const nifDesat = inquili?.nif ?? null
+
   const form = useForm<Valors>({
     initialValues: {
       tractament: inquili?.tractament ?? null,
@@ -74,6 +84,7 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
       nom: (v, vals) =>
         !v.trim() && !vals.cognoms.trim() ? t('inquilins.validacio.nomOCognoms') : null,
       email: (v) => (!v.trim() || emailValid(v) ? null : t('inquilins.validacio.email')),
+      nif: (v) => (!v.trim() || nifAcceptat(v, nifDesat) ? null : t('comu.validacio.nif')),
       iban: (v) => (!v.trim() || ibanValid(v) ? null : t('inquilins.validacio.iban'))
     }
   })
@@ -105,6 +116,12 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
     notifications.show({ color: 'green', message: t('inquilins.desat') })
     return desat
   }
+
+  // El NIF desat és invàlid i no s'ha tocat: avís suau, no bloqueja.
+  const nifDesatInvalid =
+    nifDesat !== null &&
+    !nifValid(nifDesat) &&
+    normalitzaNif(form.values.nif) === normalitzaNif(nifDesat)
 
   // Desa el formulari (botó Desar i Ctrl+S). La validació mostra els errors als camps.
   function desarFormulari(): void {
@@ -223,7 +240,14 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
           <div />
           <TextInput label={t('inquilins.camps.nom')} {...form.getInputProps('nom')} />
           <TextInput label={t('inquilins.camps.cognoms')} {...form.getInputProps('cognoms')} />
-          <TextInput label={t('inquilins.camps.nif')} {...form.getInputProps('nif')} />
+          <div>
+            <TextInput label={t('inquilins.camps.nif')} {...form.getInputProps('nif')} />
+            {nifDesatInvalid && (
+              <Text size="sm" c="yellow.8" mt={4}>
+                {t('comu.validacio.nifDesatInvalid')}
+              </Text>
+            )}
+          </div>
           <div>
             <TextInput label={t('inquilins.camps.telefon')} {...form.getInputProps('telefon_1')} />
             <Group mt="xs" gap="lg">

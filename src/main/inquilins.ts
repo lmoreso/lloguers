@@ -1,5 +1,12 @@
 import { db } from './database'
-import { emailValid, esTractament, ibanValid, normalitzaIban } from '../shared/dadesPersona'
+import {
+  emailValid,
+  esTractament,
+  ibanValid,
+  nifAcceptat,
+  normalitzaIban,
+  normalitzaNif
+} from '../shared/dadesPersona'
 import type { Inquili, InquiliDades, Tractament } from '../shared/tipus'
 
 // Fila tal com surt de SQLite: els indicadors són 0, 1 o NULL.
@@ -50,8 +57,8 @@ function tractament(v: unknown): Tractament | null {
 }
 
 // El Renderer no és de fiar: es normalitza i es valida tot aquí. Un objecte sense `email`, `iban` o `tractament` (codi
-// antic) es desa amb NULL.
-function preparar(d: InquiliDades): InquiliDades {
+// antic) es desa amb NULL. `nifDesat` és el NIF que hi ha a la BD (null en un inquilí nou).
+function preparar(d: InquiliDades, nifDesat: string | null): InquiliDades {
   if (!d) throw new Error('Inquilí invàlid')
   const p: InquiliDades = {
     tractament: tractament(d.tractament),
@@ -65,6 +72,9 @@ function preparar(d: InquiliDades): InquiliDades {
     iban: text('iban', d.iban)
   }
   if (p.nom === null && p.cognoms === null) throw new Error('Cal el nom o els cognoms')
+  // NIF normalitzat; si queda buit (només separadors), NULL. Un NIF antic que no ha canviat no es bloqueja.
+  p.nif = p.nif === null ? null : normalitzaNif(p.nif) || null
+  if (p.nif !== null && !nifAcceptat(p.nif, nifDesat)) throw new Error('NIF invàlid')
   if (p.email !== null && !emailValid(p.email)) throw new Error('Adreça de correu invàlida')
   if (p.iban !== null) {
     if (!ibanValid(p.iban)) throw new Error('IBAN invàlid')
@@ -87,22 +97,33 @@ export function obtenirInquili(id: number): Inquili | undefined {
   return fila ? deFila(fila) : undefined
 }
 
+// NIF tal com és ara a la BD (null si no en té o si la fila no existeix): el NIF antic que no canvia no es bloqueja.
+function llegirNifDesat(id: number): string | null {
+  const fila = db.prepare('SELECT nif FROM inquilins WHERE id = ?').get(id) as
+    { nif: string | null } | undefined
+  return fila?.nif ?? null
+}
+
 export function crearInquili(d: InquiliDades): Inquili {
   const r = db
     .prepare(
       `INSERT INTO inquilins (tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban)
        VALUES (@tractament, @nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email, @iban)`
     )
-    .run(aParametres(preparar(d)))
+    .run(aParametres(preparar(d, null)))
   return obtenirInquili(Number(r.lastInsertRowid)) as Inquili
 }
 
+// El NIF desat es llegeix dins de la mateixa transacció que l'UPDATE.
 export function actualitzarInquili(id: number, d: InquiliDades): void {
-  db.prepare(
-    `UPDATE inquilins SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
-      ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum, email=@email, iban=@iban
-     WHERE id=@id`
-  ).run({ ...aParametres(preparar(d)), id })
+  db.transaction(() => {
+    const p = preparar(d, llegirNifDesat(id))
+    db.prepare(
+      `UPDATE inquilins SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
+        ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum, email=@email, iban=@iban
+       WHERE id=@id`
+    ).run({ ...aParametres(p), id })
+  })()
 }
 
 // Un inquilí amb contractes no es pot eliminar (FK_VIOLADA).

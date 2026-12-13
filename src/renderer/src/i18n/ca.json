@@ -90,7 +90,11 @@
       "sr": "En",
       "sra": "Na"
     },
-    "senseTractament": "Sense tractament"
+    "senseTractament": "Sense tractament",
+    "validacio": {
+      "nif": "El NIF, NIE o CIF no és vàlid.",
+      "nifDesatInvalid": "El document desat no és vàlid. Es pot desar igualment, però si el canvies haurà de ser vàlid."
+    }
   },
   "errors": {
     "CONTRACTE_SOLAPAT": "El període se solapa amb un altre contracte d'aquest immoble.",

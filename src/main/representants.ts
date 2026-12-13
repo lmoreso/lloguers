@@ -1,5 +1,12 @@
 import { db } from './database'
-import { emailValid, esTractament, ibanValid, normalitzaIban } from '../shared/dadesPersona'
+import {
+  emailValid,
+  esTractament,
+  ibanValid,
+  nifAcceptat,
+  normalitzaIban,
+  normalitzaNif
+} from '../shared/dadesPersona'
 import type {
   Representant,
   RepresentantDades,
@@ -24,7 +31,7 @@ function tractament(v: unknown): Tractament | null {
 }
 
 // El Renderer no és de fiar: es normalitza i es valida tot aquí.
-function preparar(d: RepresentantDades): RepresentantDades {
+function preparar(d: RepresentantDades, nifDesat: string | null): RepresentantDades {
   if (!d) throw new Error('Representant invàlid')
   const p: RepresentantDades = {
     tractament: tractament(d.tractament),
@@ -38,6 +45,9 @@ function preparar(d: RepresentantDades): RepresentantDades {
     municipi: text('municipi', d.municipi)
   }
   if (p.nom === null && p.cognoms === null) throw new Error('Cal el nom o els cognoms')
+  // NIF normalitzat; si queda buit (només separadors), NULL. Un NIF antic que no ha canviat no es bloqueja.
+  p.nif = p.nif === null ? null : normalitzaNif(p.nif) || null
+  if (p.nif !== null && !nifAcceptat(p.nif, nifDesat)) throw new Error('NIF invàlid')
   if (p.email !== null && !emailValid(p.email)) throw new Error('Adreça de correu invàlida')
   if (p.iban !== null) {
     if (!ibanValid(p.iban)) throw new Error('IBAN invàlid')
@@ -84,8 +94,15 @@ export function obtenirRepresentantsPerPropietari(): RepresentantPropietari[] {
     .all() as RepresentantPropietari[]
 }
 
+// NIF tal com és ara a la BD (null si no en té o si la fila no existeix): el NIF antic que no canvia no es bloqueja.
+function llegirNifDesat(id: number): string | null {
+  const fila = db.prepare('SELECT nif FROM representants WHERE id = ?').get(id) as
+    { nif: string | null } | undefined
+  return fila?.nif ?? null
+}
+
 export function crearRepresentant(d: RepresentantDades): Representant {
-  const p = preparar(d)
+  const p = preparar(d, null)
   const r = db
     .prepare(
       `INSERT INTO representants (tractament, nom, cognoms, nif, telefon, email, iban, domicili, municipi)
@@ -95,13 +112,16 @@ export function crearRepresentant(d: RepresentantDades): Representant {
   return obtenirRepresentant(Number(r.lastInsertRowid)) as Representant
 }
 
+// El NIF desat es llegeix dins de la mateixa transacció que l'UPDATE.
 export function actualitzarRepresentant(id: number, d: RepresentantDades): void {
-  const p = preparar(d)
-  db.prepare(
-    `UPDATE representants SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon=@telefon,
-      email=@email, iban=@iban, domicili=@domicili, municipi=@municipi
-     WHERE id=@id`
-  ).run({ ...p, id })
+  db.transaction(() => {
+    const p = preparar(d, llegirNifDesat(id))
+    db.prepare(
+      `UPDATE representants SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon=@telefon,
+        email=@email, iban=@iban, domicili=@domicili, municipi=@municipi
+       WHERE id=@id`
+    ).run({ ...p, id })
+  })()
 }
 
 // Un representant assignat a algun propietari, o signant d'un contracte, no es pot eliminar (FK_VIOLADA).

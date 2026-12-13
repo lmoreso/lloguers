@@ -90,7 +90,11 @@
       "sr": "Don",
       "sra": "Doña"
     },
-    "senseTractament": "Sin tratamiento"
+    "senseTractament": "Sin tratamiento",
+    "validacio": {
+      "nif": "El NIF, NIE o CIF no es válido.",
+      "nifDesatInvalid": "El documento guardado no es válido. Se puede guardar igualmente, pero si lo cambias deberá ser válido."
+    }
   },
   "errors": {
     "CONTRACTE_SOLAPAT": "El período se solapa con otro contrato de este inmueble.",

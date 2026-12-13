@@ -18,7 +18,14 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CanvisSenseDesar from '../components/CanvisSenseDesar'
 import PantallaTaula from '../components/PantallaTaula'
-import { emailValid, esTractament, ibanValid } from '../../../shared/dadesPersona'
+import {
+  emailValid,
+  esTractament,
+  ibanValid,
+  nifAcceptat,
+  nifValid,
+  normalitzaNif
+} from '../../../shared/dadesPersona'
 import { buitANull } from '../utils/formulari'
 import { esOk } from '../utils/resultat'
 import { hiHaCapaOberta } from '../utils/teclat'
@@ -57,6 +64,9 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
     label: t(`comu.tractaments.${v}`)
   }))
 
+  // NIF tal com és a la BD (null en una fitxa nova): si no canvia, no es bloqueja encara que sigui invàlid.
+  const nifDesat = representant?.nif ?? null
+
   const form = useForm<Valors>({
     initialValues: {
       tractament: representant?.tractament ?? null,
@@ -73,6 +83,7 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
       nom: (v, vals) =>
         !v.trim() && !vals.cognoms.trim() ? t('representants.validacio.nomOCognoms') : null,
       email: (v) => (!v.trim() || emailValid(v) ? null : t('representants.validacio.email')),
+      nif: (v) => (!v.trim() || nifAcceptat(v, nifDesat) ? null : t('comu.validacio.nif')),
       iban: (v) => (!v.trim() || ibanValid(v) ? null : t('representants.validacio.iban'))
     }
   })
@@ -104,6 +115,12 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
     notifications.show({ color: 'green', message: t('representants.desat') })
     return desat
   }
+
+  // El NIF desat és invàlid i no s'ha tocat: avís suau, no bloqueja.
+  const nifDesatInvalid =
+    nifDesat !== null &&
+    !nifValid(nifDesat) &&
+    normalitzaNif(form.values.nif) === normalitzaNif(nifDesat)
 
   // Desa el formulari (botó Desar i Ctrl+S). La validació mostra els errors als camps.
   function desarFormulari(): void {
@@ -224,7 +241,14 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
           <div />
           <TextInput label={t('representants.camps.nom')} {...form.getInputProps('nom')} />
           <TextInput label={t('representants.camps.cognoms')} {...form.getInputProps('cognoms')} />
-          <TextInput label={t('representants.camps.nif')} {...form.getInputProps('nif')} />
+          <div>
+            <TextInput label={t('representants.camps.nif')} {...form.getInputProps('nif')} />
+            {nifDesatInvalid && (
+              <Text size="sm" c="yellow.8" mt={4}>
+                {t('comu.validacio.nifDesatInvalid')}
+              </Text>
+            )}
+          </div>
           <TextInput
             label={t('representants.camps.domicili')}
             {...form.getInputProps('domicili')}
