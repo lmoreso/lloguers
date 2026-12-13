@@ -5,7 +5,9 @@ import {
   crearRepresentant,
   eliminarRepresentant,
   obtenirRepresentant,
-  obtenirRepresentants
+  obtenirRepresentants,
+  obtenirRepresentantsPerPropietari,
+  obtenirRepresentantsPropietari
 } from '../representants'
 import type { RepresentantDades } from '../../shared/tipus'
 
@@ -14,6 +16,16 @@ export function registrarIpcRepresentants(): void {
 
   ipcMain.handle('representants:obtenirUn', (_, id: number) =>
     executar(() => obtenirRepresentant(id) ?? null)
+  )
+
+  // Els representants d'un propietari (ids, en l'ordre desat).
+  ipcMain.handle('representants:dePropietari', (_, idPropietari: number) =>
+    executar(() => obtenirRepresentantsPropietari(idPropietari))
+  )
+
+  // Tots els representants de tots els propietaris, per a la llista de Propietaris.
+  ipcMain.handle('representants:perPropietari', () =>
+    executar(() => obtenirRepresentantsPerPropietari())
   )
 
   ipcMain.handle('representants:crear', (_, dades: RepresentantDades) =>

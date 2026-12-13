@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  ActionIcon,
   Button,
   Checkbox,
   Fieldset,
@@ -12,9 +13,10 @@ import {
   Title
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
+import { randomId } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
-import { IconCheck, IconCornerUpLeft, IconTrash } from '@tabler/icons-react'
+import { IconCheck, IconCornerUpLeft, IconPlus, IconTrash } from '@tabler/icons-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CanvisSenseDesar from '../components/CanvisSenseDesar'
@@ -39,12 +41,20 @@ interface Valors {
   iban: string
   domicili: string
   municipi: string
-  id_representant: string | null // el desplegable treballa amb text
+  representants: FilaRepresentant[]
+}
+
+// Una fila de la llista de representants. `clau` només serveix per a la `key` de React; el representant és text (és
+// el que fa servir Select).
+interface FilaRepresentant {
+  clau: string
+  id_representant: string | null
 }
 
 interface PantallaProps {
   propietari: Propietari | null // null = propietari nou
-  representants: Representant[]
+  representants: Representant[] // tots (per triar-los)
+  representantsPropietari: number[] // els d'aquest propietari, en l'ordre desat
   onDesat: (propietari: Propietari) => void
 }
 
@@ -52,6 +62,7 @@ interface PantallaProps {
 function PantallaPropietari({
   propietari,
   representants,
+  representantsPropietari,
   onDesat
 }: PantallaProps): React.JSX.Element {
   const { t } = useTranslation()
@@ -84,15 +95,36 @@ function PantallaPropietari({
       iban: propietari?.iban ?? '',
       domicili: propietari?.domicili ?? '',
       municipi: propietari?.municipi ?? '',
-      id_representant: propietari?.id_representant ? String(propietari.id_representant) : null
+      representants: representantsPropietari.map((id) => ({
+        clau: randomId(),
+        id_representant: String(id)
+      }))
     },
     validate: {
       nom: (v, vals) =>
         !v.trim() && !vals.cognoms.trim() ? t('propietaris.validacio.nomOCognoms') : null,
       email: (v) => (!v.trim() || emailValid(v) ? null : t('propietaris.validacio.email')),
-      iban: (v) => (!v.trim() || ibanValid(v) ? null : t('propietaris.validacio.iban'))
+      iban: (v) => (!v.trim() || ibanValid(v) ? null : t('propietaris.validacio.iban')),
+      // Cap representant és obligatori; però cada fila ha de tenir-ne un, sense repetits. El Main torna a
+      // comprovar el mateix (i que existeixin).
+      representants: (files) => {
+        if (files.some((f) => !f.id_representant))
+          return t('propietaris.validacio.representantBuit')
+        if (new Set(files.map((f) => f.id_representant)).size !== files.length) {
+          return t('propietaris.validacio.representantRepetit')
+        }
+        return null
+      }
     }
   })
+
+  // Els representants triats a les altres files no es poden tornar a triar.
+  const opcionsFila = (index: number): { value: string; label: string }[] => {
+    const altres = new Set(
+      form.values.representants.filter((_, i) => i !== index).map((f) => f.id_representant)
+    )
+    return opcions.filter((o) => !altres.has(o.value))
+  }
 
   // Desa el formulari (alta o edició). Retorna el propietari tal com ha quedat a la BD, o null si ha fallat
   // (l'error ja s'ha notificat). L'IBAN el normalitza el Main.
@@ -108,16 +140,17 @@ function PantallaPropietari({
       email: buitANull(v.email),
       iban: buitANull(v.iban),
       domicili: buitANull(v.domicili),
-      municipi: buitANull(v.municipi),
-      id_representant: v.id_representant ? Number(v.id_representant) : null
+      municipi: buitANull(v.municipi)
     }
+    // Els representants, en l'ordre de la llista. Es desen amb el propietari, en una sola transacció.
+    const ids = v.representants.map((f) => Number(f.id_representant))
     let desat: Propietari | null = null
     if (propietari) {
-      if (!esOk(await window.api.propietaris.actualitzar(propietari.id, dades))) return null
+      if (!esOk(await window.api.propietaris.actualitzar(propietari.id, dades, ids))) return null
       const r = await window.api.propietaris.obtenirUn(propietari.id)
       if (esOk(r)) desat = r.dades
     } else {
-      const r = await window.api.propietaris.crear(dades)
+      const r = await window.api.propietaris.crear(dades, ids)
       if (esOk(r)) desat = r.dades
     }
     if (desat === null) return null
@@ -283,16 +316,63 @@ function PantallaPropietari({
           </SimpleGrid>
         </Fieldset>
 
-        <Fieldset legend={t('propietaris.seccions.representant')}>
-          <Select
-            clearable
-            searchable
-            data={opcions}
-            nothingFoundMessage={t('comu.capResultat')}
-            placeholder={t('propietaris.senseRepresentant')}
-            label={t('propietaris.camps.representant')}
-            {...form.getInputProps('id_representant')}
-          />
+        {/* El mateix patró que la llista de propietaris de la fitxa d'immoble, sense percentatge. */}
+        <Fieldset legend={t('propietaris.seccions.representants')}>
+          <Stack gap="sm">
+            {representants.length === 0 && (
+              <Text c="dimmed" size="sm">
+                {t('propietaris.representants.senseCataleg')}
+              </Text>
+            )}
+            {representants.length > 0 && form.values.representants.length === 0 && (
+              <Text c="dimmed" size="sm">
+                {t('propietaris.representants.cap')}
+              </Text>
+            )}
+
+            {form.values.representants.map((fila, index) => (
+              <Group key={fila.clau} gap="xs" align="flex-end" wrap="nowrap">
+                <Select
+                  style={{ flex: 1 }}
+                  withAsterisk
+                  searchable
+                  data={opcionsFila(index)}
+                  nothingFoundMessage={t('comu.capResultat')}
+                  label={t('propietaris.camps.representant')}
+                  {...form.getInputProps(`representants.${index}.id_representant`)}
+                />
+                <ActionIcon
+                  variant="default"
+                  size={36}
+                  color="red"
+                  aria-label={t('propietaris.representants.treure')}
+                  title={t('propietaris.representants.treure')}
+                  onClick={() => form.removeListItem('representants', index)}
+                >
+                  <IconTrash size={18} />
+                </ActionIcon>
+              </Group>
+            ))}
+
+            {form.errors.representants && (
+              <Text c="red" size="sm">
+                {form.errors.representants}
+              </Text>
+            )}
+
+            <Group>
+              <Button
+                variant="default"
+                leftSection={<IconPlus size={16} />}
+                disabled={form.values.representants.length >= representants.length}
+                onClick={() =>
+                  form.insertListItem('representants', { clau: randomId(), id_representant: null })
+                }
+              >
+                {t('propietaris.representants.afegir')}
+              </Button>
+            </Group>
+          </Stack>
         </Fieldset>
       </Stack>
     </PantallaTaula>
@@ -306,6 +386,8 @@ function FitxaPropietari(): React.JSX.Element {
   const { id } = useParams() // undefined a /propietaris/nou
   const [propietari, setPropietari] = useState<Propietari | null>(null)
   const [representants, setRepresentants] = useState<Representant[]>([])
+  // Els representants d'aquest propietari (ids, en l'ordre desat); buit en un propietari nou.
+  const [representantsPropietari, setRepresentantsPropietari] = useState<number[]>([])
   const [carregant, setCarregant] = useState(true)
   // Canvia després de desar: el formulari es torna a muntar amb les dades noves (i sense canvis pendents).
   const [versioForm, setVersioForm] = useState(0)
@@ -315,11 +397,16 @@ function FitxaPropietari(): React.JSX.Element {
     let cancelat = false
     const pPropietari =
       id === undefined ? Promise.resolve(null) : window.api.propietaris.obtenirUn(Number(id))
-    Promise.all([pPropietari, window.api.representants.obtenir()]).then(
-      ([rPropietari, rRepresentants]) => {
+    const pDelPropietari =
+      id === undefined ? Promise.resolve(null) : window.api.representants.dePropietari(Number(id))
+    Promise.all([pPropietari, window.api.representants.obtenir(), pDelPropietari]).then(
+      ([rPropietari, rRepresentants, rDelPropietari]) => {
         if (cancelat) return
         if (rPropietari !== null && esOk(rPropietari)) setPropietari(rPropietari.dades)
         if (esOk(rRepresentants)) setRepresentants(rRepresentants.dades)
+        if (rDelPropietari !== null && esOk(rDelPropietari)) {
+          setRepresentantsPropietari(rDelPropietari.dades)
+        }
         setCarregant(false)
       }
     )
@@ -337,8 +424,13 @@ function FitxaPropietari(): React.JSX.Element {
       navigate(`/propietaris/${desat.id}`, { replace: true })
       return
     }
-    setPropietari(desat)
-    setVersioForm((v) => v + 1)
+    // El formulari es torna a muntar un cop han arribat els representants desats: si es fes abans, començaria amb
+    // la llista antiga.
+    window.api.representants.dePropietari(desat.id).then((r) => {
+      if (esOk(r)) setRepresentantsPropietari(r.dades)
+      setPropietari(desat)
+      setVersioForm((v) => v + 1)
+    })
   }
 
   return (
@@ -365,6 +457,7 @@ function FitxaPropietari(): React.JSX.Element {
           key={versioForm}
           propietari={propietari}
           representants={representants}
+          representantsPropietari={representantsPropietari}
           onDesat={alDesar}
         />
       )}

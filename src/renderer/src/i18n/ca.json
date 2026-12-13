@@ -201,10 +201,9 @@
     "eliminat": "Propietari eliminat.",
     "noTrobat": "No s'ha trobat aquest propietari.",
     "senseNom": "(sense nom)",
-    "senseRepresentant": "Sense representant",
     "seccions": {
       "dades": "Dades personals",
-      "representant": "Representant"
+      "representants": "Representants"
     },
     "camps": {
       "nom": "Nom",
@@ -216,9 +215,16 @@
       "email": "Correu electrònic",
       "iban": "IBAN",
       "representant": "Representant",
+      "representants": "Representants",
       "tractament": "Tractament",
       "domicili": "Domicili",
       "municipi": "Municipi"
+    },
+    "representants": {
+      "afegir": "Afegir representant",
+      "treure": "Treure aquest representant",
+      "cap": "Aquest propietari no té cap representant assignat.",
+      "senseCataleg": "Encara no hi ha cap representant. Crea'n des de la pantalla Representants."
     },
     "eliminar": {
       "titol": "Eliminar propietari",
@@ -227,7 +233,9 @@
     "validacio": {
       "nomOCognoms": "Cal el nom o els cognoms.",
       "email": "L'adreça de correu no és vàlida.",
-      "iban": "L'IBAN no és vàlid."
+      "iban": "L'IBAN no és vàlid.",
+      "representantBuit": "Tria un representant a cada fila o treu-la.",
+      "representantRepetit": "Un representant no pot sortir dues vegades."
     }
   },
   "immobles": {

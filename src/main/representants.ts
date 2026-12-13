@@ -1,6 +1,11 @@
 import { db } from './database'
 import { emailValid, esTractament, ibanValid, normalitzaIban } from '../shared/dadesPersona'
-import type { Representant, RepresentantDades, Tractament } from '../shared/tipus'
+import type {
+  Representant,
+  RepresentantDades,
+  RepresentantPropietari,
+  Tractament
+} from '../shared/tipus'
 
 const COLUMNES = 'id, tractament, nom, cognoms, nif, telefon, email, iban, domicili, municipi'
 
@@ -54,6 +59,31 @@ export function obtenirRepresentant(id: number): Representant | undefined {
     Representant | undefined
 }
 
+// ---- Representants dels propietaris (taula propietari_representants) ----
+
+// Els ids dels representants d'un propietari, en l'ordre en què es van desar (el de la llista de la fitxa).
+export function obtenirRepresentantsPropietari(idPropietari: number): number[] {
+  if (!Number.isInteger(idPropietari)) throw new Error('Propietari invàlid')
+  return (
+    db
+      .prepare(
+        'SELECT id_representant FROM propietari_representants WHERE id_propietari = ? ORDER BY id'
+      )
+      .all(idPropietari) as { id_representant: number }[]
+  ).map((f) => f.id_representant)
+}
+
+// Tots els representants de tots els propietaris, en una sola consulta (per a la llista de Propietaris). Dins de
+// cada propietari, el mateix ordre que `obtenirRepresentantsPropietari`.
+export function obtenirRepresentantsPerPropietari(): RepresentantPropietari[] {
+  return db
+    .prepare(
+      `SELECT id_propietari, id_representant FROM propietari_representants
+       ORDER BY id_propietari, id`
+    )
+    .all() as RepresentantPropietari[]
+}
+
 export function crearRepresentant(d: RepresentantDades): Representant {
   const p = preparar(d)
   const r = db
@@ -74,7 +104,7 @@ export function actualitzarRepresentant(id: number, d: RepresentantDades): void 
   ).run({ ...p, id })
 }
 
-// Un representant que representa algun propietari no es pot eliminar (FK_VIOLADA).
+// Un representant assignat a algun propietari, o signant d'un contracte, no es pot eliminar (FK_VIOLADA).
 export function eliminarRepresentant(id: number): void {
   db.prepare('DELETE FROM representants WHERE id = ?').run(id)
 }

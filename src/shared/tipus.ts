@@ -78,10 +78,15 @@ export interface Propietari {
   iban: string | null // sense espais i en majúscules
   domicili: string | null // una sola línia de text lliure
   municipi: string | null // una sola línia de text lliure
-  id_representant: number | null
 }
 
 export type PropietariDades = Omit<Propietari, 'id'>
+
+// Un representant d'un propietari (taula propietari_representants). Un propietari pot tenir-ne un o més.
+export interface RepresentantPropietari {
+  id_propietari: number
+  id_representant: number
+}
 
 // Un propietari d'un immoble amb el seu percentatge. Els percentatges d'un immoble han de sumar 100.
 export interface PropietariImmoble {

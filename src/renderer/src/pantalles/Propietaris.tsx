@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import PantallaTaula from '../components/PantallaTaula'
 import { formatIban } from '../../../shared/dadesPersona'
 import { esOk } from '../utils/resultat'
-import type { Propietari, Representant } from '../../../shared/tipus'
+import type { Propietari, Representant, RepresentantPropietari } from '../../../shared/tipus'
 
 // Llista de propietaris (/propietaris). L'alta i l'edició són a una pantalla pròpia.
 function Propietaris(): React.JSX.Element {
@@ -16,20 +16,25 @@ function Propietaris(): React.JSX.Element {
   const navigate = useNavigate()
   const [propietaris, setPropietaris] = useState<Propietari[]>([])
   const [representants, setRepresentants] = useState<Representant[]>([])
+  // Els representants de cada propietari (parelles, en l'ordre desat).
+  const [assignacions, setAssignacions] = useState<RepresentantPropietari[]>([])
   const [carregant, setCarregant] = useState(true)
   // Cada cop que canvia, l'efecte torna a llegir la llista de la BD.
   const [versio, setVersio] = useState(0)
 
   useEffect(() => {
     let cancelat = false
-    Promise.all([window.api.propietaris.obtenir(), window.api.representants.obtenir()]).then(
-      ([rPropietaris, rRepresentants]) => {
-        if (cancelat) return
-        if (esOk(rPropietaris)) setPropietaris(rPropietaris.dades)
-        if (esOk(rRepresentants)) setRepresentants(rRepresentants.dades)
-        setCarregant(false)
-      }
-    )
+    Promise.all([
+      window.api.propietaris.obtenir(),
+      window.api.representants.obtenir(),
+      window.api.representants.perPropietari()
+    ]).then(([rPropietaris, rRepresentants, rAssignacions]) => {
+      if (cancelat) return
+      if (esOk(rPropietaris)) setPropietaris(rPropietaris.dades)
+      if (esOk(rRepresentants)) setRepresentants(rRepresentants.dades)
+      if (esOk(rAssignacions)) setAssignacions(rAssignacions.dades)
+      setCarregant(false)
+    })
     // Si el component es desmunta abans que arribin les respostes, no s'actualitza l'estat.
     return () => {
       cancelat = true
@@ -39,10 +44,16 @@ function Propietaris(): React.JSX.Element {
   const nomComplet = (p: { nom: string | null; cognoms: string | null }): string =>
     [p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom')
 
-  // El nom del representant d'un propietari (es resol aquí amb la llista de representants).
-  const nomRepresentant = (id: number | null): string | null => {
-    const r = representants.find((x) => x.id === id)
-    return r ? nomComplet(r) : null
+  // Els noms dels representants d'un propietari, en l'ordre desat i separats per comes (es resolen aquí amb la
+  // llista de representants).
+  const nomsRepresentants = (idPropietari: number): string | null => {
+    const noms = assignacions
+      .filter((a) => a.id_propietari === idPropietari)
+      .flatMap((a) => {
+        const r = representants.find((x) => x.id === a.id_representant)
+        return r ? [nomComplet(r)] : []
+      })
+    return noms.length > 0 ? noms.join(', ') : null
   }
 
   function demanarEliminar(p: Propietari): void {
@@ -93,7 +104,7 @@ function Propietaris(): React.JSX.Element {
               <Table.Th>{t('propietaris.camps.telefon')}</Table.Th>
               <Table.Th>{t('propietaris.camps.email')}</Table.Th>
               <Table.Th>{t('propietaris.camps.iban')}</Table.Th>
-              <Table.Th>{t('propietaris.camps.representant')}</Table.Th>
+              <Table.Th>{t('propietaris.camps.representants')}</Table.Th>
               <Table.Th />
             </Table.Tr>
           </Table.Thead>
@@ -117,7 +128,7 @@ function Propietaris(): React.JSX.Element {
                 <Table.Td>{p.telefon_1}</Table.Td>
                 <Table.Td>{p.email}</Table.Td>
                 <Table.Td>{p.iban ? formatIban(p.iban) : null}</Table.Td>
-                <Table.Td>{nomRepresentant(p.id_representant)}</Table.Td>
+                <Table.Td>{nomsRepresentants(p.id)}</Table.Td>
                 <Table.Td style={{ width: 1 }}>
                   <Tooltip label={t('comu.eliminar')}>
                     <ActionIcon

@@ -29,7 +29,8 @@ import type {
   Propietari,
   PropietariDades,
   PropietariImmoble,
-  NomPropietariImmoble
+  NomPropietariImmoble,
+  RepresentantPropietari
 } from '../shared/tipus'
 import { electronAPI } from '@electron-toolkit/preload'
 
@@ -151,6 +152,10 @@ const api = {
     obtenir: (): Promise<Resultat<Representant[]>> => ipcRenderer.invoke('representants:obtenir'),
     obtenirUn: (id: number): Promise<Resultat<Representant | null>> =>
       ipcRenderer.invoke('representants:obtenirUn', id),
+    dePropietari: (idPropietari: number): Promise<Resultat<number[]>> =>
+      ipcRenderer.invoke('representants:dePropietari', idPropietari),
+    perPropietari: (): Promise<Resultat<RepresentantPropietari[]>> =>
+      ipcRenderer.invoke('representants:perPropietari'),
     crear: (dades: RepresentantDades): Promise<Resultat<Representant>> =>
       ipcRenderer.invoke('representants:crear', dades),
     actualitzar: (id: number, dades: RepresentantDades): Promise<Resultat<void>> =>
@@ -162,10 +167,14 @@ const api = {
     obtenir: (): Promise<Resultat<Propietari[]>> => ipcRenderer.invoke('propietaris:obtenir'),
     obtenirUn: (id: number): Promise<Resultat<Propietari | null>> =>
       ipcRenderer.invoke('propietaris:obtenirUn', id),
-    crear: (dades: PropietariDades): Promise<Resultat<Propietari>> =>
-      ipcRenderer.invoke('propietaris:crear', dades),
-    actualitzar: (id: number, dades: PropietariDades): Promise<Resultat<void>> =>
-      ipcRenderer.invoke('propietaris:actualitzar', id, dades),
+    crear: (dades: PropietariDades, representants: number[]): Promise<Resultat<Propietari>> =>
+      ipcRenderer.invoke('propietaris:crear', dades, representants),
+    actualitzar: (
+      id: number,
+      dades: PropietariDades,
+      representants: number[]
+    ): Promise<Resultat<void>> =>
+      ipcRenderer.invoke('propietaris:actualitzar', id, dades, representants),
     eliminar: (id: number): Promise<Resultat<void>> =>
       ipcRenderer.invoke('propietaris:eliminar', id),
     deImmoble: (idInmoble: number): Promise<Resultat<PropietariImmoble[]>> =>

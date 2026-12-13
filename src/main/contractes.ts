@@ -286,9 +286,10 @@ export function candidatsSignant(idInmoble: number, idContracte: number | null):
       `SELECT r.id, r.nom, r.cognoms, p.nom AS p_nom, p.cognoms AS p_cognoms
        FROM immoble_propietaris ip
        JOIN propietaris p ON p.id = ip.id_propietari
-       JOIN representants r ON r.id = p.id_representant
+       JOIN propietari_representants pr ON pr.id_propietari = p.id
+       JOIN representants r ON r.id = pr.id_representant
        WHERE ip.id_inmoble = ?
-       ORDER BY ip.percentatge DESC, ip.id`
+       ORDER BY ip.percentatge DESC, ip.id, pr.id`
     )
     .all(idInmoble) as {
     id: number

@@ -19,12 +19,15 @@ export function registrarIpcPropietaris(): void {
     executar(() => obtenirPropietari(id) ?? null)
   )
 
-  ipcMain.handle('propietaris:crear', (_, dades: PropietariDades) =>
-    executar(() => crearPropietari(dades))
+  // El propietari i els seus representants, en una sola transacció.
+  ipcMain.handle('propietaris:crear', (_, dades: PropietariDades, representants: number[]) =>
+    executar(() => crearPropietari(dades, representants))
   )
 
-  ipcMain.handle('propietaris:actualitzar', (_, id: number, dades: PropietariDades) =>
-    executar(() => actualitzarPropietari(id, dades))
+  ipcMain.handle(
+    'propietaris:actualitzar',
+    (_, id: number, dades: PropietariDades, representants: number[]) =>
+      executar(() => actualitzarPropietari(id, dades, representants))
   )
 
   ipcMain.handle('propietaris:eliminar', (_, id: number) => executar(() => eliminarPropietari(id)))

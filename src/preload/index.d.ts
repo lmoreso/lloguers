@@ -29,7 +29,8 @@ import type {
   Propietari,
   PropietariDades,
   PropietariImmoble,
-  NomPropietariImmoble
+  NomPropietariImmoble,
+  RepresentantPropietari
 } from '../shared/tipus'
 
 declare global {
@@ -117,6 +118,10 @@ declare global {
       representants: {
         obtenir: () => Promise<Resultat<Representant[]>>
         obtenirUn: (id: number) => Promise<Resultat<Representant | null>>
+        // Els ids dels representants d'un propietari, en l'ordre desat.
+        dePropietari: (idPropietari: number) => Promise<Resultat<number[]>>
+        // Tots els representants de tots els propietaris (per a la llista de Propietaris).
+        perPropietari: () => Promise<Resultat<RepresentantPropietari[]>>
         crear: (dades: RepresentantDades) => Promise<Resultat<Representant>>
         actualitzar: (id: number, dades: RepresentantDades) => Promise<Resultat<void>>
         eliminar: (id: number) => Promise<Resultat<void>>
@@ -124,8 +129,13 @@ declare global {
       propietaris: {
         obtenir: () => Promise<Resultat<Propietari[]>>
         obtenirUn: (id: number) => Promise<Resultat<Propietari | null>>
-        crear: (dades: PropietariDades) => Promise<Resultat<Propietari>>
-        actualitzar: (id: number, dades: PropietariDades) => Promise<Resultat<void>>
+        // El propietari i els seus representants (ids, en ordre) es desen en una sola transacció.
+        crear: (dades: PropietariDades, representants: number[]) => Promise<Resultat<Propietari>>
+        actualitzar: (
+          id: number,
+          dades: PropietariDades,
+          representants: number[]
+        ) => Promise<Resultat<void>>
         eliminar: (id: number) => Promise<Resultat<void>>
         deImmoble: (idInmoble: number) => Promise<Resultat<PropietariImmoble[]>>
         nomsPerImmoble: () => Promise<Resultat<NomPropietariImmoble[]>>

@@ -1,5 +1,6 @@
 import { db } from './database'
 import { emailValid, esTractament, ibanValid, normalitzaIban } from '../shared/dadesPersona'
+import { obtenirRepresentantsPropietari } from './representants'
 import type {
   NomPropietariImmoble,
   Propietari,
@@ -9,7 +10,7 @@ import type {
 } from '../shared/tipus'
 
 const COLUMNES =
-  'id, tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, domicili, municipi, id_representant'
+  'id, tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, domicili, municipi'
 
 // Fila tal com surt de SQLite: els indicadors són 0, 1 o NULL; a l'app són boolean.
 type Fila = Omit<Propietari, 'ck_tel1_wassap' | 'ck_tel1_bizum'> & {
@@ -46,8 +47,6 @@ function tractament(v: unknown): Tractament | null {
 // El Renderer no és de fiar: es normalitza i es valida tot aquí.
 function preparar(d: PropietariDades): PropietariDades {
   if (!d) throw new Error('Propietari invàlid')
-  const idRep = d.id_representant ?? null
-  if (idRep !== null && !Number.isInteger(idRep)) throw new Error('Representant invàlid')
   const p: PropietariDades = {
     tractament: tractament(d.tractament),
     nom: text('nom', d.nom),
@@ -59,8 +58,7 @@ function preparar(d: PropietariDades): PropietariDades {
     email: text('email', d.email),
     iban: text('iban', d.iban),
     domicili: text('domicili', d.domicili),
-    municipi: text('municipi', d.municipi),
-    id_representant: idRep
+    municipi: text('municipi', d.municipi)
   }
   if (p.nom === null && p.cognoms === null) throw new Error('Cal el nom o els cognoms')
   if (p.email !== null && !emailValid(p.email)) throw new Error('Adreça de correu invàlida')
@@ -92,30 +90,75 @@ export function obtenirPropietari(id: number): Propietari | undefined {
   return f ? aPropietari(f) : undefined
 }
 
-export function crearPropietari(d: PropietariDades): Propietari {
-  const p = preparar(d)
-  const r = db
-    .prepare(
-      `INSERT INTO propietaris (tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban,
-         domicili, municipi, id_representant)
-       VALUES (@tractament, @nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email, @iban,
-         @domicili, @municipi, @id_representant)`
-    )
-    .run(perDesar(p))
-  return obtenirPropietari(Number(r.lastInsertRowid)) as Propietari
+// Els representants d'un propietari: una llista d'ids enters, sense repetits, de representants que existeixen. Es
+// valida tot abans de tocar res.
+function prepararRepresentants(ids: unknown): number[] {
+  if (!Array.isArray(ids)) throw new Error('Llista de representants invàlida')
+  const vistos = new Set<number>()
+  const existeix = db.prepare('SELECT 1 FROM representants WHERE id = ?')
+  for (const id of ids) {
+    if (typeof id !== 'number' || !Number.isInteger(id)) throw new Error('Representant invàlid')
+    if (vistos.has(id)) throw new Error('Representant repetit')
+    if (existeix.get(id) === undefined) throw new Error('El representant no existeix')
+    vistos.add(id)
+  }
+  return [...vistos]
 }
 
-export function actualitzarPropietari(id: number, d: PropietariDades): void {
-  const p = preparar(d)
-  db.prepare(
-    `UPDATE propietaris SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
-      ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum, email=@email, iban=@iban,
-      domicili=@domicili, municipi=@municipi, id_representant=@id_representant
-     WHERE id=@id`
-  ).run({ ...perDesar(p), id })
+// Desa els representants d'un propietari (dins de la transacció del propietari). Si la llista és la mateixa que la
+// desada (mateixos ids i mateix ordre), no es toca res; si no, se substitueixen tots, en l'ordre de la llista (el
+// mateix patró que `desarPropietarisImmoble`).
+function desarRepresentantsPropietari(idPropietari: number, ids: number[]): void {
+  const desats = obtenirRepresentantsPropietari(idPropietari)
+  if (desats.length === ids.length && desats.every((id, i) => id === ids[i])) return
+  db.prepare('DELETE FROM propietari_representants WHERE id_propietari = ?').run(idPropietari)
+  const inserir = db.prepare(
+    'INSERT INTO propietari_representants (id_propietari, id_representant) VALUES (?, ?)'
+  )
+  for (const id of ids) inserir.run(idPropietari, id)
 }
 
-// Un propietari amb immobles no es pot eliminar (FK_VIOLADA).
+// Crea el propietari i els seus representants en una sola transacció: si alguna cosa falla, no es crea res.
+export function crearPropietari(d: PropietariDades, representants: number[]): Propietari {
+  const p = preparar(d)
+  const ids = prepararRepresentants(representants)
+  const id = db.transaction(() => {
+    const r = db
+      .prepare(
+        `INSERT INTO propietaris (tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email,
+           iban, domicili, municipi)
+         VALUES (@tractament, @nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email,
+           @iban, @domicili, @municipi)`
+      )
+      .run(perDesar(p))
+    const nou = Number(r.lastInsertRowid)
+    desarRepresentantsPropietari(nou, ids)
+    return nou
+  })()
+  return obtenirPropietari(id) as Propietari
+}
+
+// Actualitza el propietari i els seus representants en una sola transacció.
+export function actualitzarPropietari(
+  id: number,
+  d: PropietariDades,
+  representants: number[]
+): void {
+  if (!Number.isInteger(id)) throw new Error('Propietari invàlid')
+  const p = preparar(d)
+  const ids = prepararRepresentants(representants)
+  db.transaction(() => {
+    db.prepare(
+      `UPDATE propietaris SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
+        ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum, email=@email, iban=@iban,
+        domicili=@domicili, municipi=@municipi
+       WHERE id=@id`
+    ).run({ ...perDesar(p), id })
+    desarRepresentantsPropietari(id, ids)
+  })()
+}
+
+// Un propietari amb immobles no es pot eliminar (FK_VIOLADA). Els seus representants se'n van amb ell (CASCADE).
 export function eliminarPropietari(id: number): void {
   db.prepare('DELETE FROM propietaris WHERE id = ?').run(id)
 }
