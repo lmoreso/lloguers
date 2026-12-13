@@ -116,6 +116,7 @@ declare global {
       }
       representants: {
         obtenir: () => Promise<Resultat<Representant[]>>
+        obtenirUn: (id: number) => Promise<Resultat<Representant | null>>
         crear: (dades: RepresentantDades) => Promise<Resultat<Representant>>
         actualitzar: (id: number, dades: RepresentantDades) => Promise<Resultat<void>>
         eliminar: (id: number) => Promise<Resultat<void>>

@@ -149,6 +149,8 @@ const api = {
   },
   representants: {
     obtenir: (): Promise<Resultat<Representant[]>> => ipcRenderer.invoke('representants:obtenir'),
+    obtenirUn: (id: number): Promise<Resultat<Representant | null>> =>
+      ipcRenderer.invoke('representants:obtenirUn', id),
     crear: (dades: RepresentantDades): Promise<Resultat<Representant>> =>
       ipcRenderer.invoke('representants:crear', dades),
     actualitzar: (id: number, dades: RepresentantDades): Promise<Resultat<void>> =>

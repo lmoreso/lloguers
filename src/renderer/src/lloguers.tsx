@@ -18,6 +18,7 @@ import Configuracio from './pantalles/Configuracio'
 import { useEffect, useState } from 'react'
 import { Config, ConfigObtinguda } from '../../shared/tipus'
 import Representants from './pantalles/Representants'
+import FitxaRepresentant from './pantalles/FitxaRepresentant'
 import Propietaris from './pantalles/Propietaris'
 import FitxaPropietari from './pantalles/FitxaPropietari'
 
@@ -69,6 +70,8 @@ function Rutas({ config, onCanviarConfig }: RutasProps): React.JSX.Element {
         <Route path="/inquilins/nou" element={<FitxaInquili key="nou" />} />
         <Route path="/inquilins/:id" element={<FitxaInquili key="edicio" />} />
         <Route path="/representants" element={<Representants />} />
+        <Route path="/representants/nou" element={<FitxaRepresentant key="nou" />} />
+        <Route path="/representants/:id" element={<FitxaRepresentant key="edicio" />} />
         <Route path="/propietaris" element={<Propietaris />} />
         <Route path="/propietaris/nou" element={<FitxaPropietari key="nou" />} />
         <Route path="/propietaris/:id" element={<FitxaPropietari key="edicio" />} />

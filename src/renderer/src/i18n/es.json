@@ -164,6 +164,10 @@
   "representants": {
     "nou": "Nuevo representante",
     "editar": "Editar representante",
+    "noTrobat": "No se ha encontrado este representante.",
+    "seccions": {
+      "dades": "Datos personales"
+    },
     "buit": "Todavía no hay ningún representante.",
     "desat": "Representante guardado.",
     "eliminat": "Representante eliminado.",
