@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { ActionIcon, Button, Group, Table, Text, Title, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Group, Menu, Table, Text, Title, Tooltip } from '@mantine/core'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
-import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
+import { IconDots, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PantallaTaula from '../components/PantallaTaula'
 import { formatIban } from '../../../shared/dadesPersona'
+import { immoblesPerPropietari, opcioImmobles } from '../utils/navegarPropietari'
 import { esOk } from '../utils/resultat'
 import type { Propietari, Representant, RepresentantPropietari } from '../../../shared/tipus'
 
@@ -18,6 +19,8 @@ function Propietaris(): React.JSX.Element {
   const [representants, setRepresentants] = useState<Representant[]>([])
   // Els representants de cada propietari (parelles, en l'ordre desat).
   const [assignacions, setAssignacions] = useState<RepresentantPropietari[]>([])
+  // Els immobles (ids) de cada propietari: per a la columna Immobles i l'opció del menú d'accions.
+  const [immobles, setImmobles] = useState<Map<number, number[]>>(new Map())
   const [carregant, setCarregant] = useState(true)
   // Cada cop que canvia, l'efecte torna a llegir la llista de la BD.
   const [versio, setVersio] = useState(0)
@@ -27,9 +30,11 @@ function Propietaris(): React.JSX.Element {
     Promise.all([
       window.api.propietaris.obtenir(),
       window.api.representants.obtenir(),
-      window.api.representants.perPropietari()
-    ]).then(([rPropietaris, rRepresentants, rAssignacions]) => {
+      window.api.representants.perPropietari(),
+      window.api.propietaris.nomsPerImmoble()
+    ]).then(([rPropietaris, rRepresentants, rAssignacions, rImmobles]) => {
       if (cancelat) return
+      if (esOk(rImmobles)) setImmobles(immoblesPerPropietari(rImmobles.dades))
       if (esOk(rPropietaris)) setPropietaris(rPropietaris.dades)
       if (esOk(rRepresentants)) setRepresentants(rRepresentants.dades)
       if (esOk(rAssignacions)) setAssignacions(rAssignacions.dades)
@@ -104,45 +109,71 @@ function Propietaris(): React.JSX.Element {
               <Table.Th>{t('propietaris.camps.telefon')}</Table.Th>
               <Table.Th>{t('propietaris.camps.email')}</Table.Th>
               <Table.Th>{t('propietaris.camps.iban')}</Table.Th>
+              <Table.Th style={{ textAlign: 'right' }}>{t('menu.immobles')}</Table.Th>
               <Table.Th>{t('propietaris.camps.representants')}</Table.Th>
               <Table.Th />
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {propietaris.map((p) => (
-              <Table.Tr key={p.id}>
-                <Table.Td style={{ width: 1 }}>
-                  <Tooltip label={t('comu.editar')}>
-                    <ActionIcon
-                      variant="subtle"
-                      aria-label={t('comu.editar')}
-                      onClick={() => navigate(`/propietaris/${p.id}`)}
-                    >
-                      <IconPencil size={18} />
-                    </ActionIcon>
-                  </Tooltip>
-                </Table.Td>
-                <Table.Td>{p.nom}</Table.Td>
-                <Table.Td>{p.cognoms}</Table.Td>
-                <Table.Td>{p.nif}</Table.Td>
-                <Table.Td>{p.telefon_1}</Table.Td>
-                <Table.Td>{p.email}</Table.Td>
-                <Table.Td>{p.iban ? formatIban(p.iban) : null}</Table.Td>
-                <Table.Td>{nomsRepresentants(p.id)}</Table.Td>
-                <Table.Td style={{ width: 1 }}>
-                  <Tooltip label={t('comu.eliminar')}>
-                    <ActionIcon
-                      variant="subtle"
-                      color="red"
-                      aria-label={t('comu.eliminar')}
-                      onClick={() => demanarEliminar(p)}
-                    >
-                      <IconTrash size={18} />
-                    </ActionIcon>
-                  </Tooltip>
-                </Table.Td>
-              </Table.Tr>
-            ))}
+            {propietaris.map((p) => {
+              const opcio = opcioImmobles(p.id, immobles.get(p.id) ?? [], t)
+              return (
+                <Table.Tr key={p.id}>
+                  <Table.Td style={{ width: 1 }}>
+                    <Tooltip label={t('comu.editar')}>
+                      <ActionIcon
+                        variant="subtle"
+                        aria-label={t('comu.editar')}
+                        onClick={() => navigate(`/propietaris/${p.id}`)}
+                      >
+                        <IconPencil size={18} />
+                      </ActionIcon>
+                    </Tooltip>
+                  </Table.Td>
+                  <Table.Td>{p.nom}</Table.Td>
+                  <Table.Td>{p.cognoms}</Table.Td>
+                  <Table.Td>{p.nif}</Table.Td>
+                  <Table.Td>{p.telefon_1}</Table.Td>
+                  <Table.Td>{p.email}</Table.Td>
+                  <Table.Td>{p.iban ? formatIban(p.iban) : null}</Table.Td>
+                  <Table.Td style={{ textAlign: 'right' }}>
+                    {immobles.get(p.id)?.length ?? 0}
+                  </Table.Td>
+                  <Table.Td>{nomsRepresentants(p.id)}</Table.Td>
+                  <Table.Td style={{ width: 1 }}>
+                    {/* Menú d'accions (una sola icona per fila), amb el patró d'AccionsContracte. */}
+                    <Menu position="bottom-end" withinPortal>
+                      <Menu.Target>
+                        <Tooltip label={t('comu.accions')}>
+                          <ActionIcon variant="subtle" aria-label={t('comu.accions')}>
+                            <IconDots size={18} />
+                          </ActionIcon>
+                        </Tooltip>
+                      </Menu.Target>
+                      <Menu.Dropdown>
+                        <Menu.Item
+                          leftSection={<IconPencil size={16} />}
+                          onClick={() => navigate(`/propietaris/${p.id}`)}
+                        >
+                          {t('comu.editar')}
+                        </Menu.Item>
+                        <Menu.Item leftSection={opcio.icona} onClick={() => opcio.anar(navigate)}>
+                          {opcio.literal}
+                        </Menu.Item>
+                        <Menu.Divider />
+                        <Menu.Item
+                          color="red"
+                          leftSection={<IconTrash size={16} />}
+                          onClick={() => demanarEliminar(p)}
+                        >
+                          {t('comu.eliminar')}
+                        </Menu.Item>
+                      </Menu.Dropdown>
+                    </Menu>
+                  </Table.Td>
+                </Table.Tr>
+              )
+            })}
           </Table.Tbody>
         </Table>
       )}

@@ -11,7 +11,7 @@ Aquesta pantalla mostra una fila per cada immoble.
 - **Aplicar i treure filtres** per reduir el nombre d'immobles que es mostren:
   - **Municipi**: un o més municipis.
   - **Adreça**: carrer, número, pis...
-  - **Propietaris**: nom o cognoms d'algun dels propietaris. Pots escriure diverses paraules; totes han de sortir als noms dels propietaris de l'immoble. No cal posar accents ni majúscules.
+  - **Propietaris**: un o més propietaris; es mostren els immobles de qualsevol d'ells. Al desplegable només surten els propietaris que tenen algun immoble. Per trobar-ne un, pots escriure parts del nom, dels cognoms o del NIF, en qualsevol ordre; no cal posar accents ni majúscules.
   - Els dos interruptors mostren només els immobles amb el certificat energètic o la cèdula d'habitabilitat caducats o a punt de caducar.
 - **Editar un immoble** amb el botó del llapis de la primera columna.
 - **Afegir un immoble nou** amb el botó blau situat a la cantonada superior dreta.

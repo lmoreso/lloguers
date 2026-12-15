@@ -24,7 +24,8 @@ import type {
   Immoble,
   ContracteLlistat,
   ImmobleAmbContractes,
-  NomPropietariImmoble
+  NomPropietariImmoble,
+  Propietari
 } from '../../../shared/tipus'
 import {
   IconDots,
@@ -67,6 +68,8 @@ function Immobles({ config }: Props): React.JSX.Element {
   const [versio, setVersio] = useState(0)
   const [ultimsContractes, setUltimsContractes] = useState<ImmobleAmbContractes[]>([])
   const [nomsPropietaris, setNomsPropietaris] = useState<NomPropietariImmoble[]>([])
+  // Tots els propietaris: només per a les etiquetes del filtre (nom i NIF).
+  const [totsPropietaris, setTotsPropietaris] = useState<Propietari[]>([])
   // Noms ("Nom Cognoms") dels propietaris de cada immoble, el de més percentatge primer.
   const propietaris = useMemo(() => {
     const perImmoble = new Map<number, string[]>()
@@ -77,6 +80,27 @@ function Immobles({ config }: Props): React.JSX.Element {
     }
     return perImmoble
   }, [nomsPropietaris, t])
+  // Ids dels propietaris de cada immoble (per al filtre).
+  const idsPropietaris = useMemo(() => {
+    const perImmoble = new Map<number, number[]>()
+    for (const p of nomsPropietaris) {
+      perImmoble.set(p.id_inmoble, [...(perImmoble.get(p.id_inmoble) ?? []), p.id_propietari])
+    }
+    return perImmoble
+  }, [nomsPropietaris])
+  // Opcions del filtre de propietaris: només els que tenen algun immoble, en l'ordre de la llista de propietaris
+  // (cognoms i nom). Nom i cognoms, i el NIF si en té, com al desplegable de propietaris de l'immoble.
+  const opcionsPropietaris = useMemo(() => {
+    const ambImmobles = new Set(nomsPropietaris.map((p) => p.id_propietari))
+    return totsPropietaris
+      .filter((p) => ambImmobles.has(p.id))
+      .map((p) => ({
+        value: String(p.id),
+        label:
+          ([p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom')) +
+          (p.nif ? ` (${p.nif})` : '')
+      }))
+  }, [nomsPropietaris, totsPropietaris, t])
 
   // Les dades es llegeixen de la BD una sola vegada (`immobles`); els immobles visibles són una llista derivada que es
   // recalcula en canviar un filtre, sense tornar a llegir res. Els filtres viuen en memòria (`utils/filtresImmobles`).
@@ -88,9 +112,14 @@ function Immobles({ config }: Props): React.JSX.Element {
   const immoblesVisibles = useMemo(
     () =>
       immobles.filter((i) =>
-        passaFiltresImmoble(i, filtres, config.diesAvisDocumentCaducat, propietaris.get(i.id) ?? [])
+        passaFiltresImmoble(
+          i,
+          filtres,
+          config.diesAvisDocumentCaducat,
+          idsPropietaris.get(i.id) ?? []
+        )
       ),
-    [immobles, filtres, config.diesAvisDocumentCaducat, propietaris]
+    [immobles, filtres, config.diesAvisDocumentCaducat, idsPropietaris]
   )
   const municipis = useMemo(
     () =>
@@ -117,11 +146,25 @@ function Immobles({ config }: Props): React.JSX.Element {
     Promise.all([
       window.api.inmobles.obtenir(),
       window.api.contractes.ultims(),
-      window.api.propietaris.nomsPerImmoble()
-    ]).then(([rImmobles, rUltims, rPropietaris]) => {
+      window.api.propietaris.nomsPerImmoble(),
+      window.api.propietaris.obtenir()
+    ]).then(([rImmobles, rUltims, rPropietaris, rTots]) => {
       if (cancelat) return
       if (esOk(rImmobles)) setImmobles(rImmobles.dades)
-      if (esOk(rPropietaris)) setNomsPropietaris(rPropietaris.dades)
+      if (esOk(rTots)) setTotsPropietaris(rTots.dades)
+      if (esOk(rPropietaris)) {
+        setNomsPropietaris(rPropietaris.dades)
+        // Un propietari triat al filtre que ja no té immobles (o que s'ha eliminat) es treu del filtre: no es veuria
+        // al desplegable i deixaria la llista buida sense explicació.
+        const ambImmobles = new Set(rPropietaris.dades.map((p) => p.id_propietari))
+        const guardats = llegirFiltresImmoblesGuardats()
+        const vigents = guardats.propietaris.filter((id) => ambImmobles.has(id))
+        if (vigents.length !== guardats.propietaris.length) {
+          const nets = { ...guardats, propietaris: vigents }
+          desarFiltresImmobles(nets)
+          setFiltres(nets)
+        }
+      }
       if (esOk(rUltims)) {
         setAmbAvisosContractes(
           new Set(
@@ -286,6 +329,7 @@ function Immobles({ config }: Props): React.JSX.Element {
                 filtres={filtres}
                 onCanvi={canviarFiltres}
                 municipis={municipis}
+                propietaris={opcionsPropietaris}
                 total={immobles.length}
                 visibles={immoblesVisibles.length}
               />

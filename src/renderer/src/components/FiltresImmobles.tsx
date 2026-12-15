@@ -1,8 +1,20 @@
-import { Button, Fieldset, Group, MultiSelect, Stack, Switch, Text, TextInput } from '@mantine/core'
+import {
+  Button,
+  Fieldset,
+  Group,
+  MultiSelect,
+  Stack,
+  Switch,
+  Text,
+  TextInput,
+  isOptionsGroup,
+  type OptionsFilter
+} from '@mantine/core'
 import { IconFilterOff, IconSearch } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { filtresImmobleBuits, hiHaFiltresImmoble } from '../utils/filtresImmobles'
 import type { FiltresImmoble } from '../utils/filtresImmobles'
+import { conteTotesLesParaules } from '../utils/text'
 
 const INTERRUPTORS = ['certificat', 'cedula'] as const
 
@@ -10,15 +22,22 @@ interface Props {
   filtres: FiltresImmoble
   onCanvi: (filtres: FiltresImmoble) => void
   municipis: string[] // els que hi ha a la taula
+  propietaris: { value: string; label: string }[] // els que tenen algun immoble (value = id)
   total: number
   visibles: number
 }
+
+// Cerca del desplegable de propietaris: totes les paraules escrites han de ser a l'etiqueta, sense distingir accents
+// ni majúscules (el filtre per defecte de Mantine sí que distingeix els accents).
+const filtrePerParaules: OptionsFilter = ({ options, search }) =>
+  options.filter((o) => !isOptionsGroup(o) && conteTotesLesParaules(o.label, search))
 
 // Barra de filtres de la llista d'Immobles. No llegeix res de la BD: només edita l'objecte de filtres.
 function FiltresImmobles({
   filtres,
   onCanvi,
   municipis,
+  propietaris,
   total,
   visibles
 }: Props): React.JSX.Element {
@@ -56,13 +75,17 @@ function FiltresImmobles({
             value={filtres.adrecaText}
             onChange={(e) => onCanvi({ ...filtres, adrecaText: e.currentTarget.value })}
           />
-          <TextInput
-            miw={220}
+          <MultiSelect
+            clearable
+            searchable
+            miw={260}
             label={t('immobles.filtres.propietaris')}
-            placeholder={t('immobles.filtres.cercaPropietaris')}
-            leftSection={<IconSearch size={16} />}
-            value={filtres.propietarisText}
-            onChange={(e) => onCanvi({ ...filtres, propietarisText: e.currentTarget.value })}
+            placeholder={t('immobles.filtres.tots')}
+            data={propietaris}
+            filter={filtrePerParaules}
+            nothingFoundMessage={t('comu.capResultat')}
+            value={filtres.propietaris.map(String)}
+            onChange={(v) => onCanvi({ ...filtres, propietaris: v.map(Number) })}
           />
           <Stack gap="md">
             {INTERRUPTORS.map((k) => (

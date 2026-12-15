@@ -5,6 +5,7 @@ import {
   Checkbox,
   Fieldset,
   Group,
+  Menu,
   Select,
   SimpleGrid,
   Stack,
@@ -16,7 +17,14 @@ import { useForm } from '@mantine/form'
 import { randomId } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
-import { IconCheck, IconCornerUpLeft, IconPlus, IconTrash } from '@tabler/icons-react'
+import {
+  IconArrowRight,
+  IconCheck,
+  IconCornerUpLeft,
+  IconList,
+  IconPlus,
+  IconTrash
+} from '@tabler/icons-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CanvisSenseDesar from '../components/CanvisSenseDesar'
@@ -30,6 +38,7 @@ import {
   normalitzaNif
 } from '../../../shared/dadesPersona'
 import { buitANull } from '../utils/formulari'
+import { immoblesPerPropietari, opcioImmobles } from '../utils/navegarPropietari'
 import { esOk } from '../utils/resultat'
 import { hiHaCapaOberta } from '../utils/teclat'
 import { useTornar } from '../utils/useTornar'
@@ -62,6 +71,7 @@ interface PantallaProps {
   propietari: Propietari | null // null = propietari nou
   representants: Representant[] // tots (per triar-los)
   representantsPropietari: number[] // els d'aquest propietari, en l'ordre desat
+  immoblesPropietari: number[] // ids dels immobles d'aquest propietari; buit en un propietari nou
   onDesat: (propietari: Propietari) => void
 }
 
@@ -70,9 +80,11 @@ function PantallaPropietari({
   propietari,
   representants,
   representantsPropietari,
+  immoblesPropietari,
   onDesat
 }: PantallaProps): React.JSX.Element {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const tornarEnrere = useTornar('/propietaris')
 
   const nomComplet = (p: { nom: string | null; cognoms: string | null }): string =>
@@ -212,6 +224,9 @@ function PantallaPropietari({
 
   const tornar = (): void => anarAmbGuarda(tornarEnrere)
 
+  // Opció Immobles del menú "Anar a" (segons quants immobles té); en un propietari nou queda desactivada.
+  const opcio = propietari ? opcioImmobles(propietari.id, immoblesPropietari, t) : null
+
   function demanarEliminar(p: Propietari): void {
     modals.openConfirmModal({
       title: t('propietaris.eliminar.titol'),
@@ -253,13 +268,36 @@ function PantallaPropietari({
           <div>
             <Group justify="space-between">
               <Title order={2}>{propietari ? t('propietaris.editar') : t('propietaris.nou')}</Title>
-              <Button
-                variant="default"
-                leftSection={<IconCornerUpLeft size={16} />}
-                onClick={tornar}
-              >
-                {t('comu.tornar')}
-              </Button>
+              <Group>
+                {/* Menú "Anar a", com el de la fitxa del contracte: passa per la protecció de canvis sense desar. */}
+                <Menu>
+                  <Menu.Target>
+                    <Button leftSection={<IconArrowRight size={16} />}>{t('comu.anarA')}</Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Item
+                      leftSection={opcio?.icona ?? <IconPlus size={16} />}
+                      disabled={opcio === null}
+                      onClick={() => opcio && anarAmbGuarda(() => opcio.anar(navigate))}
+                    >
+                      {opcio?.literal ?? t('immobles.nou')}
+                    </Menu.Item>
+                    <Menu.Item
+                      leftSection={<IconList size={16} />}
+                      onClick={() => anarAmbGuarda(() => navigate('/propietaris'))}
+                    >
+                      {t('propietaris.llista')}
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
+                <Button
+                  variant="default"
+                  leftSection={<IconCornerUpLeft size={16} />}
+                  onClick={tornar}
+                >
+                  {t('comu.tornar')}
+                </Button>
+              </Group>
             </Group>
 
             {propietari && <Text c="dimmed">{nomComplet(propietari)}</Text>}
@@ -412,6 +450,8 @@ function FitxaPropietari(): React.JSX.Element {
   const [representants, setRepresentants] = useState<Representant[]>([])
   // Els representants d'aquest propietari (ids, en l'ordre desat); buit en un propietari nou.
   const [representantsPropietari, setRepresentantsPropietari] = useState<number[]>([])
+  // Els immobles d'aquest propietari (ids); buit en un propietari nou.
+  const [immoblesPropietari, setImmoblesPropietari] = useState<number[]>([])
   const [carregant, setCarregant] = useState(true)
   // Canvia després de desar: el formulari es torna a muntar amb les dades noves (i sense canvis pendents).
   const [versioForm, setVersioForm] = useState(0)
@@ -423,9 +463,14 @@ function FitxaPropietari(): React.JSX.Element {
       id === undefined ? Promise.resolve(null) : window.api.propietaris.obtenirUn(Number(id))
     const pDelPropietari =
       id === undefined ? Promise.resolve(null) : window.api.representants.dePropietari(Number(id))
-    Promise.all([pPropietari, window.api.representants.obtenir(), pDelPropietari]).then(
-      ([rPropietari, rRepresentants, rDelPropietari]) => {
+    const pImmobles =
+      id === undefined ? Promise.resolve(null) : window.api.propietaris.nomsPerImmoble()
+    Promise.all([pPropietari, window.api.representants.obtenir(), pDelPropietari, pImmobles]).then(
+      ([rPropietari, rRepresentants, rDelPropietari, rImmobles]) => {
         if (cancelat) return
+        if (rImmobles !== null && esOk(rImmobles)) {
+          setImmoblesPropietari(immoblesPerPropietari(rImmobles.dades).get(Number(id)) ?? [])
+        }
         if (rPropietari !== null && esOk(rPropietari)) setPropietari(rPropietari.dades)
         if (esOk(rRepresentants)) setRepresentants(rRepresentants.dades)
         if (rDelPropietari !== null && esOk(rDelPropietari)) {
@@ -482,6 +527,7 @@ function FitxaPropietari(): React.JSX.Element {
           propietari={propietari}
           representants={representants}
           representantsPropietari={representantsPropietari}
+          immoblesPropietari={immoblesPropietari}
           onDesat={alDesar}
         />
       )}

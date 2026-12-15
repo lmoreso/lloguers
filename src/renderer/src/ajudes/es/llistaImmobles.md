@@ -11,7 +11,7 @@ Esta pantalla muestra una fila por cada inmueble.
 - **Aplicar y quitar filtros** para reducir el número de inmuebles que se muestran:
   - **Municipio**: uno o más municipios.
   - **Dirección**: calle, número, piso...
-  - **Propietarios**: nombre o apellidos de alguno de los propietarios. Puedes escribir varias palabras; todas deben aparecer en los nombres de los propietarios del inmueble. No hace falta poner acentos ni mayúsculas.
+  - **Propietarios**: uno o más propietarios; se muestran los inmuebles de cualquiera de ellos. En el desplegable solo aparecen los propietarios que tienen algún inmueble. Para encontrar uno, puedes escribir partes del nombre, de los apellidos o del NIF, en cualquier orden; no hace falta poner acentos ni mayúsculas.
   - Los dos interruptores muestran solo los inmuebles con el certificado energético o la cédula de habitabilidad caducados o a punto de caducar.
 - **Editar un inmueble** con el botón del lápiz de la primera columna.
 - **Añadir un inmueble nuevo** con el botón azul situado en la esquina superior derecha.
