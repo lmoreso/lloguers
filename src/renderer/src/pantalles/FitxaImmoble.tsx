@@ -10,11 +10,12 @@ import {
   IconCornerUpLeft,
   IconCheck
 } from '@tabler/icons-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { adreca } from '../../../shared/utilitats'
 import { alertes } from '../utils/avisosImmoble'
 import { teAvisos } from '../utils/avisosContracte'
+import { propietariImmobleNou } from '../utils/navegarPropietari'
 import { esOk } from '../utils/resultat'
 import FormulariImmoble from './FormulariImmoble'
 import type { AccionsCapcalera } from './FormulariImmoble'
@@ -28,6 +29,9 @@ function FitxaImmoble({ config }: Props): React.JSX.Element {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { id } = useParams() // undefined a /immobles/nou
+  // Immoble nou creat des d'un propietari (menú "Nou immoble" de Propietaris): aquest propietari surt ja posat.
+  const { state } = useLocation()
+  const idPropietariNou = id === undefined ? propietariImmobleNou(state) : null
   const [immoble, setImmoble] = useState<Immoble | null>(null)
   // També un immoble nou carrega: cal la llista de propietaris per al desplegable.
   const [carregant, setCarregant] = useState(true)
@@ -48,7 +52,14 @@ function FitxaImmoble({ config }: Props): React.JSX.Element {
     if (id === undefined) {
       window.api.propietaris.obtenir().then((rPropietaris) => {
         if (cancelat) return
-        if (esOk(rPropietaris)) setPropietaris(rPropietaris.dades)
+        if (esOk(rPropietaris)) {
+          setPropietaris(rPropietaris.dades)
+          // Ja posat, amb el 100 % (és l'únic): forma part dels valors inicials, així que no compta com a canvi
+          // sense desar. Si el propietari ja no existeix, no es posa res.
+          if (rPropietaris.dades.some((p) => p.id === idPropietariNou)) {
+            setPropietarisImmoble([{ id_propietari: idPropietariNou as number, percentatge: 100 }])
+          }
+        }
         setCarregant(false)
       })
       return () => {
@@ -78,7 +89,7 @@ function FitxaImmoble({ config }: Props): React.JSX.Element {
     return () => {
       cancelat = true
     }
-  }, [config, id])
+  }, [config, id, idPropietariNou])
 
   const noTrobat = id !== undefined && !carregant && immoble === null
   const titol = id !== undefined ? t('immobles.editar') : t('immobles.nou')

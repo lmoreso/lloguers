@@ -38,7 +38,7 @@ import {
   normalitzaNif
 } from '../../../shared/dadesPersona'
 import { buitANull } from '../utils/formulari'
-import { immoblesPerPropietari, opcioImmobles } from '../utils/navegarPropietari'
+import { immoblesPerPropietari, opcionsImmobles } from '../utils/navegarPropietari'
 import { esOk } from '../utils/resultat'
 import { hiHaCapaOberta } from '../utils/teclat'
 import { useTornar } from '../utils/useTornar'
@@ -224,8 +224,9 @@ function PantallaPropietari({
 
   const tornar = (): void => anarAmbGuarda(tornarEnrere)
 
-  // Opció Immobles del menú "Anar a" (segons quants immobles té); en un propietari nou queda desactivada.
-  const opcio = propietari ? opcioImmobles(propietari.id, immoblesPropietari, t) : null
+  // Opcions d'Immobles del menú "Anar a" (segons quants immobles té, i sempre "Nou immoble"). En un propietari nou
+  // (encara sense desar) només hi ha "Nou immoble", desactivat.
+  const opcionsImm = propietari ? opcionsImmobles(propietari.id, immoblesPropietari, t) : null
 
   function demanarEliminar(p: Propietari): void {
     modals.openConfirmModal({
@@ -275,13 +276,21 @@ function PantallaPropietari({
                     <Button leftSection={<IconArrowRight size={16} />}>{t('comu.anarA')}</Button>
                   </Menu.Target>
                   <Menu.Dropdown>
-                    <Menu.Item
-                      leftSection={opcio?.icona ?? <IconPlus size={16} />}
-                      disabled={opcio === null}
-                      onClick={() => opcio && anarAmbGuarda(() => opcio.anar(navigate))}
-                    >
-                      {opcio?.literal ?? t('immobles.nou')}
-                    </Menu.Item>
+                    {opcionsImm === null ? (
+                      <Menu.Item leftSection={<IconPlus size={16} />} disabled>
+                        {t('immobles.nou')}
+                      </Menu.Item>
+                    ) : (
+                      opcionsImm.map((o) => (
+                        <Menu.Item
+                          key={o.key}
+                          leftSection={o.icona}
+                          onClick={() => anarAmbGuarda(() => o.anar(navigate))}
+                        >
+                          {o.literal}
+                        </Menu.Item>
+                      ))
+                    )}
                     <Menu.Item
                       leftSection={<IconList size={16} />}
                       onClick={() => anarAmbGuarda(() => navigate('/propietaris'))}

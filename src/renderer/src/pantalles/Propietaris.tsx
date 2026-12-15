@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PantallaTaula from '../components/PantallaTaula'
 import { formatIban } from '../../../shared/dadesPersona'
-import { immoblesPerPropietari, opcioImmobles } from '../utils/navegarPropietari'
+import { immoblesPerPropietari, opcionsImmobles } from '../utils/navegarPropietari'
 import { esOk } from '../utils/resultat'
 import type { Propietari, Representant, RepresentantPropietari } from '../../../shared/tipus'
 
@@ -116,7 +116,7 @@ function Propietaris(): React.JSX.Element {
           </Table.Thead>
           <Table.Tbody>
             {propietaris.map((p) => {
-              const opcio = opcioImmobles(p.id, immobles.get(p.id) ?? [], t)
+              const opcions = opcionsImmobles(p.id, immobles.get(p.id) ?? [], t)
               return (
                 <Table.Tr key={p.id}>
                   <Table.Td style={{ width: 1 }}>
@@ -157,17 +157,28 @@ function Propietaris(): React.JSX.Element {
                         >
                           {t('comu.editar')}
                         </Menu.Item>
-                        <Menu.Item leftSection={opcio.icona} onClick={() => opcio.anar(navigate)}>
-                          {opcio.literal}
-                        </Menu.Item>
-                        <Menu.Divider />
-                        <Menu.Item
-                          color="red"
-                          leftSection={<IconTrash size={16} />}
-                          onClick={() => demanarEliminar(p)}
-                        >
-                          {t('comu.eliminar')}
-                        </Menu.Item>
+                        {opcions.map((o) => (
+                          <Menu.Item
+                            key={o.key}
+                            leftSection={o.icona}
+                            onClick={() => o.anar(navigate)}
+                          >
+                            {o.literal}
+                          </Menu.Item>
+                        ))}
+                        {/* Només es pot eliminar un propietari sense immobles (amb immobles, la BD ho impediria). */}
+                        {(immobles.get(p.id)?.length ?? 0) === 0 && (
+                          <>
+                            <Menu.Divider />
+                            <Menu.Item
+                              color="red"
+                              leftSection={<IconTrash size={16} />}
+                              onClick={() => demanarEliminar(p)}
+                            >
+                              {t('comu.eliminar')}
+                            </Menu.Item>
+                          </>
+                        )}
                       </Menu.Dropdown>
                     </Menu>
                   </Table.Td>
