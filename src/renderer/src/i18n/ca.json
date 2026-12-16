@@ -407,7 +407,7 @@
   "contractes": {
     "exportar": "Exportar contracte",
     "exportarSenseDesar": "Desa el contracte abans d'exportar-lo.",
-    "avisSignantExportacio": "Aquest immoble té més d'un propietari i el contracte no té signant. Les dades del signant sortiran buides. Vols continuar?",
+    "avisSignantExportacio": "Aquest immoble té més d'un propietari i el contracte no té signant. S'exportarà com a signant el primer propietari, {{nom}}. Vols continuar?",
     "titol": "Contractes",
     "titolImmoble": "Contractes de {{adreca}}",
     "nou": "Nou contracte",
@@ -626,8 +626,8 @@
     },
     "contractesActualitzats_one": "Dades d'{{count}} contracte actualitzat.",
     "contractesActualitzats_other": "Dades de {{count}} contractes actualitzades.",
-    "contractesSaltats_one": "No s'ha exportat {{count}} contracte perquè no té signant i l'immoble té més d'un propietari. El trobaràs a la llista amb l'avís «Falta signant».",
-    "contractesSaltats_other": "No s'han exportat {{count}} contractes perquè no tenen signant i l'immoble té més d'un propietari. Els trobaràs a la llista amb l'avís «Falta signant»."
+    "contractesSignantPerDefecte_one": "{{count}} contracte exportat amb el primer propietari com a signant",
+    "contractesSignantPerDefecte_other": "{{count}} contractes exportats amb el primer propietari com a signant"
   },
   "revisions": {
     "global": {

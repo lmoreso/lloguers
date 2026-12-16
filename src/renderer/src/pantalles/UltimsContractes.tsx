@@ -185,7 +185,7 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
     try {
       const propietaris = await carregarPropietaris()
       if (!propietaris) return
-      const { exportacio, exportats, saltats } = DadesCartesContractes(
+      const { exportacio, exportats, ambSignantPerDefecte } = DadesCartesContractes(
         filesVisibles,
         t,
         propietaris,
@@ -200,12 +200,13 @@ function UltimsContractes({ config }: Props): React.JSX.Element {
           })
         }
       }
-      // Els contractes saltats no es detallen aquí: a la llista porten l'avís "Falta signant".
-      if (saltats.length > 0) {
+      // Els contractes exportats amb el primer propietari com a signant no es detallen aquí: a la llista porten l'avís
+      // "Falta signant".
+      if (exportats > 0 && ambSignantPerDefecte > 0) {
         notifications.show({
           color: 'yellow',
           autoClose: false,
-          message: t('exportacio.contractesSaltats', { count: saltats.length })
+          message: t('exportacio.contractesSignantPerDefecte', { count: ambSignantPerDefecte })
         })
       }
     } finally {

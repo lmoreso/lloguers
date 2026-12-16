@@ -29,6 +29,7 @@ import { MOTIUS_FI } from '../../../shared/tipus'
 import { formatIban, ibanValid } from '../../../shared/dadesPersona'
 import { representacioObligatoria } from '../../../shared/signant'
 import type { TipusSignant } from '../../../shared/signant'
+import { representacioEnCanviarSignant } from '../../../shared/textContracte'
 import type {
   CandidatsSignant,
   ConfigObtinguda,
@@ -454,10 +455,22 @@ function FormulariContracte({
     form.values.iban_arrendador === ibanDesat &&
     candidats.ibans.some((x) => x.iban === ibanDesat && !x.candidat)
 
-  // Esborrar el signant buida el text de representació (que queda desactivat).
+  // Esborrar el signant buida el text de representació (que queda desactivat). En triar un signant, el text passa a
+  // ser el per defecte d'aquest signant si és buit o encara és el per defecte de l'anterior; un text escrit per
+  // l'usuari no es toca (vegeu `representacioEnCanviarSignant`).
   function canviarSignant(v: string | null): void {
+    const anterior = llegirSignant(form.values.signant)
     form.setFieldValue('signant', v)
-    if (!v) form.setFieldValue('representacio_text', '')
+    form.setFieldValue(
+      'representacio_text',
+      representacioEnCanviarSignant(
+        form.values.representacio_text,
+        anterior?.tipus ?? null,
+        llegirSignant(v)?.tipus ?? null,
+        candidats.nombrePropietaris,
+        config.idioma
+      )
+    )
   }
 
   const retornarForm = aNumeroForm(form.values.devolucio_import)

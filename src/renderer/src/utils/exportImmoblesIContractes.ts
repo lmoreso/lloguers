@@ -13,7 +13,12 @@ import { esTractament, formatIban } from '../../../shared/dadesPersona'
 import { nomsInquilins1i2 } from './inquilins'
 import { construirExportacio, errorsNomsCartes } from './exportacio'
 import { netejarNomFitxer } from '../../../shared/formatExportacio'
-import { textArrendataris } from '../../../shared/textContracte'
+import {
+  textArrendataris,
+  textRepresentacioPerDefecte,
+  textSenseTractament
+} from '../../../shared/textContracte'
+import type { TipusSignant } from '../../../shared/signant'
 import type { PersonaArrendataria } from '../../../shared/textContracte'
 import { adreca } from '../../../shared/utilitats'
 import { SEPARADOR_NOM_FITXER } from './exportCartesRevisio'
@@ -27,9 +32,25 @@ function textTractament(tractament: string | null, t: TFunction): string | null 
 }
 
 // "Nom Cognoms" (retallats); buit si no hi ha cap dels dos.
-function nomICognoms(nom: string | null, cognoms: string | null): string | null {
+export function nomICognoms(nom: string | null, cognoms: string | null): string | null {
   const text = [nom?.trim(), cognoms?.trim()].filter(Boolean).join(' ')
   return text === '' ? null : text
+}
+
+// Tractament d'una persona per a les columnes `*_tractament`: el traduït. Al mode cartes (`idioma`), una persona amb
+// nom o cognoms i sense tractament surt amb el per defecte ("En/Na", "Don/Doña"), com a `arrendataris_text`. Sense
+// persona, buit.
+function tractamentPersona(
+  persona: { tractament: string | null; nom: string | null; cognoms: string | null } | null,
+  idioma: Idioma | null,
+  t: TFunction
+): string | null {
+  if (!persona) return null
+  const text = textTractament(persona.tractament, t)
+  if (text !== null || idioma === null || nomICognoms(persona.nom, persona.cognoms) === null) {
+    return text
+  }
+  return textSenseTractament(idioma)
 }
 
 // Quants propietaris de cada immoble s'exporten (el de més percentatge primer). Si n'hi ha més, no surten.
@@ -37,14 +58,16 @@ const MAX_PROPIETARIS = 4
 
 // Una fila de l'exportació de Contractes: l'immoble, el seu contracte (null si no en té) i els propietaris actuals de
 // l'immoble, el de més percentatge primer.
-// Al mode cartes, cada contracte surt en dues files (`destinatari`), i `idioma` és el de l'app (per a
-// `arrendataris_text`); al mode usuari, tots dos són null.
+// Al mode cartes, cada contracte surt en dues files (`destinatari`), `idioma` és el de l'app (per a
+// `arrendataris_text` i el text de representació per defecte) i `signantPerDefecte` és cert (vegeu `signantDe`); al
+// mode usuari, null, null i fals.
 interface FilaExportContracte {
   immoble: Immoble
   contracte: ContracteLlistat | null
   propietaris: readonly Propietari[]
   destinatari: Destinatari | null
   idioma: Idioma | null
+  signantPerDefecte: boolean
 }
 
 // Les dues files de cada contracte al mode cartes, en aquest ordre. El valor surt traduït
@@ -82,7 +105,9 @@ const titolPropietari =
     `${t('contractes.exportacio.propietari', { n })} - ${t(camp)}`
 
 // Les cinc columnes de cada propietari (1 a MAX_PROPIETARIS).
+// Del primer propietari són obligatoris el nom, el NIF, el domicili i el municipi (no el tractament).
 function columnesPropietari(n: number): DefColumna<FilaExportContracte>[] {
+  const obligatoria = n === 1
   const camp =
     (llegir: (p: Propietari, t: TFunction) => ValorExportacio) =>
     (f: FilaExportContracte, t: TFunction): ValorExportacio => {
@@ -94,46 +119,105 @@ function columnesPropietari(n: number): DefColumna<FilaExportContracte>[] {
       titol: titolPropietari(n, 'propietaris.camps.tractament'),
       nom: `prop${n}_tractament`,
       tipus: 'text',
-      valor: camp((p, t) => textTractament(p.tractament, t))
+      valor: (f, t) => tractamentPersona(propietari(f, n) ?? null, f.idioma, t)
     },
     {
       titol: titolPropietari(n, 'contractes.signant.nomCognoms'),
       nom: `prop${n}_nom_complet`,
       tipus: 'text',
+      obligatoria,
       valor: camp((p) => nomICognoms(p.nom, p.cognoms))
     },
     {
       titol: titolPropietari(n, 'propietaris.camps.nif'),
       nom: `prop${n}_nif`,
       tipus: 'text',
+      obligatoria,
       valor: camp((p) => p.nif ?? null)
     },
     {
       titol: titolPropietari(n, 'propietaris.camps.domicili'),
       nom: `prop${n}_domicili`,
       tipus: 'text',
+      obligatoria,
       valor: camp((p) => p.domicili ?? null)
     },
     {
       titol: titolPropietari(n, 'propietaris.camps.municipi'),
       nom: `prop${n}_municipi`,
       tipus: 'text',
+      obligatoria,
       valor: camp((p) => p.municipi ?? null)
     }
   ]
 }
 
-// Tipus de signant traduït (Propietari / Representant), o null sense signant.
-function textTipusSignant(c: ContracteLlistat | null, t: TFunction): string | null {
+// Les dades del signant que s'exporten.
+interface SignantExport {
+  tipus: TipusSignant
+  nom: string | null
+  cognoms: string | null
+  nif: string | null
+  tractament: string | null
+  domicili: string | null
+  municipi: string | null
+}
+
+// El signant del contracte. Si no en té i la fila ho permet (`signantPerDefecte`, només al mode cartes), el primer
+// propietari de l'immoble (el de més percentatge, el mateix de `prop1_*`). Sense contracte, o sense signant ni
+// propietaris, null.
+function signantDe(f: FilaExportContracte): SignantExport | null {
+  const c = f.contracte
   if (!c) return null
-  if (c.signant_propietari !== null) return t('contractes.signant.tipusValor.propietari')
-  if (c.signant_representant !== null) return t('contractes.signant.tipusValor.representant')
-  return null
+  if (c.signant_propietari !== null || c.signant_representant !== null) {
+    return {
+      tipus: c.signant_propietari !== null ? 'propietari' : 'representant',
+      nom: c.signant_nom,
+      cognoms: c.signant_cognoms,
+      nif: c.signant_nif,
+      tractament: c.signant_tractament,
+      domicili: c.signant_domicili,
+      municipi: c.signant_municipi
+    }
+  }
+  const p = f.signantPerDefecte ? f.propietaris[0] : undefined
+  if (!p) return null
+  return {
+    tipus: 'propietari',
+    nom: p.nom,
+    cognoms: p.cognoms,
+    nif: p.nif,
+    tractament: p.tractament,
+    domicili: p.domicili,
+    municipi: p.municipi
+  }
+}
+
+// Un camp del signant (null sense signant).
+const sig =
+  (camp: Exclude<keyof SignantExport, 'tipus'>) =>
+  (f: FilaExportContracte): ValorExportacio =>
+    signantDe(f)?.[camp] ?? null
+
+// El text de representació: el del contracte. Al mode cartes, si és buit i el signant (real o el primer propietari)
+// és un propietari d'un immoble amb més d'un, el text per defecte en l'idioma de l'app (vegeu
+// `textRepresentacioPerDefecte`). Amb un representant, l'exportació no hi posa res: el text per defecte només el
+// proposa el formulari.
+function representacio(f: FilaExportContracte): string | null {
+  const text = f.contracte?.representacio_text ?? null
+  if (f.idioma === null || (text !== null && text.trim() !== '')) return text
+  const s = signantDe(f)
+  if (s?.tipus !== 'propietari') return text
+  return textRepresentacioPerDefecte(s.tipus, f.propietaris.length, f.idioma) ?? text
 }
 
 function textDestinatari(f: FilaExportContracte, t: TFunction): string | null {
   return f.destinatari ? t(`exportacio.destinataris.${f.destinatari}`) : null
 }
+
+// El contracte té segon inquilí (les seves columnes obligatòries només ho són llavors).
+const teSegonInquili = ({ contracte: c }: FilaExportContracte): boolean =>
+  c !== null && c.id_inquili_2 !== null
 
 // Els inquilins d'un contracte, per a `textArrendataris` (el segon, només si n'hi ha).
 function arrendataris(c: ContracteLlistat): PersonaArrendataria[] {
@@ -221,17 +305,24 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
   { titol: 'immobles.camps.pis', tipus: 'text', /* nom: 'immoble_pis', */ valor: im('pis') },
   { titol: 'immobles.camps.porta', tipus: 'text', /* nom: 'immoble_porta', */ valor: im('porta') },
   // Només mode cartes.
-  { nom: 'immoble_adreca', tipus: 'text', valor: ({ immoble }) => adreca(immoble) },
+  {
+    nom: 'immoble_adreca',
+    tipus: 'text',
+    obligatoria: true,
+    valor: ({ immoble }) => adreca(immoble)
+  },
   {
     titol: 'immobles.camps.codiPostal',
     tipus: 'text',
     nom: 'im_codi_postal',
+    obligatoria: true,
     valor: im('codi_postal')
   },
   {
     titol: 'immobles.camps.localitat',
     tipus: 'text',
     nom: 'im_localitat',
+    obligatoria: true,
     valor: im('localitat')
   },
   {
@@ -244,12 +335,14 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     titol: 'immobles.camps.refCatastral',
     tipus: 'text',
     nom: 'im_ref_catastral',
+    obligatoria: true,
     valor: im('ref_catastral')
   },
   {
     titol: 'immobles.camps.superficie',
     tipus: 'decimal',
     nom: 'im_superficie_m2',
+    obligatoria: true,
     valor: im('superficie_m2')
   },
   // Només mode cartes: la superfície útil de la cèdula, al costat de les altres superfícies. Al mode usuari surt
@@ -258,12 +351,14 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     /* titol: compost('immobles.seccions.cedula', 'immobles.camps.superficieUtil'), */
     tipus: 'decimal',
     nom: 'im_superficie_util',
+    obligatoria: true,
     valor: im('ced_hab_superficie_util')
   },
   {
     titol: 'immobles.camps.superficiePati',
     tipus: 'decimal',
     nom: 'im_superficie_pati',
+    zeroSiNul: true,
     valor: im('superficie_pati')
   },
   {
@@ -288,12 +383,14 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     titol: compost('immobles.seccions.certificat', 'immobles.camps.classe'),
     tipus: 'text',
     nom: 'im_cert_en_class',
+    obligatoria: true,
     valor: im('cert_en_class')
   },
   {
     titol: compost('immobles.seccions.certificat', 'immobles.camps.data'),
     tipus: 'data',
     nom: 'im_cert_en_data',
+    obligatoria: true,
     valor: im('cert_en_data')
   },
   {
@@ -306,12 +403,14 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     titol: compost('immobles.seccions.cedula', 'immobles.camps.registre'),
     tipus: 'text',
     nom: 'im_ced_hab_reg',
+    obligatoria: true,
     valor: im('ced_hab_reg')
   },
   {
     titol: compost('immobles.seccions.cedula', 'immobles.camps.data'),
     tipus: 'data',
     nom: 'im_ced_hab_data',
+    obligatoria: true,
     valor: im('ced_hab_data')
   },
   {
@@ -363,7 +462,12 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     titol: compost('immobles.inquili1', 'inquilins.camps.tractament'),
     nom: 'inq1_tractament',
     tipus: 'text',
-    valor: (f, t) => textTractament(f.contracte?.inquili1_tractament ?? null, t)
+    valor: ({ contracte: c, idioma }, t) =>
+      tractamentPersona(
+        c && { tractament: c.inquili1_tractament, nom: c.inquili_nom, cognoms: c.inquili_cognoms },
+        idioma,
+        t
+      )
   },
   {
     titol: compost('immobles.inquili1', 'inquilins.camps.nom'),
@@ -381,12 +485,14 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
   {
     nom: 'inq1_nom_complet',
     tipus: 'text',
+    obligatoria: true,
     valor: ({ contracte: c }) => (c ? nomICognoms(c.inquili_nom, c.inquili_cognoms) : null)
   },
   {
     titol: compost('immobles.inquili1', 'inquilins.camps.nif'),
     tipus: 'text',
     nom: 'inq1_nif',
+    obligatoria: true,
     valor: ct('inquili1_nif')
   },
   {
@@ -401,7 +507,14 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     titol: compost('immobles.inquili2', 'inquilins.camps.tractament'),
     nom: 'inq2_tractament',
     tipus: 'text',
-    valor: (f, t) => textTractament(f.contracte?.inquili2_tractament ?? null, t)
+    valor: ({ contracte: c, idioma }, t) =>
+      tractamentPersona(
+        c && c.id_inquili_2 !== null
+          ? { tractament: c.inquili2_tractament, nom: c.inquili2_nom, cognoms: c.inquili2_cognoms }
+          : null,
+        idioma,
+        t
+      )
   },
   {
     titol: compost('immobles.inquili2', 'inquilins.camps.nom'),
@@ -419,6 +532,7 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
   {
     nom: 'inq2_nom_complet',
     tipus: 'text',
+    obligatoria: teSegonInquili,
     valor: ({ contracte: c }) =>
       c && c.id_inquili_2 !== null ? nomICognoms(c.inquili2_nom, c.inquili2_cognoms) : null
   },
@@ -426,6 +540,7 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     titol: compost('immobles.inquili2', 'inquilins.camps.nif'),
     tipus: 'text',
     nom: 'inq2_nif',
+    obligatoria: teSegonInquili,
     valor: ct('inquili2_nif')
   },
   {
@@ -452,6 +567,7 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
   {
     nom: 'arrendataris_text',
     tipus: 'text',
+    obligatoria: true,
     valor: ({ contracte: c, idioma }) =>
       c && idioma ? textArrendataris(arrendataris(c), idioma) : null
   },
@@ -480,6 +596,7 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     titol: 'contractes.camps.dataInici',
     tipus: 'data',
     nom: 'ct_data_inici',
+    obligatoria: true,
     valor: ct('data_inici')
   },
   { titol: 'contractes.camps.dataFi', tipus: 'data', nom: 'ct_data_fi', valor: ct('data_fi') },
@@ -499,6 +616,7 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     titol: 'contractes.camps.lloguerInicial',
     tipus: 'moneda',
     nom: 'ct_lloguer_ini',
+    obligatoria: true,
     valor: ct('lloguer_inicial')
   },
   {
@@ -517,6 +635,7 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     titol: 'contractes.camps.fiancaImport',
     tipus: 'moneda',
     nom: 'ct_fianca_import',
+    zeroSiNul: true,
     valor: ct('fianca_import')
   },
   {
@@ -618,36 +737,42 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     titol: compost('contractes.camps.signant', 'contractes.signant.tipus'),
     nom: 'signant_tipus',
     tipus: 'text',
-    valor: ({ contracte: c }, t) => textTipusSignant(c, t)
+    obligatoria: true,
+    valor: (f, t) => {
+      const s = signantDe(f)
+      return s ? t(`contractes.signant.tipusValor.${s.tipus}`) : null
+    }
   },
   {
     titol: compost('contractes.camps.signant', 'contractes.signant.nomCognoms'),
     nom: 'sig_nom_complet',
     tipus: 'text',
-    valor: ({ contracte: c }, t) =>
-      textTipusSignant(c, t) === null
-        ? null
-        : nomICognoms(c?.signant_nom ?? null, c?.signant_cognoms ?? null)
+    obligatoria: true,
+    valor: (f) => {
+      const s = signantDe(f)
+      return s ? nomICognoms(s.nom, s.cognoms) : null
+    }
   },
   // Només mode cartes: altres dades del signant (propietari o representant).
-  { nom: 'sig_nif', tipus: 'text', valor: ct('signant_nif') },
+  { nom: 'sig_nif', tipus: 'text', obligatoria: true, valor: sig('nif') },
   {
     nom: 'sig_tractament',
     tipus: 'text',
-    valor: ({ contracte: c }, t) => textTractament(c?.signant_tractament ?? null, t)
+    valor: (f, t) => tractamentPersona(signantDe(f), f.idioma, t)
   },
-  { nom: 'sig_domicili', tipus: 'text', valor: ct('signant_domicili') },
-  { nom: 'sig_municipi', tipus: 'text', valor: ct('signant_municipi') },
+  { nom: 'sig_domicili', tipus: 'text', obligatoria: true, valor: sig('domicili') },
+  { nom: 'sig_municipi', tipus: 'text', obligatoria: true, valor: sig('municipi') },
   {
     titol: 'contractes.camps.representacioText',
     tipus: 'text',
     nom: 'representacio_text',
-    valor: ct('representacio_text')
+    valor: representacio
   },
   {
     titol: 'contractes.camps.ibanArrendador',
     nom: 'iban_arrendador',
     tipus: 'text',
+    obligatoria: true,
     valor: ({ contracte: c }) => (c?.iban_arrendador ? formatIban(c.iban_arrendador) : null)
   },
 
@@ -676,7 +801,8 @@ export function DadesExportacioDetallades(
     contracte,
     propietaris: propietaris.get(immoble.id) ?? [],
     destinatari: null,
-    idioma: null
+    idioma: null,
+    signantPerDefecte: false
   }))
   return construirExportacio(COLUMNES_CONTRACTES, files, 'usuari', t)
 }
@@ -684,41 +810,44 @@ export function DadesExportacioDetallades(
 export interface CartesContractes {
   exportacio: ColumnaIFilesExport
   exportats: number // contractes exportats (cadascun en dues files)
-  saltats: FilaDades[] // contractes que no s'exporten (`faltaSignant`)
+  // Contractes amb l'avís "Falta signant" (`faltaSignant`), exportats amb el primer propietari com a signant.
+  ambSignantPerDefecte: number
 }
 
 /**
  * Exportació per a les cartes: columnes de nom fix, amb els `_text`. Per a cada contracte visible, una fila
- * d'arrendador i just després una d'arrendatari; els immobles sense contracte no en generen cap. Els contractes
- * que necessiten signant i no en tenen se salten (vegeu `faltaSignant`), tret que `saltarSenseSignant` sigui fals
- * (exportació d'un sol contracte, que ja ha avisat l'usuari): llavors s'exporten amb les columnes del signant buides.
+ * d'arrendador i just després una d'arrendatari; els immobles sense contracte no en generen cap. Un contracte sense
+ * signant s'exporta amb el primer propietari de l'immoble com a signant (vegeu `signantDe`); els que tenen l'avís
+ * "Falta signant" (més d'un propietari) es compten a `ambSignantPerDefecte`, perquè qui crida n'avisi.
  */
 export function DadesCartesContractes(
   dades: FilaDades[],
   t: TFunction,
   propietaris: ReadonlyMap<number, readonly Propietari[]>,
-  idioma: Idioma,
-  { saltarSenseSignant = true }: { saltarSenseSignant?: boolean } = {}
+  idioma: Idioma
 ): CartesContractes {
   const files: FilaExportContracte[] = []
-  const saltats: FilaDades[] = []
   let exportats = 0
-  for (const fila of dades) {
-    const { immoble, contracte } = fila
+  let ambSignantPerDefecte = 0
+  for (const { immoble, contracte } of dades) {
     if (!contracte) continue
-    if (saltarSenseSignant && faltaSignant(contracte)) {
-      saltats.push(fila)
-      continue
-    }
     const delImmoble = propietaris.get(immoble.id) ?? []
     exportats++
+    if (faltaSignant(contracte) && delImmoble.length > 0) ambSignantPerDefecte++
     for (const destinatari of DESTINATARIS) {
-      files.push({ immoble, contracte, propietaris: delImmoble, destinatari, idioma })
+      files.push({
+        immoble,
+        contracte,
+        propietaris: delImmoble,
+        destinatari,
+        idioma,
+        signantPerDefecte: true
+      })
     }
   }
   return {
     exportacio: construirExportacio(COLUMNES_CONTRACTES, files, 'cartes', t),
     exportats,
-    saltats
+    ambSignantPerDefecte
   }
 }

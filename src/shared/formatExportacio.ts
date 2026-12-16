@@ -4,6 +4,10 @@
 
 const ES_ISO = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/
 
+// Marca de les columnes obligatòries sense valor, al mode cartes. Igual en tots els idiomes (no es tradueix): així es
+// pot cercar al document combinat.
+export const FALTA_INFO = '***FALTA INFO***'
+
 // AAAA-MM-DD -> DD/MM/AAAA. Un text que no té forma ISO dona '' (com `strftime` a la vista, que dona NULL).
 export function textData(iso: string | null | undefined): string {
   if (typeof iso !== 'string' || !ES_ISO.test(iso)) return ''

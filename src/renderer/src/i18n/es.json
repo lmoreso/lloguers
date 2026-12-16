@@ -407,7 +407,7 @@
   "contractes": {
     "exportar": "Exportar contrato",
     "exportarSenseDesar": "Guarda el contrato antes de exportarlo.",
-    "avisSignantExportacio": "Este inmueble tiene más de un propietario y el contrato no tiene firmante. Los datos del firmante saldrán vacíos. ¿Quieres continuar?",
+    "avisSignantExportacio": "Este inmueble tiene más de un propietario y el contrato no tiene firmante. Se exportará como firmante el primer propietario, {{nom}}. ¿Quieres continuar?",
     "titol": "Contratos",
     "titolImmoble": "Contratos de {{adreca}}",
     "nou": "Nuevo contrato",
@@ -626,8 +626,8 @@
     },
     "contractesActualitzats_one": "Datos de {{count}} contrato actualizados.",
     "contractesActualitzats_other": "Datos de {{count}} contratos actualizados.",
-    "contractesSaltats_one": "No se ha exportado {{count}} contrato porque no tiene firmante y el inmueble tiene más de un propietario. Lo encontrarás en la lista con el aviso «Falta firmante».",
-    "contractesSaltats_other": "No se han exportado {{count}} contratos porque no tienen firmante y el inmueble tiene más de un propietario. Los encontrarás en la lista con el aviso «Falta firmante»."
+    "contractesSignantPerDefecte_one": "{{count}} contrato exportado con el primer propietario como firmante",
+    "contractesSignantPerDefecte_other": "{{count}} contratos exportados con el primer propietario como firmante"
   },
   "revisions": {
     "global": {

@@ -1,6 +1,7 @@
 // Textos dels contractes construïts per l'app, compartits pel Main i el Renderer. Funcions pures: els textos viuen
 // aquí (no a ca.json/es.json) i la taula per idioma obliga a completar-la quan s'afegeix un idioma o un tractament.
 
+import { representacioObligatoria, type TipusSignant } from './signant'
 import type { Idioma, Inquili, Tractament } from './tipus'
 
 export type PersonaArrendataria = Pick<Inquili, 'nom' | 'cognoms' | 'nif' | 'tractament'>
@@ -11,6 +12,7 @@ interface TextosIdioma {
   majorEdat: string
   document: string
   conjuncio: string
+  representacio: Record<TipusSignant, string>
 }
 
 const TEXTOS: Record<Idioma, TextosIdioma> = {
@@ -19,14 +21,22 @@ const TEXTOS: Record<Idioma, TextosIdioma> = {
     senseTractament: 'En/Na',
     majorEdat: 'major d’edat',
     document: 'amb document d’identitat número',
-    conjuncio: 'i'
+    conjuncio: 'i',
+    representacio: {
+      propietari: 'en nom propi i en representació de',
+      representant: 'en representació de'
+    }
   },
   es: {
     tractament: { sr: 'Don', sra: 'Doña' },
     senseTractament: 'Don/Doña',
     majorEdat: 'mayor de edad',
     document: 'con documento de identidad número',
-    conjuncio: 'y'
+    conjuncio: 'y',
+    representacio: {
+      propietari: 'en nombre propio y en representación de',
+      representant: 'en representación de'
+    }
   }
 }
 
@@ -62,4 +72,41 @@ export function textArrendataris(
   if (blocs.length <= 1) return blocs[0] ?? ''
   const ultim = blocs[blocs.length - 1]
   return `${blocs.slice(0, -1).join(', ')}, ${textos.conjuncio} ${ultim}`
+}
+
+// Text de representació per defecte, o null si no n'hi ha. N'hi ha just quan el text és obligatori
+// (`representacioObligatoria`): un representant ("en representació de") o un propietari d'un immoble que en té més
+// d'un ("en nom propi i en representació de"). El fan servir el formulari del contracte (en triar el signant) i
+// l'exportació per a les cartes (si el contracte no en té).
+export function textRepresentacioPerDefecte(
+  tipus: TipusSignant,
+  nombrePropietaris: number,
+  idioma: Idioma
+): string | null {
+  return representacioObligatoria(tipus, nombrePropietaris)
+    ? TEXTOS[idioma].representacio[tipus]
+    : null
+}
+
+// Text de representació en canviar de signant al formulari del contracte (sense signant nou, buit). Passa a ser el per
+// defecte del signant nou si el text actual és buit o encara és el per defecte del signant anterior (no s'ha tocat);
+// un text escrit o modificat per l'usuari es manté.
+export function representacioEnCanviarSignant(
+  text: string,
+  anterior: TipusSignant | null,
+  nou: TipusSignant | null,
+  nombrePropietaris: number,
+  idioma: Idioma
+): string {
+  if (nou === null) return ''
+  const delAnterior =
+    anterior === null ? null : textRepresentacioPerDefecte(anterior, nombrePropietaris, idioma)
+  if (text.trim() !== '' && text !== delAnterior) return text
+  return textRepresentacioPerDefecte(nou, nombrePropietaris, idioma) ?? ''
+}
+
+// Tractament per defecte d'una persona sense tractament ("En/Na", "Don/Doña"), el mateix que fa servir
+// `textArrendataris`.
+export function textSenseTractament(idioma: Idioma): string {
+  return TEXTOS[idioma].senseTractament
 }

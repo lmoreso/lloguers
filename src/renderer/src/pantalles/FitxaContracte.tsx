@@ -46,7 +46,8 @@ import ModalExportacio from '@renderer/components/ModalExportacio'
 import exportarDades from '@renderer/utils/exportarDades'
 import {
   DadesCartesContractes,
-  DadesExportacioDetallades
+  DadesExportacioDetallades,
+  nomICognoms
 } from '@renderer/utils/exportImmoblesIContractes'
 
 type OpcioExportacio = 'fitxer' | 'cartes'
@@ -191,17 +192,19 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
 
   // "Actualitzar les dades de les cartes" (mode cartes): el fitxer de les cartes passa a tenir només aquest contracte
   // (una fila per a l'arrendador i una per a l'arrendatari). Si l'immoble té més d'un propietari i el contracte no té
-  // signant, primer ho pregunta; si l'usuari continua, s'exporta amb les columnes del signant buides.
+  // signant, primer ho pregunta; si l'usuari continua, s'exporta amb el primer propietari com a signant.
   async function actualitzarCartes(): Promise<void> {
     setExportantCartes(true)
     try {
       const dades = await llegirFila()
       if (dades === null) return
-      if (dades.fila.contracte && faltaSignant(dades.fila.contracte)) {
+      const primer = dades.propietaris.get(dades.fila.immoble.id)?.[0]
+      if (dades.fila.contracte && faltaSignant(dades.fila.contracte) && primer) {
+        const nom = nomICognoms(primer.nom, primer.cognoms) ?? t('propietaris.senseNom')
         const continuar = await new Promise<boolean>((resolve) =>
           modals.openConfirmModal({
             title: t('contractes.exportar'),
-            children: <Text size="sm">{t('contractes.avisSignantExportacio')}</Text>,
+            children: <Text size="sm">{t('contractes.avisSignantExportacio', { nom })}</Text>,
             labels: { confirm: t('comu.continuar'), cancel: t('comu.cancellar') },
             onConfirm: () => resolve(true),
             onCancel: () => resolve(false),
@@ -214,8 +217,7 @@ function FitxaContracte({ config }: Props): React.JSX.Element {
         [dades.fila],
         t,
         dades.propietaris,
-        config.idioma,
-        { saltarSenseSignant: false }
+        config.idioma
       )
       const resposta = await window.api.cartes.actualitzar('contractes', exportacio)
       if (!esOk(resposta)) return
