@@ -14,12 +14,13 @@ import { nomsInquilins1i2 } from './inquilins'
 import { construirExportacio, errorsNomsCartes } from './exportacio'
 import { netejarNomFitxer } from '../../../shared/formatExportacio'
 import {
+  partsArrendatari,
   textArrendataris,
   textRepresentacioPerDefecte,
   textSenseTractament
 } from '../../../shared/textContracte'
 import type { TipusSignant } from '../../../shared/signant'
-import type { PersonaArrendataria } from '../../../shared/textContracte'
+import type { PartsArrendatari, PersonaArrendataria } from '../../../shared/textContracte'
 import { adreca } from '../../../shared/utilitats'
 import { SEPARADOR_NOM_FITXER } from './exportCartesRevisio'
 import { faltaSignant } from './avisosContracte'
@@ -239,6 +240,16 @@ function arrendataris(c: ContracteLlistat): PersonaArrendataria[] {
   }
   return llista
 }
+
+// Una peça d'un arrendatari (`arr1_*`, `arr2_*`), en l'idioma de l'app (només mode cartes). El primer, sense nom: null
+// (la columna és obligatòria i hi surt FALTA_INFO). El segon, si no n'hi ha o no té nom: '' (mai no porta la marca).
+const arr =
+  (posicio: 1 | 2, camp: keyof PartsArrendatari) =>
+  ({ contracte: c, idioma }: FilaExportContracte): ValorExportacio => {
+    if (!c || !idioma) return null
+    const parts = partsArrendatari(arrendataris(c)[posicio - 1] ?? null, posicio, idioma)
+    return parts?.[camp] ?? (posicio === 1 ? null : '')
+  }
 
 const PREFIX_NOM_FITXER = 'contractes' // fix: no es tradueix
 const LLARGADA_NOM_FITXER = 120 // la mateixa que talla `netejarNomFitxer`
@@ -571,6 +582,14 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     valor: ({ contracte: c, idioma }) =>
       c && idioma ? textArrendataris(arrendataris(c), idioma) : null
   },
+  // Només mode cartes: el mateix paràgraf dividit en peces que es posen seguides a la plantilla (per poder posar els
+  // noms en negreta). Sense segon inquilí, les tres últimes són buides.
+  { nom: 'arr1_tractament', tipus: 'text', obligatoria: true, valor: arr(1, 'tractament') },
+  { nom: 'arr1_nom', tipus: 'text', obligatoria: true, valor: arr(1, 'nom') },
+  { nom: 'arr1_document', tipus: 'text', obligatoria: true, valor: arr(1, 'document') },
+  { nom: 'arr2_tractament', tipus: 'text', valor: arr(2, 'tractament') },
+  { nom: 'arr2_nom', tipus: 'text', valor: arr(2, 'nom') },
+  { nom: 'arr2_document', tipus: 'text', valor: arr(2, 'document') },
 
   // CONTRACTE
   {

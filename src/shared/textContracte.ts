@@ -1,6 +1,7 @@
 // Textos dels contractes construïts per l'app, compartits pel Main i el Renderer. Funcions pures: els textos viuen
 // aquí (no a ca.json/es.json) i la taula per idioma obliga a completar-la quan s'afegeix un idioma o un tractament.
 
+import { FALTA_INFO } from './formatExportacio'
 import { representacioObligatoria, type TipusSignant } from './signant'
 import type { Idioma, Inquili, Tractament } from './tipus'
 
@@ -53,8 +54,13 @@ function textTractament(tractament: string | null, textos: TextosIdioma): string
     : textos.senseTractament
 }
 
+// "Nom Cognoms", amb els extrems retallats; sense nom ni cognoms, ''.
+function nomPersona(p: PersonaArrendataria): string {
+  return [net(p.nom), net(p.cognoms)].filter((x) => x !== null).join(' ')
+}
+
 function blocPersona(p: PersonaArrendataria, textos: TextosIdioma): string | null {
-  const nom = [net(p.nom), net(p.cognoms)].filter((x) => x !== null).join(' ')
+  const nom = nomPersona(p)
   if (nom === '') return null
   const nif = net(p.nif)
   const bloc = `${textTractament(p.tractament, textos)} ${nom}, ${textos.majorEdat}`
@@ -72,6 +78,33 @@ export function textArrendataris(
   if (blocs.length <= 1) return blocs[0] ?? ''
   const ultim = blocs[blocs.length - 1]
   return `${blocs.slice(0, -1).join(', ')}, ${textos.conjuncio} ${ultim}`
+}
+
+// Peces d'un arrendatari per a les cartes, perquè la plantilla pugui posar el nom en negreta. Es posen seguides:
+// tractament + nom + document (primer) + tractament + nom + document (segon) dona el mateix paràgraf que
+// `textArrendataris`, però amb una coma final i amb FALTA_INFO al lloc del número si falta el NIF. Els espais dels
+// extrems formen part del valor: "Na " (primer) i " i Na " (segon). Sense persona, o sense nom ni cognoms, null.
+export interface PartsArrendatari {
+  tractament: string
+  nom: string
+  document: string
+}
+
+export function partsArrendatari(
+  p: PersonaArrendataria | null,
+  posicio: 1 | 2,
+  idioma: Idioma
+): PartsArrendatari | null {
+  if (p === null) return null
+  const nom = nomPersona(p)
+  if (nom === '') return null
+  const textos = TEXTOS[idioma]
+  const tractament = textTractament(p.tractament, textos)
+  return {
+    tractament: posicio === 1 ? `${tractament} ` : ` ${textos.conjuncio} ${tractament} `,
+    nom,
+    document: `, ${textos.majorEdat}, ${textos.document} ${net(p.nif) ?? FALTA_INFO},`
+  }
 }
 
 // Text de representació per defecte, o null si no n'hi ha. N'hi ha just quan el text és obligatori

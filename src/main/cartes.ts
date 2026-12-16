@@ -88,7 +88,7 @@ export async function escriureFitxerCartes(
 
   const contingut =
     format === 'csv'
-      ? contingutCsv(columnes, files)
+      ? contingutCsv(columnes, files, { cometesEspais: true })
       : bufferFullCalcul(columnes, files, tipus, format)
 
   const temporal = path.join(carpeta, `.${nom}.tmp-${process.pid}`)

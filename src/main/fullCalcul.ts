@@ -18,21 +18,30 @@ function convertirValor(valor: ValorExportacio, tipus: string): string {
   return String(valor)
 }
 
-function escaparValor(valor: string): string {
-  if (/[;"\r\n]/.test(valor)) {
+// Amb `cometesEspais`, també van entre cometes els valors amb un espai a un extrem, perquè l'opció de retallar els
+// espais en importar no se'ls mengi (les peces de les cartes, com " i Na ", en porten).
+function escaparValor(valor: string, cometesEspais = false): string {
+  if (/[;"\r\n]/.test(valor) || (cometesEspais && /^[ \t]|[ \t]$/.test(valor))) {
     return `"${valor.replace(/"/g, '""')}"`
   }
 
   return valor
 }
 
-// CSV amb BOM (perquè el Calc i l'Excel hi reconeguin l'UTF-8), separador ';' i salts de línia '\r\n'.
-export function contingutCsv(columnes: ColumnaExportacio[], files: ValorExportacio[][]): string {
+// CSV amb BOM (perquè el Calc i l'Excel hi reconeguin l'UTF-8), separador ';' i salts de línia '\r\n'. Les cartes
+// passen `cometesEspais` (vegeu `escaparValor`); l'exportació d'usuari, no.
+export function contingutCsv(
+  columnes: ColumnaExportacio[],
+  files: ValorExportacio[][],
+  opcions: { cometesEspais?: boolean } = {}
+): string {
   const capcalera = columnes.map((c) => escaparValor(c.titol)).join(';')
 
   const linies = files.map((fila) =>
     columnes
-      .map((columna, index) => escaparValor(convertirValor(fila[index] ?? null, columna.tipus)))
+      .map((columna, index) =>
+        escaparValor(convertirValor(fila[index] ?? null, columna.tipus), opcions.cometesEspais)
+      )
       .join(';')
   )
 
