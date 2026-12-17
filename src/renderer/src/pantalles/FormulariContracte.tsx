@@ -26,7 +26,7 @@ import { adreca } from '../../../shared/utilitats'
 import { aNumeroForm, buitANull } from '../utils/formulari'
 import { esOk } from '../utils/resultat'
 import { MOTIUS_FI } from '../../../shared/tipus'
-import { formatIban, ibanValid } from '../../../shared/dadesPersona'
+import { formatIban, ibanValid, nomComplet } from '../../../shared/dadesPersona'
 import { representacioObligatoria } from '../../../shared/signant'
 import type { TipusSignant } from '../../../shared/signant'
 import { representacioEnCanviarSignant } from '../../../shared/textContracte'
@@ -255,15 +255,13 @@ function FormulariContracte({
   // Nom de l'inquilí per al desplegable; el NIF ajuda a distingir-ne dos de semblants.
   const opcions = inquilins.map((i) => ({
     value: String(i.id),
-    label:
-      ([i.nom, i.cognoms].filter(Boolean).join(' ') || t('inquilins.senseNom')) +
-      (i.nif ? ` (${i.nif})` : '')
+    label: (nomComplet(i) || t('inquilins.senseNom')) + (i.nif ? ` (${i.nif})` : '')
   }))
 
   // ---- Signant per la part arrendadora ----
 
   const nomPersona = (p: { nom: string | null; cognoms: string | null }): string =>
-    [p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom')
+    nomComplet(p) || t('propietaris.senseNom')
 
   // Un sol desplegable amb dos grups. Els representants diuen a qui representen.
   const opcionsSignant = [

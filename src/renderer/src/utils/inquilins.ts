@@ -1,28 +1,28 @@
 import { ContracteLlistat } from '../../../shared/tipus'
+import { nomComplet } from '../../../shared/dadesPersona'
 import i18n from '../i18n'
 
-// "Nom Cognoms", o "(sense nom)" si l'inquilí no en té cap dels dos.
+interface NomPersona {
+  nom: string | null
+  cognoms: string | null
+}
+
+// "Nom Cognoms" (vegeu `nomComplet`), o "(sense nom)" si l'inquilí no en té cap dels dos.
 export function nomInquili(nom: string | null, cognoms: string | null): string {
-  return [nom, cognoms].filter(Boolean).join(' ') || i18n.t('inquilins.senseNom')
+  return nomComplet({ nom, cognoms }) || i18n.t('inquilins.senseNom')
+}
+
+// "Inquilí 1 i inquilí 2". `segon` és null si el contracte no en té: qui crida decideix si existeix (per l'id), de
+// manera que un segon inquilí sense nom ni cognoms (registre antic) surt com a "(sense nom)" en lloc de perdre's.
+export function nomsInquilins(primer: NomPersona, segon: NomPersona | null): string {
+  const noms = [nomInquili(primer.nom, primer.cognoms)]
+  if (segon !== null) noms.push(nomInquili(segon.nom, segon.cognoms))
+  return noms.join(i18n.t('comu.i'))
 }
 
 export function nomsInquilinsContracte(c: ContracteLlistat): string {
-  const noms = [nomInquili(c.inquili_nom, c.inquili_cognoms)]
-  if (c.id_inquili_2 !== null) {
-    noms.push(nomInquili(c.inquili2_nom, c.inquili2_cognoms))
-  }
-  return noms.join(i18n.t('comu.i'))
-}
-
-export function nomsInquilins1i2(
-  inquili_nom: string | null,
-  inquili_cognoms: string | null,
-  inquili2_nom: string | null,
-  inquili2_cognoms: string | null
-): string {
-  const noms = [nomInquili(inquili_nom, inquili_cognoms)]
-  if (inquili2_nom !== null || inquili2_cognoms !== null) {
-    noms.push(nomInquili(inquili2_nom, inquili2_cognoms))
-  }
-  return noms.join(i18n.t('comu.i'))
+  return nomsInquilins(
+    { nom: c.inquili_nom, cognoms: c.inquili_cognoms },
+    c.id_inquili_2 !== null ? { nom: c.inquili2_nom, cognoms: c.inquili2_cognoms } : null
+  )
 }

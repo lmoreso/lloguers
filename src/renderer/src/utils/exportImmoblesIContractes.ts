@@ -9,8 +9,8 @@ import type {
 } from '../../../shared/tipus'
 // import { adreca, nomSencer } from '../../../shared/utilitats'
 import type { ParseKeys, TFunction } from 'i18next'
-import { esTractament, formatIban } from '../../../shared/dadesPersona'
-import { nomsInquilins1i2 } from './inquilins'
+import { esTractament, formatIban, nomComplet } from '../../../shared/dadesPersona'
+import { nomsInquilinsContracte } from './inquilins'
 import { construirExportacio, errorsNomsCartes } from './exportacio'
 import { netejarNomFitxer } from '../../../shared/formatExportacio'
 import {
@@ -33,10 +33,9 @@ function textTractament(tractament: string | null, t: TFunction): string | null 
   return esTractament(tractament) ? t(`comu.tractaments.${tractament}`) : null
 }
 
-// "Nom Cognoms" (retallats); buit si no hi ha cap dels dos.
+// "Nom Cognoms" (vegeu `nomComplet`), o null si no hi ha cap dels dos.
 export function nomICognoms(nom: string | null, cognoms: string | null): string | null {
-  const text = [nom?.trim(), cognoms?.trim()].filter(Boolean).join(' ')
-  return text === '' ? null : text
+  return nomComplet({ nom, cognoms }) || null
 }
 
 // Tractament d'una persona per a les columnes `*_tractament`: el traduït. Al mode cartes (`idioma`), una persona amb
@@ -578,15 +577,7 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     titol: 'contractes.camps.inquilins',
     nom: 'inquilins_noms',
     tipus: 'text',
-    valor: ({ contracte: c }) =>
-      !c
-        ? null
-        : nomsInquilins1i2(
-            c.inquili_nom,
-            c.inquili_cognoms,
-            c.id_inquili_2 === null ? null : c.inquili2_nom,
-            c.id_inquili_2 === null ? null : c.inquili2_cognoms
-          )
+    valor: ({ contracte: c }) => (c ? nomsInquilinsContracte(c) : null)
   },
   // Només mode cartes: la part dels arrendataris, en l'idioma de l'app.
   {

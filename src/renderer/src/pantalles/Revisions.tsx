@@ -181,18 +181,17 @@ function Revisions({ config }: { config: ConfigObtinguda }): React.JSX.Element {
     )
   }
 
+  // Els inquilins, un per línia. `segon` és null si el contracte no en té (qui crida ho decideix per l'id): un segon
+  // inquilí sense nom ni cognoms surt com a "(sense nom)".
   function inquilins(
     nom: string | null,
     cognoms: string | null,
-    nom2: string | null,
-    cognoms2: string | null
+    segon: { nom: string | null; cognoms: string | null } | null
   ): React.JSX.Element {
     return (
       <Stack gap={0}>
         <Text size="sm">{nomInquili(nom, cognoms)}</Text>
-        {(nom2 !== null || cognoms2 !== null) && (
-          <Text size="sm">{nomInquili(nom2, cognoms2)}</Text>
-        )}
+        {segon !== null && <Text size="sm">{nomInquili(segon.nom, segon.cognoms)}</Text>}
       </Stack>
     )
   }
@@ -238,7 +237,13 @@ function Revisions({ config }: { config: ConfigObtinguda }): React.JSX.Element {
               </Group>
             </Table.Td>
             <Table.Td>
-              {inquilins(c.inquili_nom, c.inquili_cognoms, c.inquili2_nom, c.inquili2_cognoms)}
+              {inquilins(
+                c.inquili_nom,
+                c.inquili_cognoms,
+                c.id_inquili_2 !== null
+                  ? { nom: c.inquili2_nom, cognoms: c.inquili2_cognoms }
+                  : null
+              )}
             </Table.Td>
             <Table.Td>{adreca(immoble)}</Table.Td>
             <Table.Td>{formatData(c.data_inici)}</Table.Td>
@@ -278,7 +283,14 @@ function Revisions({ config }: { config: ConfigObtinguda }): React.JSX.Element {
             <Table.Td style={{ width: 1 }}>{iconaObrir(r.immoble_id, r.id_contracte)}</Table.Td>
             <Table.Td>{formatData(r.data_efecte)}</Table.Td>
             <Table.Td>
-              {inquilins(r.inquili_nom, r.inquili_cognoms, r.inquili2_nom, r.inquili2_cognoms)}
+              {inquilins(
+                r.inquili_nom,
+                r.inquili_cognoms,
+                // La vista només omple `inquili2_nom_complet` si el contracte té segon inquilí.
+                r.inquili2_nom_complet !== null
+                  ? { nom: r.inquili2_nom, cognoms: r.inquili2_cognoms }
+                  : null
+              )}
             </Table.Td>
             <Table.Td>{adrecaDe(r)}</Table.Td>
             <Table.Td>{euros.format(r.lloguer_anterior)}</Table.Td>

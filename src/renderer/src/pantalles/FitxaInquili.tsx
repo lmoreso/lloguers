@@ -25,9 +25,11 @@ import {
   ibanValid,
   nifAcceptat,
   nifValid,
-  normalitzaNif
+  nomComplet,
+  normalitzaNif,
+  CAMPS_OBLIGATORIS
 } from '../../../shared/dadesPersona'
-import { buitANull } from '../utils/formulari'
+import { buitANull, reglesObligatoris } from '../utils/formulari'
 import { esOk } from '../utils/resultat'
 import { hiHaCapaOberta } from '../utils/teclat'
 import { useTornar } from '../utils/useTornar'
@@ -56,8 +58,8 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
   const { t } = useTranslation()
   const tornarEnrere = useTornar('/inquilins')
 
-  const nomComplet = (i: { nom: string | null; cognoms: string | null }): string =>
-    [i.nom, i.cognoms].filter(Boolean).join(' ') || t('inquilins.senseNom')
+  const nomMostrat = (i: { nom: string | null; cognoms: string | null }): string =>
+    nomComplet(i) || t('inquilins.senseNom')
 
   // Tractament opcional (En / Na; Don / Doña); el desplegable es pot netejar.
   const opcionsTractament = TRACTAMENTS.map((v) => ({
@@ -81,10 +83,15 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
       iban: inquili?.iban ?? ''
     },
     validate: {
-      nom: (v, vals) =>
-        !v.trim() && !vals.cognoms.trim() ? t('inquilins.validacio.nomOCognoms') : null,
+      // Buit o només d'espais: error (també en un registre antic). Les regles de més avall substitueixen la del camp.
+      ...reglesObligatoris(CAMPS_OBLIGATORIS.inquili, t('comu.obligatori')),
       email: (v) => (!v.trim() || emailValid(v) ? null : t('inquilins.validacio.email')),
-      nif: (v) => (!v.trim() || nifAcceptat(v, nifDesat) ? null : t('comu.validacio.nif')),
+      nif: (v) =>
+        !v.trim()
+          ? t('comu.obligatori')
+          : nifAcceptat(v, nifDesat)
+            ? null
+            : t('comu.validacio.nif'),
       iban: (v) => (!v.trim() || ibanValid(v) ? null : t('inquilins.validacio.iban'))
     }
   })
@@ -117,9 +124,10 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
     return desat
   }
 
-  // El NIF desat és invàlid i no s'ha tocat: avís suau, no bloqueja.
+  // El NIF desat és invàlid i no s'ha tocat (i no és buit, que és un error): avís suau, no bloqueja.
   const nifDesatInvalid =
     nifDesat !== null &&
+    normalitzaNif(form.values.nif) !== '' &&
     !nifValid(nifDesat) &&
     normalitzaNif(form.values.nif) === normalitzaNif(nifDesat)
 
@@ -164,7 +172,7 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
     modals.openConfirmModal({
       title: t('inquilins.eliminar.titol'),
       children: (
-        <Text size="sm">{t('inquilins.eliminar.confirmacio', { nom: nomComplet(i) })}</Text>
+        <Text size="sm">{t('inquilins.eliminar.confirmacio', { nom: nomMostrat(i) })}</Text>
       ),
       labels: { confirm: t('comu.eliminar'), cancel: t('comu.cancellar') },
       confirmProps: { color: 'red' },
@@ -201,7 +209,7 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
           <Group justify="space-between">
             <div>
               <Title order={2}>{inquili ? t('inquilins.editar') : t('inquilins.nou')}</Title>
-              {inquili && <Text c="dimmed">{nomComplet(inquili)}</Text>}
+              {inquili && <Text c="dimmed">{nomMostrat(inquili)}</Text>}
             </div>
             <Button variant="default" leftSection={<IconCornerUpLeft size={16} />} onClick={tornar}>
               {t('comu.tornar')}
@@ -238,10 +246,18 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
             {...form.getInputProps('tractament')}
           />
           <div />
-          <TextInput label={t('inquilins.camps.nom')} {...form.getInputProps('nom')} />
-          <TextInput label={t('inquilins.camps.cognoms')} {...form.getInputProps('cognoms')} />
+          <TextInput withAsterisk label={t('inquilins.camps.nom')} {...form.getInputProps('nom')} />
+          <TextInput
+            withAsterisk
+            label={t('inquilins.camps.cognoms')}
+            {...form.getInputProps('cognoms')}
+          />
           <div>
-            <TextInput label={t('inquilins.camps.nif')} {...form.getInputProps('nif')} />
+            <TextInput
+              withAsterisk
+              label={t('inquilins.camps.nif')}
+              {...form.getInputProps('nif')}
+            />
             {nifDesatInvalid && (
               <Text size="sm" c="yellow.8" mt={4}>
                 {t('comu.validacio.nifDesatInvalid')}

@@ -160,7 +160,6 @@
       "confirmacio": "Segur que vols eliminar {{nom}}? Aquesta acció no es pot desfer."
     },
     "validacio": {
-      "nomOCognoms": "Cal omplir el nom o els cognoms.",
       "email": "L'adreça de correu no és vàlida.",
       "iban": "L'IBAN no és vàlid."
     }
@@ -192,7 +191,6 @@
       "confirmacio": "Segur que vols eliminar {{nom}}? Aquesta acció no es pot desfer."
     },
     "validacio": {
-      "nomOCognoms": "Cal el nom o els cognoms.",
       "email": "L'adreça de correu no és vàlida.",
       "iban": "L'IBAN no és vàlid."
     }
@@ -235,7 +233,6 @@
       "confirmacio": "Segur que vols eliminar {{nom}}? Aquesta acció no es pot desfer."
     },
     "validacio": {
-      "nomOCognoms": "Cal el nom o els cognoms.",
       "email": "L'adreça de correu no és vàlida.",
       "iban": "L'IBAN no és vàlid.",
       "representantBuit": "Tria un representant a cada fila o treu-la.",

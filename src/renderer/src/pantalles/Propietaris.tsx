@@ -6,7 +6,7 @@ import { IconDots, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PantallaTaula from '../components/PantallaTaula'
-import { formatIban } from '../../../shared/dadesPersona'
+import { formatIban, nomComplet } from '../../../shared/dadesPersona'
 import { immoblesPerPropietari, opcionsImmobles } from '../utils/navegarPropietari'
 import { esOk } from '../utils/resultat'
 import type { Propietari, Representant, RepresentantPropietari } from '../../../shared/tipus'
@@ -46,8 +46,8 @@ function Propietaris(): React.JSX.Element {
     }
   }, [versio])
 
-  const nomComplet = (p: { nom: string | null; cognoms: string | null }): string =>
-    [p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom')
+  const nomMostrat = (p: { nom: string | null; cognoms: string | null }): string =>
+    nomComplet(p) || t('propietaris.senseNom')
 
   // Els noms dels representants d'un propietari, en l'ordre desat i separats per comes (es resolen aquí amb la
   // llista de representants).
@@ -56,7 +56,7 @@ function Propietaris(): React.JSX.Element {
       .filter((a) => a.id_propietari === idPropietari)
       .flatMap((a) => {
         const r = representants.find((x) => x.id === a.id_representant)
-        return r ? [nomComplet(r)] : []
+        return r ? [nomMostrat(r)] : []
       })
     return noms.length > 0 ? noms.join(', ') : null
   }
@@ -65,7 +65,7 @@ function Propietaris(): React.JSX.Element {
     modals.openConfirmModal({
       title: t('propietaris.eliminar.titol'),
       children: (
-        <Text size="sm">{t('propietaris.eliminar.confirmacio', { nom: nomComplet(p) })}</Text>
+        <Text size="sm">{t('propietaris.eliminar.confirmacio', { nom: nomMostrat(p) })}</Text>
       ),
       labels: { confirm: t('comu.eliminar'), cancel: t('comu.cancellar') },
       confirmProps: { color: 'red' },

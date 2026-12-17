@@ -1,6 +1,7 @@
 // Textos dels contractes construïts per l'app, compartits pel Main i el Renderer. Funcions pures: els textos viuen
 // aquí (no a ca.json/es.json) i la taula per idioma obliga a completar-la quan s'afegeix un idioma o un tractament.
 
+import { nomComplet } from './dadesPersona'
 import { FALTA_INFO, textDecimal } from './formatExportacio'
 import { representacioObligatoria, type TipusSignant } from './signant'
 import type { Idioma, Inquili, Tractament } from './tipus'
@@ -66,13 +67,8 @@ function textTractament(tractament: string | null, textos: TextosIdioma): string
     : textos.senseTractament
 }
 
-// "Nom Cognoms", amb els extrems retallats; sense nom ni cognoms, ''.
-function nomPersona(p: PersonaArrendataria): string {
-  return [net(p.nom), net(p.cognoms)].filter((x) => x !== null).join(' ')
-}
-
 function blocPersona(p: PersonaArrendataria, textos: TextosIdioma): string | null {
-  const nom = nomPersona(p)
+  const nom = nomComplet(p)
   if (nom === '') return null
   const nif = net(p.nif)
   const bloc = `${textTractament(p.tractament, textos)} ${nom}, ${textos.majorEdat}`
@@ -108,7 +104,7 @@ export function partsArrendatari(
   idioma: Idioma
 ): PartsArrendatari | null {
   if (p === null) return null
-  const nom = nomPersona(p)
+  const nom = nomComplet(p)
   if (nom === '') return null
   const textos = TEXTOS[idioma]
   const tractament = textTractament(p.tractament, textos)

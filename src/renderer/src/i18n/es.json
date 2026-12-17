@@ -160,7 +160,6 @@
       "confirmacio": "¿Seguro que quieres eliminar a {{nom}}? Esta acción no se puede deshacer."
     },
     "validacio": {
-      "nomOCognoms": "Hay que rellenar el nombre o los apellidos.",
       "email": "La dirección de correo no es válida.",
       "iban": "El IBAN no es válido."
     }
@@ -192,7 +191,6 @@
       "confirmacio": "¿Seguro que quieres eliminar a {{nom}}? Esta acción no se puede deshacer."
     },
     "validacio": {
-      "nomOCognoms": "Hace falta el nombre o los apellidos.",
       "email": "La dirección de correo no es válida.",
       "iban": "El IBAN no es válido."
     }
@@ -235,7 +233,6 @@
       "confirmacio": "¿Seguro que quieres eliminar a {{nom}}? Esta acción no se puede deshacer."
     },
     "validacio": {
-      "nomOCognoms": "Hace falta el nombre o los apellidos.",
       "email": "La dirección de correo no es válida.",
       "iban": "El IBAN no es válido.",
       "representantBuit": "Elige un representante en cada fila o quítala.",

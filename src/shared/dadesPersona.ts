@@ -99,3 +99,31 @@ export function nifAcceptat(nif: string, desat: string | null): boolean {
   if (desat !== null && normalitzaNif(nif) === normalitzaNif(desat)) return true
   return nifValid(nif)
 }
+
+// Camps obligatoris en desar (crear o actualitzar) cada tipus de persona. Els fan servir el Main i els formularis. La
+// BD no els imposa: els registres antics poden tenir nuls i s'han de poder llegir, llistar, exportar i eliminar.
+export const CAMPS_OBLIGATORIS = {
+  inquili: ['nom', 'cognoms', 'nif'],
+  propietari: ['nom', 'cognoms', 'nif', 'domicili', 'municipi', 'iban'],
+  representant: ['nom', 'cognoms', 'nif', 'domicili', 'municipi']
+} as const
+
+// Els camps de `camps` que són buits a `dades` (null, undefined o només espais).
+export function campsObligatorisBuits<C extends string>(
+  dades: Partial<Record<C, string | null>>,
+  camps: readonly C[]
+): C[] {
+  return camps.filter((c) => (dades[c] ?? '').trim() === '')
+}
+
+// Nom complet d'una persona: cada part retallada, les buides omeses i separades per un espai. Sense persona o sense
+// cap part, ''. És l'única regla per ajuntar nom i cognoms; qui mostra el nom hi posa "(sense nom)" si cal.
+export function nomComplet(
+  p: { nom?: string | null; cognoms?: string | null } | null | undefined
+): string {
+  if (!p) return ''
+  return [p.nom, p.cognoms]
+    .map((x) => (x ?? '').trim())
+    .filter((x) => x !== '')
+    .join(' ')
+}

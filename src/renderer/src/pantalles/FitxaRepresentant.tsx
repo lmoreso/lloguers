@@ -24,9 +24,11 @@ import {
   ibanValid,
   nifAcceptat,
   nifValid,
-  normalitzaNif
+  nomComplet,
+  normalitzaNif,
+  CAMPS_OBLIGATORIS
 } from '../../../shared/dadesPersona'
-import { buitANull } from '../utils/formulari'
+import { buitANull, reglesObligatoris } from '../utils/formulari'
 import { esOk } from '../utils/resultat'
 import { hiHaCapaOberta } from '../utils/teclat'
 import { useTornar } from '../utils/useTornar'
@@ -55,8 +57,8 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
   const { t } = useTranslation()
   const tornarEnrere = useTornar('/representants')
 
-  const nomComplet = (r: { nom: string | null; cognoms: string | null }): string =>
-    [r.nom, r.cognoms].filter(Boolean).join(' ') || t('representants.senseNom')
+  const nomMostrat = (r: { nom: string | null; cognoms: string | null }): string =>
+    nomComplet(r) || t('representants.senseNom')
 
   // Tractament opcional (En / Na; Don / Doña); el desplegable es pot netejar.
   const opcionsTractament = TRACTAMENTS.map((v) => ({
@@ -80,10 +82,15 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
       municipi: representant?.municipi ?? ''
     },
     validate: {
-      nom: (v, vals) =>
-        !v.trim() && !vals.cognoms.trim() ? t('representants.validacio.nomOCognoms') : null,
+      // Buit o només d'espais: error (també en un registre antic). Les regles de més avall substitueixen la del camp.
+      ...reglesObligatoris(CAMPS_OBLIGATORIS.representant, t('comu.obligatori')),
       email: (v) => (!v.trim() || emailValid(v) ? null : t('representants.validacio.email')),
-      nif: (v) => (!v.trim() || nifAcceptat(v, nifDesat) ? null : t('comu.validacio.nif')),
+      nif: (v) =>
+        !v.trim()
+          ? t('comu.obligatori')
+          : nifAcceptat(v, nifDesat)
+            ? null
+            : t('comu.validacio.nif'),
       iban: (v) => (!v.trim() || ibanValid(v) ? null : t('representants.validacio.iban'))
     }
   })
@@ -116,9 +123,10 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
     return desat
   }
 
-  // El NIF desat és invàlid i no s'ha tocat: avís suau, no bloqueja.
+  // El NIF desat és invàlid i no s'ha tocat (i no és buit, que és un error): avís suau, no bloqueja.
   const nifDesatInvalid =
     nifDesat !== null &&
+    normalitzaNif(form.values.nif) !== '' &&
     !nifValid(nifDesat) &&
     normalitzaNif(form.values.nif) === normalitzaNif(nifDesat)
 
@@ -163,7 +171,7 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
     modals.openConfirmModal({
       title: t('representants.eliminar.titol'),
       children: (
-        <Text size="sm">{t('representants.eliminar.confirmacio', { nom: nomComplet(r) })}</Text>
+        <Text size="sm">{t('representants.eliminar.confirmacio', { nom: nomMostrat(r) })}</Text>
       ),
       labels: { confirm: t('comu.eliminar'), cancel: t('comu.cancellar') },
       confirmProps: { color: 'red' },
@@ -202,7 +210,7 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
               <Title order={2}>
                 {representant ? t('representants.editar') : t('representants.nou')}
               </Title>
-              {representant && <Text c="dimmed">{nomComplet(representant)}</Text>}
+              {representant && <Text c="dimmed">{nomMostrat(representant)}</Text>}
             </div>
             <Button variant="default" leftSection={<IconCornerUpLeft size={16} />} onClick={tornar}>
               {t('comu.tornar')}
@@ -239,10 +247,22 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
             {...form.getInputProps('tractament')}
           />
           <div />
-          <TextInput label={t('representants.camps.nom')} {...form.getInputProps('nom')} />
-          <TextInput label={t('representants.camps.cognoms')} {...form.getInputProps('cognoms')} />
+          <TextInput
+            withAsterisk
+            label={t('representants.camps.nom')}
+            {...form.getInputProps('nom')}
+          />
+          <TextInput
+            withAsterisk
+            label={t('representants.camps.cognoms')}
+            {...form.getInputProps('cognoms')}
+          />
           <div>
-            <TextInput label={t('representants.camps.nif')} {...form.getInputProps('nif')} />
+            <TextInput
+              withAsterisk
+              label={t('representants.camps.nif')}
+              {...form.getInputProps('nif')}
+            />
             {nifDesatInvalid && (
               <Text size="sm" c="yellow.8" mt={4}>
                 {t('comu.validacio.nifDesatInvalid')}
@@ -250,10 +270,12 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
             )}
           </div>
           <TextInput
+            withAsterisk
             label={t('representants.camps.domicili')}
             {...form.getInputProps('domicili')}
           />
           <TextInput
+            withAsterisk
             label={t('representants.camps.municipi')}
             {...form.getInputProps('municipi')}
           />

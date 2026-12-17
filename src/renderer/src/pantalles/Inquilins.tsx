@@ -5,7 +5,7 @@ import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { formatIban } from '../../../shared/dadesPersona'
+import { formatIban, nomComplet } from '../../../shared/dadesPersona'
 import { esOk } from '../utils/resultat'
 import type { Inquili } from '../../../shared/tipus'
 import PantallaTaula from '@renderer/components/PantallaTaula'
@@ -35,7 +35,7 @@ function Inquilins(): React.JSX.Element {
   const siNo = (valor: boolean): string => (valor ? t('comu.si') : t('comu.no'))
 
   function demanarEliminar(i: Inquili): void {
-    const nom = [i.nom, i.cognoms].filter(Boolean).join(' ') || t('inquilins.senseNom')
+    const nom = nomComplet(i) || t('inquilins.senseNom')
     modals.openConfirmModal({
       title: t('inquilins.eliminar.titol'),
       children: <Text size="sm">{t('inquilins.eliminar.confirmacio', { nom })}</Text>,

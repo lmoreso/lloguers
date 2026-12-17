@@ -52,6 +52,7 @@ import {
 import type { FiltresImmoble } from '../utils/filtresImmobles'
 import AjudaContextual from '@renderer/components/AjudaContextual'
 import PantallaTaula from '@renderer/components/PantallaTaula'
+import { nomComplet } from '../../../shared/dadesPersona'
 
 interface Props {
   config: ConfigObtinguda
@@ -75,7 +76,7 @@ function Immobles({ config }: Props): React.JSX.Element {
     const perImmoble = new Map<number, string[]>()
     for (const p of nomsPropietaris) {
       const llista = perImmoble.get(p.id_inmoble) ?? []
-      llista.push([p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom'))
+      llista.push(nomComplet(p) || t('propietaris.senseNom'))
       perImmoble.set(p.id_inmoble, llista)
     }
     return perImmoble
@@ -96,9 +97,7 @@ function Immobles({ config }: Props): React.JSX.Element {
       .filter((p) => ambImmobles.has(p.id))
       .map((p) => ({
         value: String(p.id),
-        label:
-          ([p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom')) +
-          (p.nif ? ` (${p.nif})` : '')
+        label: (nomComplet(p) || t('propietaris.senseNom')) + (p.nif ? ` (${p.nif})` : '')
       }))
   }, [nomsPropietaris, totsPropietaris, t])
 
@@ -274,7 +273,7 @@ function Immobles({ config }: Props): React.JSX.Element {
               </Grid.Col>
             </Grid>
 
-            {cntr.inquili2_nom && (
+            {cntr.id_inquili_2 !== null && (
               <Grid gap="xs">
                 <Grid.Col span={5}>
                   <Text size="xs">{t('immobles.inquili2')}</Text>

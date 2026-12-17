@@ -5,7 +5,9 @@ import {
   ibanValid,
   nifAcceptat,
   normalitzaIban,
-  normalitzaNif
+  normalitzaNif,
+  CAMPS_OBLIGATORIS,
+  campsObligatorisBuits
 } from '../shared/dadesPersona'
 import type { Inquili, InquiliDades, Tractament } from '../shared/tipus'
 
@@ -71,10 +73,13 @@ function preparar(d: InquiliDades, nifDesat: string | null): InquiliDades {
     email: text('email', d.email),
     iban: text('iban', d.iban)
   }
-  if (p.nom === null && p.cognoms === null) throw new Error('Cal el nom o els cognoms')
-  // NIF normalitzat; si queda buit (només separadors), NULL. Un NIF antic que no ha canviat no es bloqueja.
-  p.nif = p.nif === null ? null : normalitzaNif(p.nif) || null
-  if (p.nif !== null && !nifAcceptat(p.nif, nifDesat)) throw new Error('NIF invàlid')
+  // NIF normalitzat (només separadors -> buit). Un NIF antic que no ha canviat no es bloqueja.
+  const nif = normalitzaNif(p.nif ?? '')
+  p.nif = nif || null
+  // Camps obligatoris: també en actualitzar un registre antic (la BD no els imposa).
+  const buits = campsObligatorisBuits(p, CAMPS_OBLIGATORIS.inquili)
+  if (buits.length > 0) throw new Error(`Camps obligatoris buits: ${buits.join(', ')}`)
+  if (!nifAcceptat(nif, nifDesat)) throw new Error('NIF invàlid')
   if (p.email !== null && !emailValid(p.email)) throw new Error('Adreça de correu invàlida')
   if (p.iban !== null) {
     if (!ibanValid(p.iban)) throw new Error('IBAN invàlid')

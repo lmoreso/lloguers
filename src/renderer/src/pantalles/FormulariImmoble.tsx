@@ -34,6 +34,7 @@ import CampNumeric from '@renderer/components/CampNumeric'
 import { hiHaCapaOberta } from '../utils/teclat'
 import { useTornar } from '../utils/useTornar'
 import PantallaTaula from '@renderer/components/PantallaTaula'
+import { nomComplet } from '../../../shared/dadesPersona'
 
 // Els camps de text són sempre string al formulari; a la BD els buits són NULL.
 // Les dates són text ISO AAAA-MM-DD (o null), tal com les desa la BD. Els números (superfícies, imports i
@@ -185,11 +186,10 @@ function FormulariImmoble({
     new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(cent / 100)
 
   // Opcions del desplegable de propietaris: nom i cognoms (i el NIF, si en té), com a la fitxa del propietari.
-  const nomComplet = (p: Propietari): string =>
-    [p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom')
+  const nomMostrat = (p: Propietari): string => nomComplet(p) || t('propietaris.senseNom')
   const opcionsPropietaris = propietaris.map((p) => ({
     value: String(p.id),
-    label: nomComplet(p) + (p.nif ? ` (${p.nif})` : '')
+    label: nomMostrat(p) + (p.nif ? ` (${p.nif})` : '')
   }))
 
   const form = useForm<Valors>({

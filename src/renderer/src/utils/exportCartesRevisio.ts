@@ -1,7 +1,8 @@
 import type { TFunction } from 'i18next'
 import type { ColumnaIFilesExport, RevisioLlistat } from '../../../shared/tipus'
 import { netejarNomFitxer } from '../../../shared/formatExportacio'
-import { nomsInquilins1i2 } from './inquilins'
+import { nomComplet } from '../../../shared/dadesPersona'
+import { nomsInquilins } from './inquilins'
 import { construirExportacio, errorsNomsCartes } from './exportacio'
 import type { DefColumna } from './exportacio'
 
@@ -12,10 +13,7 @@ const PREFIX_NOM_FITXER = 'revisions' // fix: no es tradueix
 // Nom per als documents que genera la combinació de correspondència: revisions_<nom i cognoms del primer
 // inquilí>_<data d'efecte>; sense nom ni cognoms, revisions_<id de la revisió>_<data>.
 function nomFitxer(r: RevisioLlistat): string {
-  const inquili = [r.inquili_nom, r.inquili_cognoms]
-    .map((s) => (s ?? '').trim())
-    .filter(Boolean)
-    .join(' ')
+  const inquili = nomComplet({ nom: r.inquili_nom, cognoms: r.inquili_cognoms })
   const nom = [PREFIX_NOM_FITXER, inquili || String(r.id_revisio), r.data_efecte].join(
     SEPARADOR_NOM_FITXER
   )
@@ -154,7 +152,13 @@ export const COLUMNES_REVISIONS: DefColumna<RevisioLlistat>[] = [
     nom: 'inquilins_noms',
     tipus: 'text',
     valor: (r) =>
-      nomsInquilins1i2(r.inquili_nom, r.inquili_cognoms, r.inquili2_nom, r.inquili2_cognoms)
+      nomsInquilins(
+        { nom: r.inquili_nom, cognoms: r.inquili_cognoms },
+        // La vista només omple `inquili2_nom_complet` si el contracte té segon inquilí.
+        r.inquili2_nom_complet !== null
+          ? { nom: r.inquili2_nom, cognoms: r.inquili2_cognoms }
+          : null
+      )
   },
   {
     titol: (t) => `Id. ${t('immobles.titol')}`,

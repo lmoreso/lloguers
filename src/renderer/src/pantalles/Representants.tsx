@@ -6,7 +6,7 @@ import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PantallaTaula from '../components/PantallaTaula'
-import { formatIban } from '../../../shared/dadesPersona'
+import { formatIban, nomComplet } from '../../../shared/dadesPersona'
 import { esOk } from '../utils/resultat'
 import type { Representant } from '../../../shared/tipus'
 
@@ -32,14 +32,13 @@ function Representants(): React.JSX.Element {
     }
   }, [versio])
 
-  const nomComplet = (r: Representant): string =>
-    [r.nom, r.cognoms].filter(Boolean).join(' ') || t('representants.senseNom')
+  const nomMostrat = (r: Representant): string => nomComplet(r) || t('representants.senseNom')
 
   function demanarEliminar(r: Representant): void {
     modals.openConfirmModal({
       title: t('representants.eliminar.titol'),
       children: (
-        <Text size="sm">{t('representants.eliminar.confirmacio', { nom: nomComplet(r) })}</Text>
+        <Text size="sm">{t('representants.eliminar.confirmacio', { nom: nomMostrat(r) })}</Text>
       ),
       labels: { confirm: t('comu.eliminar'), cancel: t('comu.cancellar') },
       confirmProps: { color: 'red' },

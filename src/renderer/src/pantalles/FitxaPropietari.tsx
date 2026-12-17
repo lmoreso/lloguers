@@ -35,9 +35,11 @@ import {
   ibanValid,
   nifAcceptat,
   nifValid,
-  normalitzaNif
+  nomComplet,
+  normalitzaNif,
+  CAMPS_OBLIGATORIS
 } from '../../../shared/dadesPersona'
-import { buitANull } from '../utils/formulari'
+import { buitANull, reglesObligatoris } from '../utils/formulari'
 import { immoblesPerPropietari, opcionsImmobles } from '../utils/navegarPropietari'
 import { esOk } from '../utils/resultat'
 import { hiHaCapaOberta } from '../utils/teclat'
@@ -87,8 +89,8 @@ function PantallaPropietari({
   const navigate = useNavigate()
   const tornarEnrere = useTornar('/propietaris')
 
-  const nomComplet = (p: { nom: string | null; cognoms: string | null }): string =>
-    [p.nom, p.cognoms].filter(Boolean).join(' ') || t('propietaris.senseNom')
+  const nomMostrat = (p: { nom: string | null; cognoms: string | null }): string =>
+    nomComplet(p) || t('propietaris.senseNom')
 
   // Tractament opcional (En / Na; Don / Doña); el desplegable es pot netejar.
   const opcionsTractament = TRACTAMENTS.map((v) => ({
@@ -98,7 +100,7 @@ function PantallaPropietari({
 
   const opcions = representants.map((r) => ({
     value: String(r.id),
-    label: nomComplet(r) + (r.nif ? ` (${r.nif})` : '')
+    label: nomMostrat(r) + (r.nif ? ` (${r.nif})` : '')
   }))
 
   // NIF tal com és a la BD (null en una fitxa nova): si no canvia, no es bloqueja encara que sigui invàlid.
@@ -123,11 +125,17 @@ function PantallaPropietari({
       }))
     },
     validate: {
-      nom: (v, vals) =>
-        !v.trim() && !vals.cognoms.trim() ? t('propietaris.validacio.nomOCognoms') : null,
+      // Buit o només d'espais: error (també en un registre antic). Les regles de més avall substitueixen la del camp.
+      ...reglesObligatoris(CAMPS_OBLIGATORIS.propietari, t('comu.obligatori')),
       email: (v) => (!v.trim() || emailValid(v) ? null : t('propietaris.validacio.email')),
-      nif: (v) => (!v.trim() || nifAcceptat(v, nifDesat) ? null : t('comu.validacio.nif')),
-      iban: (v) => (!v.trim() || ibanValid(v) ? null : t('propietaris.validacio.iban')),
+      nif: (v) =>
+        !v.trim()
+          ? t('comu.obligatori')
+          : nifAcceptat(v, nifDesat)
+            ? null
+            : t('comu.validacio.nif'),
+      iban: (v) =>
+        !v.trim() ? t('comu.obligatori') : ibanValid(v) ? null : t('propietaris.validacio.iban'),
       // Cap representant és obligatori; però cada fila ha de tenir-ne un, sense repetits. El Main torna a
       // comprovar el mateix (i que existeixin).
       representants: (files) => {
@@ -181,9 +189,10 @@ function PantallaPropietari({
     return desat
   }
 
-  // El NIF desat és invàlid i no s'ha tocat: avís suau, no bloqueja.
+  // El NIF desat és invàlid i no s'ha tocat (i no és buit, que és un error): avís suau, no bloqueja.
   const nifDesatInvalid =
     nifDesat !== null &&
+    normalitzaNif(form.values.nif) !== '' &&
     !nifValid(nifDesat) &&
     normalitzaNif(form.values.nif) === normalitzaNif(nifDesat)
 
@@ -232,7 +241,7 @@ function PantallaPropietari({
     modals.openConfirmModal({
       title: t('propietaris.eliminar.titol'),
       children: (
-        <Text size="sm">{t('propietaris.eliminar.confirmacio', { nom: nomComplet(p) })}</Text>
+        <Text size="sm">{t('propietaris.eliminar.confirmacio', { nom: nomMostrat(p) })}</Text>
       ),
       labels: { confirm: t('comu.eliminar'), cancel: t('comu.cancellar') },
       confirmProps: { color: 'red' },
@@ -309,7 +318,7 @@ function PantallaPropietari({
               </Group>
             </Group>
 
-            {propietari && <Text c="dimmed">{nomComplet(propietari)}</Text>}
+            {propietari && <Text c="dimmed">{nomMostrat(propietari)}</Text>}
           </div>
           <Group justify="space-between">
             <Group gap="xs">
@@ -342,10 +351,22 @@ function PantallaPropietari({
               {...form.getInputProps('tractament')}
             />
             <div />
-            <TextInput label={t('propietaris.camps.nom')} {...form.getInputProps('nom')} />
-            <TextInput label={t('propietaris.camps.cognoms')} {...form.getInputProps('cognoms')} />
+            <TextInput
+              withAsterisk
+              label={t('propietaris.camps.nom')}
+              {...form.getInputProps('nom')}
+            />
+            <TextInput
+              withAsterisk
+              label={t('propietaris.camps.cognoms')}
+              {...form.getInputProps('cognoms')}
+            />
             <div>
-              <TextInput label={t('propietaris.camps.nif')} {...form.getInputProps('nif')} />
+              <TextInput
+                withAsterisk
+                label={t('propietaris.camps.nif')}
+                {...form.getInputProps('nif')}
+              />
               {nifDesatInvalid && (
                 <Text size="sm" c="yellow.8" mt={4}>
                   {t('comu.validacio.nifDesatInvalid')}
@@ -370,6 +391,7 @@ function PantallaPropietari({
             </div>
             <TextInput label={t('propietaris.camps.email')} {...form.getInputProps('email')} />
             <TextInput
+              withAsterisk
               label={t('propietaris.camps.iban')}
               placeholder="ES00 0000 0000 0000 0000 0000"
               {...form.getInputProps('iban')}
@@ -377,10 +399,12 @@ function PantallaPropietari({
           </SimpleGrid>
           <SimpleGrid cols={{ base: 1, sm: 2 }} mt="md">
             <TextInput
+              withAsterisk
               label={t('propietaris.camps.domicili')}
               {...form.getInputProps('domicili')}
             />
             <TextInput
+              withAsterisk
               label={t('propietaris.camps.municipi')}
               {...form.getInputProps('municipi')}
             />
