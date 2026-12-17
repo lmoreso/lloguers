@@ -1,7 +1,7 @@
 // Textos dels contractes construïts per l'app, compartits pel Main i el Renderer. Funcions pures: els textos viuen
 // aquí (no a ca.json/es.json) i la taula per idioma obliga a completar-la quan s'afegeix un idioma o un tractament.
 
-import { FALTA_INFO } from './formatExportacio'
+import { FALTA_INFO, textDecimal } from './formatExportacio'
 import { representacioObligatoria, type TipusSignant } from './signant'
 import type { Idioma, Inquili, Tractament } from './tipus'
 
@@ -14,6 +14,10 @@ interface TextosIdioma {
   document: string
   conjuncio: string
   representacio: Record<TipusSignant, string>
+  util: string
+  de: string
+  vivenda: string
+  pati: string
 }
 
 const TEXTOS: Record<Idioma, TextosIdioma> = {
@@ -26,7 +30,11 @@ const TEXTOS: Record<Idioma, TextosIdioma> = {
     representacio: {
       propietari: 'en nom propi i en representació de',
       representant: 'en representació de'
-    }
+    },
+    util: 'útil',
+    de: 'de',
+    vivenda: 'de vivenda',
+    pati: 'un pati de'
   },
   es: {
     tractament: { sr: 'Don', sra: 'Doña' },
@@ -37,7 +45,11 @@ const TEXTOS: Record<Idioma, TextosIdioma> = {
     representacio: {
       propietari: 'en nombre propio y en representación de',
       representant: 'en representación de'
-    }
+    },
+    util: 'útil',
+    de: 'de',
+    vivenda: 'de vivienda',
+    pati: 'un patio de'
   }
 }
 
@@ -105,6 +117,27 @@ export function partsArrendatari(
     nom,
     document: `, ${textos.majorEdat}, ${textos.document} ${net(p.nif) ?? FALTA_INFO},`
   }
+}
+
+export interface Superficies {
+  util: number | null
+  total: number | null
+  pati: number | null
+}
+
+// Les superfícies de l'immoble per a les cartes: "útil de 56,00 m2 de vivenda i un pati de 12,50 m2". Sense superfície
+// útil (nul·la o 0), la total i sense "útil" ("de 80,50 m2 de vivenda"); sense pati (nul o 0), sense la segona part.
+// Sense cap de les dues superfícies, null. Els números, com les columnes `_text` (`textDecimal`).
+export function textSuperficies(s: Superficies, idioma: Idioma): string | null {
+  const textos = TEXTOS[idioma]
+  const positiu = (v: number | null): v is number => v !== null && v > 0
+  const util = positiu(s.util)
+  const vivenda = util ? s.util : positiu(s.total) ? s.total : null
+  if (vivenda === null) return null
+  const text = `${util ? `${textos.util} ` : ''}${textos.de} ${textDecimal(vivenda)} m2 ${textos.vivenda}`
+  return positiu(s.pati)
+    ? `${text} ${textos.conjuncio} ${textos.pati} ${textDecimal(s.pati)} m2`
+    : text
 }
 
 // Text de representació per defecte, o null si no n'hi ha. N'hi ha just quan el text és obligatori

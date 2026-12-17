@@ -17,7 +17,8 @@ import {
   partsArrendatari,
   textArrendataris,
   textRepresentacioPerDefecte,
-  textSenseTractament
+  textSenseTractament,
+  textSuperficies
 } from '../../../shared/textContracte'
 import type { TipusSignant } from '../../../shared/signant'
 import type { PartsArrendatari, PersonaArrendataria } from '../../../shared/textContracte'
@@ -371,6 +372,19 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     nom: 'im_superficie_pati',
     zeroSiNul: true,
     valor: im('superficie_pati')
+  },
+  // Només mode cartes: les superfícies en un literal, en l'idioma de l'app (vegeu `textSuperficies`).
+  {
+    nom: 'im_superficies_text',
+    tipus: 'text',
+    obligatoria: true,
+    valor: ({ immoble: i, idioma }) =>
+      idioma
+        ? textSuperficies(
+            { util: i.ced_hab_superficie_util, total: i.superficie_m2, pati: i.superficie_pati },
+            idioma
+          )
+        : null
   },
   {
     titol: 'immobles.camps.superficieLlocsComuns',
