@@ -7,6 +7,7 @@ import {
   SimpleGrid,
   Stack,
   Text,
+  Textarea,
   TextInput,
   Title
 } from '@mantine/core'
@@ -45,6 +46,7 @@ interface Valors {
   iban: string
   domicili: string
   municipi: string
+  comentari: string
 }
 
 interface PantallaProps {
@@ -79,7 +81,8 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
       email: representant?.email ?? '',
       iban: representant?.iban ?? '',
       domicili: representant?.domicili ?? '',
-      municipi: representant?.municipi ?? ''
+      municipi: representant?.municipi ?? '',
+      comentari: representant?.comentari ?? ''
     },
     validate: {
       // Buit o només d'espais: error (també en un registre antic). Les regles de més avall substitueixen la del camp.
@@ -107,7 +110,8 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
       email: buitANull(v.email),
       iban: buitANull(v.iban),
       domicili: buitANull(v.domicili),
-      municipi: buitANull(v.municipi)
+      municipi: buitANull(v.municipi),
+      comentari: buitANull(v.comentari)
     }
     let desat: Representant | null = null
     if (representant) {
@@ -287,6 +291,14 @@ function PantallaRepresentant({ representant, onDesat }: PantallaProps): React.J
             {...form.getInputProps('iban')}
           />
         </SimpleGrid>
+      </Fieldset>
+      <Fieldset mt="md" legend={t('comu.comentari')}>
+        <Textarea
+          autosize
+          minRows={4}
+          aria-label={t('comu.comentari')}
+          {...form.getInputProps('comentari')}
+        />
       </Fieldset>
     </PantallaTaula>
   )

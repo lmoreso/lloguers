@@ -18,7 +18,7 @@ type FilaInquili = Omit<Inquili, 'ck_tel1_wassap' | 'ck_tel1_bizum'> & {
 }
 
 const COLUMNES =
-  'id, tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban'
+  'id, tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, comentari'
 
 // SQLite -> aplicació: 1 és true; 0 i NULL són false.
 function deFila(f: FilaInquili): Inquili {
@@ -58,8 +58,8 @@ function tractament(v: unknown): Tractament | null {
   return v
 }
 
-// El Renderer no és de fiar: es normalitza i es valida tot aquí. Un objecte sense `email`, `iban` o `tractament` (codi
-// antic) es desa amb NULL. `nifDesat` és el NIF que hi ha a la BD (null en un inquilí nou).
+// El Renderer no és de fiar: es normalitza i es valida tot aquí. Un objecte sense `email`, `iban`, `tractament` o
+// `comentari` (codi antic) es desa amb NULL. `nifDesat` és el NIF que hi ha a la BD (null en un inquilí nou).
 function preparar(d: InquiliDades, nifDesat: string | null): InquiliDades {
   if (!d) throw new Error('Inquilí invàlid')
   const p: InquiliDades = {
@@ -71,7 +71,8 @@ function preparar(d: InquiliDades, nifDesat: string | null): InquiliDades {
     ck_tel1_wassap: booleà('ck_tel1_wassap', d.ck_tel1_wassap),
     ck_tel1_bizum: booleà('ck_tel1_bizum', d.ck_tel1_bizum),
     email: text('email', d.email),
-    iban: text('iban', d.iban)
+    iban: text('iban', d.iban),
+    comentari: text('comentari', d.comentari)
   }
   // NIF normalitzat (només separadors -> buit). Un NIF antic que no ha canviat no es bloqueja.
   const nif = normalitzaNif(p.nif ?? '')
@@ -112,8 +113,8 @@ function llegirNifDesat(id: number): string | null {
 export function crearInquili(d: InquiliDades): Inquili {
   const r = db
     .prepare(
-      `INSERT INTO inquilins (tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban)
-       VALUES (@tractament, @nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email, @iban)`
+      `INSERT INTO inquilins (tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, comentari)
+       VALUES (@tractament, @nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email, @iban, @comentari)`
     )
     .run(aParametres(preparar(d, null)))
   return obtenirInquili(Number(r.lastInsertRowid)) as Inquili
@@ -125,7 +126,8 @@ export function actualitzarInquili(id: number, d: InquiliDades): void {
     const p = preparar(d, llegirNifDesat(id))
     db.prepare(
       `UPDATE inquilins SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
-        ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum, email=@email, iban=@iban
+        ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum, email=@email, iban=@iban,
+        comentari=@comentari
        WHERE id=@id`
     ).run({ ...aParametres(p), id })
   })()

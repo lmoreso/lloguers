@@ -450,6 +450,13 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     /* nom: 'im_superficie_util', */
     valor: im('ced_hab_superficie_util')
   },
+  // Als dos modes. Al mode cartes queda just després de `im_ced_hab_data_text` (les del mig no hi surten).
+  {
+    titol: compost('immobles.seccions.cedula', 'immobles.camps.llindarOcupacio'),
+    tipus: 'numero',
+    nom: 'im_ced_hab_llindar',
+    valor: im('ced_hab_llindar_ocupacio')
+  },
   {
     titol: 'immobles.camps.valCadastralTotal',
     tipus: 'moneda',

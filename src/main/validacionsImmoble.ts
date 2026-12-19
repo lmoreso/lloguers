@@ -28,6 +28,12 @@ export function validarImmoble(d: ImmobleDades): void {
   const percFinca = d.percentatge_finca ?? null
   if (percFinca !== null && percFinca > 100) throw new Error('Percentatge de finca invàlid')
 
+  // Nombre de persones: un enter >= 1, o buit.
+  const llindar = d.ced_hab_llindar_ocupacio ?? null
+  if (llindar !== null && (!Number.isInteger(llindar) || llindar < 1)) {
+    throw new Error("Llindar d'ocupació invàlid")
+  }
+
   const anyConstr = d.any_construccio ?? null
   if (
     anyConstr !== null &&

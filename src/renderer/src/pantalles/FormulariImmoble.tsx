@@ -9,6 +9,7 @@ import {
   Stack,
   Tabs,
   Text,
+  Textarea,
   TextInput
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
@@ -47,6 +48,7 @@ interface Valors {
   codi_postal: string
   localitat: string
   provincia: string
+  comentari: string
   ref_catastral: string
   superficie_m2: number | string
   superficie_pati: number | string
@@ -63,6 +65,7 @@ interface Valors {
   cert_en_caduc: string | null
   ced_hab_reg: string
   ced_hab_superficie_util: number | string
+  ced_hab_llindar_ocupacio: number | string
   ced_hab_data: string | null
   ced_hab_caduc: string | null
   propietaris: FilaPropietari[]
@@ -81,7 +84,16 @@ const centesimes = (v: number | string): number => Math.round((aNumeroForm(v) ??
 
 // Camps de la pestanya "Adreça" i de la pestanya "Cadastre". Els de "Certificat i cèdula" són la resta, i els
 // propietaris tenen la seva pestanya.
-const CAMPS_ADRECA = ['via', 'num_via', 'pis', 'porta', 'codi_postal', 'localitat', 'provincia']
+const CAMPS_ADRECA = [
+  'via',
+  'num_via',
+  'pis',
+  'porta',
+  'codi_postal',
+  'localitat',
+  'provincia',
+  'comentari'
+]
 const CAMPS_CADASTRE = [
   'ref_catastral',
   'superficie_m2',
@@ -201,6 +213,7 @@ function FormulariImmoble({
       codi_postal: immoble?.codi_postal ?? '',
       localitat: immoble?.localitat ?? '',
       provincia: immoble?.provincia ?? '',
+      comentari: immoble?.comentari ?? '',
       ref_catastral: immoble?.ref_catastral ?? '',
       superficie_m2: immoble?.superficie_m2 ?? '',
       superficie_pati: immoble?.superficie_pati ?? '',
@@ -217,6 +230,7 @@ function FormulariImmoble({
       cert_en_caduc: immoble?.cert_en_caduc ?? null,
       ced_hab_reg: immoble?.ced_hab_reg ?? '',
       ced_hab_superficie_util: immoble?.ced_hab_superficie_util ?? '',
+      ced_hab_llindar_ocupacio: immoble?.ced_hab_llindar_ocupacio ?? '',
       ced_hab_data: immoble?.ced_hab_data ?? null,
       ced_hab_caduc: immoble?.ced_hab_caduc ?? null,
       propietaris: propietarisImmoble.map((p) => ({
@@ -283,6 +297,14 @@ function FormulariImmoble({
           ? t('immobles.validacio.utilMajor')
           : null
       },
+      // Nombre de persones: un enter >= 1, o buit.
+      ced_hab_llindar_ocupacio: (v) => {
+        if (v === '') return null
+        const n = aNumeroForm(v)
+        return n !== null && Number.isInteger(n) && n >= 1
+          ? null
+          : t('immobles.validacio.llindarOcupacio')
+      },
       // Cap propietari és obligatori; però si n'hi ha, cada fila ha d'estar completa, sense repetits, i la suma ha
       // de ser exactament 100. El Main torna a comprovar el mateix.
       propietaris: (files) => {
@@ -331,11 +353,13 @@ function FormulariImmoble({
       ced_hab_data: v.ced_hab_data,
       ced_hab_caduc: v.ced_hab_caduc,
       ced_hab_superficie_util: aNumeroForm(v.ced_hab_superficie_util),
+      ced_hab_llindar_ocupacio: aNumeroForm(v.ced_hab_llindar_ocupacio),
       val_cadastral_total: aNumeroForm(v.val_cadastral_total),
       val_cadastral_constr: aNumeroForm(v.val_cadastral_constr),
       any_construccio: v.any_construccio.trim() ? Number(v.any_construccio) : null, // ja validat
       data_compra: v.data_compra,
-      valor_compra: aNumeroForm(v.valor_compra)
+      valor_compra: aNumeroForm(v.valor_compra),
+      comentari: buitANull(v.comentari)
     }
     let desat: Immoble | null = null
     if (immoble) {
@@ -500,6 +524,14 @@ function FormulariImmoble({
                     />
                   </SimpleGrid>
                 </Fieldset>
+                <Fieldset legend={t('comu.comentari')}>
+                  <Textarea
+                    autosize
+                    minRows={4}
+                    aria-label={t('comu.comentari')}
+                    {...form.getInputProps('comentari')}
+                  />
+                </Fieldset>
               </Stack>
             </Tabs.Panel>
 
@@ -594,10 +626,16 @@ function FormulariImmoble({
                       label={t('immobles.camps.registre')}
                       {...form.getInputProps('ced_hab_reg')}
                     />
+                    <div />
                     <CampNumeric
                       tipus="superficie"
                       label={t('immobles.camps.superficieUtil')}
                       {...form.getInputProps('ced_hab_superficie_util')}
+                    />
+                    <CampNumeric
+                      tipus="unitats"
+                      label={t('immobles.camps.llindarOcupacio')}
+                      {...form.getInputProps('ced_hab_llindar_ocupacio')}
                     />
                     <CampData
                       label={t('immobles.camps.data')}

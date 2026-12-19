@@ -80,6 +80,7 @@
     "no": "No",
     "carregant": "Cargando…",
     "obligatori": "Este campo es obligatorio.",
+    "comentari": "Comentario",
     "tornar": "Volver",
     "capResultat": "Sin resultados",
     "acceptar": "Aceptar",
@@ -296,6 +297,7 @@
       "dataCompra": "Fecha de compra",
       "valorCompra": "Valor de compra",
       "superficieUtil": "Superficie útil",
+      "llindarOcupacio": "Umbral de ocupación (personas)",
       "superficieLlocsComuns": "Superficie de zonas comunes",
       "percentatgeFinca": "Porcentaje de finca",
       "propietari": "Propietario",
@@ -306,6 +308,7 @@
     "nouBoto": "Inmueble nuevo",
     "validacio": {
       "utilMajor": "La superficie útil no puede ser superior a la superficie.",
+      "llindarOcupacio": "Introduce un número entero igual o superior a 1.",
       "construccioMajor": "El valor de la construcción no puede ser superior al valor catastral total.",
       "anyInvalid": "Introduce un año entre 1800 y {{max}}.",
       "compraAnterior": "La fecha de compra no puede ser anterior al año de construcción.",

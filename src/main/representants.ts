@@ -16,7 +16,8 @@ import type {
   Tractament
 } from '../shared/tipus'
 
-const COLUMNES = 'id, tractament, nom, cognoms, nif, telefon, email, iban, domicili, municipi'
+const COLUMNES =
+  'id, tractament, nom, cognoms, nif, telefon, email, iban, domicili, municipi, comentari'
 
 // Un text, o buit (null/undefined/en blanc -> null).
 function text(nom: string, v: unknown): string | null {
@@ -44,7 +45,8 @@ function preparar(d: RepresentantDades, nifDesat: string | null): RepresentantDa
     email: text('email', d.email),
     iban: text('iban', d.iban),
     domicili: text('domicili', d.domicili),
-    municipi: text('municipi', d.municipi)
+    municipi: text('municipi', d.municipi),
+    comentari: text('comentari', d.comentari)
   }
   // NIF normalitzat (només separadors -> buit). Un NIF antic que no ha canviat no es bloqueja.
   const nif = normalitzaNif(p.nif ?? '')
@@ -110,8 +112,8 @@ export function crearRepresentant(d: RepresentantDades): Representant {
   const p = preparar(d, null)
   const r = db
     .prepare(
-      `INSERT INTO representants (tractament, nom, cognoms, nif, telefon, email, iban, domicili, municipi)
-       VALUES (@tractament, @nom, @cognoms, @nif, @telefon, @email, @iban, @domicili, @municipi)`
+      `INSERT INTO representants (tractament, nom, cognoms, nif, telefon, email, iban, domicili, municipi, comentari)
+       VALUES (@tractament, @nom, @cognoms, @nif, @telefon, @email, @iban, @domicili, @municipi, @comentari)`
     )
     .run(p)
   return obtenirRepresentant(Number(r.lastInsertRowid)) as Representant
@@ -123,7 +125,7 @@ export function actualitzarRepresentant(id: number, d: RepresentantDades): void 
     const p = preparar(d, llegirNifDesat(id))
     db.prepare(
       `UPDATE representants SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon=@telefon,
-        email=@email, iban=@iban, domicili=@domicili, municipi=@municipi
+        email=@email, iban=@iban, domicili=@domicili, municipi=@municipi, comentari=@comentari
        WHERE id=@id`
     ).run({ ...p, id })
   })()

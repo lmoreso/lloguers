@@ -23,11 +23,13 @@ export interface Immoble {
   ced_hab_data: string | null
   ced_hab_caduc: string | null
   ced_hab_superficie_util: number | null
+  ced_hab_llindar_ocupacio: number | null // màxim de persones (enter >= 1)
   val_cadastral_total: number | null
   val_cadastral_constr: number | null
   any_construccio: number | null
   data_compra: string | null // ISO AAAA-MM-DD
   valor_compra: number | null
+  comentari: string | null // text lliure, amb salts de línia
 }
 
 // Camps editables al formulari (sense id)
@@ -45,6 +47,7 @@ export interface Inquili {
   ck_tel1_bizum: boolean
   email: string | null
   iban: string | null // sense espais i en majúscules
+  comentari: string | null // text lliure, amb salts de línia
 }
 
 // Camps editables al formulari (sense id)
@@ -61,6 +64,7 @@ export interface Representant {
   iban: string | null // sense espais i en majúscules
   domicili: string | null // una sola línia de text lliure
   municipi: string | null // una sola línia de text lliure
+  comentari: string | null // text lliure, amb salts de línia
 }
 
 export type RepresentantDades = Omit<Representant, 'id'>

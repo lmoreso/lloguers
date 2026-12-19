@@ -8,6 +8,7 @@ import {
   SimpleGrid,
   Stack,
   Text,
+  Textarea,
   TextInput,
   Title
 } from '@mantine/core'
@@ -46,6 +47,7 @@ interface Valors {
   ck_tel1_bizum: boolean
   email: string
   iban: string
+  comentari: string
 }
 
 interface PantallaProps {
@@ -80,7 +82,8 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
       ck_tel1_wassap: inquili?.ck_tel1_wassap ?? false,
       ck_tel1_bizum: inquili?.ck_tel1_bizum ?? false,
       email: inquili?.email ?? '',
-      iban: inquili?.iban ?? ''
+      iban: inquili?.iban ?? '',
+      comentari: inquili?.comentari ?? ''
     },
     validate: {
       // Buit o només d'espais: error (també en un registre antic). Les regles de més avall substitueixen la del camp.
@@ -108,7 +111,8 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
       ck_tel1_wassap: v.ck_tel1_wassap,
       ck_tel1_bizum: v.ck_tel1_bizum,
       email: buitANull(v.email),
-      iban: buitANull(v.iban)
+      iban: buitANull(v.iban),
+      comentari: buitANull(v.comentari)
     }
     let desat: Inquili | null = null
     if (inquili) {
@@ -284,6 +288,14 @@ function PantallaInquili({ inquili, onDesat }: PantallaProps): React.JSX.Element
             {...form.getInputProps('iban')}
           />
         </SimpleGrid>
+      </Fieldset>
+      <Fieldset mt="md" legend={t('comu.comentari')}>
+        <Textarea
+          autosize
+          minRows={4}
+          aria-label={t('comu.comentari')}
+          {...form.getInputProps('comentari')}
+        />
       </Fieldset>
     </PantallaTaula>
   )
