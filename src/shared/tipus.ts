@@ -122,6 +122,7 @@ export type MotiuFi = (typeof MOTIUS_FI)[number]
 export interface Contracte {
   id: number
   id_inmoble: number
+  num_referencia: string | null // únic; només A-Z i 0-9 (vegeu referenciaContracte.ts)
   data_inici: string // ISO AAAA-MM-DD
   data_fi: string | null // null = contracte vigent
   motiu_fi: MotiuFi | null // només amb el contracte tancat
@@ -431,6 +432,7 @@ export interface ConfigObtinguda extends Config {
 // El Renderer els tradueix amb t('errors.<CODI>'); mai es mostra el text de SQLite.
 export type CodiError =
   | 'CONTRACTE_SOLAPAT'
+  | 'REFERENCIA_DUPLICADA'
   | 'FK_VIOLADA'
   | 'CHECK_VIOLAT'
   | 'DESCONEGUT'

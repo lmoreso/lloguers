@@ -27,6 +27,12 @@ import { aNumeroForm, buitANull } from '../utils/formulari'
 import { esOk } from '../utils/resultat'
 import { MOTIUS_FI } from '../../../shared/tipus'
 import { formatIban, ibanValid, nomComplet } from '../../../shared/dadesPersona'
+import {
+  majusculesReferencia,
+  MAX_NUM_REFERENCIA,
+  normalitzaReferencia,
+  referenciaValida
+} from '../../../shared/referenciaContracte'
 import { representacioObligatoria } from '../../../shared/signant'
 import type { TipusSignant } from '../../../shared/signant'
 import { representacioEnCanviarSignant } from '../../../shared/textContracte'
@@ -40,6 +46,7 @@ import type {
   Immoble,
   Inquili,
   MotiuFi,
+  Resultat,
   TipusDocumentContracte
 } from '../../../shared/tipus'
 import { hiHaCapaOberta } from '../utils/teclat'
@@ -51,6 +58,7 @@ import PantallaTaula from '@renderer/components/PantallaTaula'
 // Els selectors treballen amb text (id com a string); les dates són text ISO AAAA-MM-DD; els imports, número
 // (o text mentre s'escriu).
 interface Valors {
+  num_referencia: string
   data_inici: string | null
   d_fi_prevista: string | null
   id_inquili: string | null
@@ -105,7 +113,12 @@ const CAMPS_FIANCA = new Set([
 ])
 
 // Camps de la pestanya "Dades pel contracte" (valor intern 'signants').
-const CAMPS_SIGNANTS = new Set(['signant', 'representacio_text', 'iban_arrendador'])
+const CAMPS_SIGNANTS = new Set([
+  'num_referencia',
+  'signant',
+  'representacio_text',
+  'iban_arrendador'
+])
 
 // Pestanya del primer error, en l'ordre de les pestanyes: Dades, Fiança INCASOL i Dades pel contracte.
 function pestanyaDelPrimerError(errors: Record<string, unknown>): string {
@@ -336,6 +349,7 @@ function FormulariContracte({
 
   const form = useForm<Valors>({
     initialValues: {
+      num_referencia: contracte?.num_referencia ?? '',
       data_inici: contracte?.data_inici ?? null,
       d_fi_prevista: contracte?.d_fi_prevista ?? null,
       id_inquili: contracte ? String(contracte.id_inquili) : null,
@@ -364,6 +378,11 @@ function FormulariContracte({
       iban_arrendador: ibanDesat
     },
     validate: {
+      // Opcional. Que no es repeteixi en cap altre contracte ho comprova el Main en desar.
+      num_referencia: (v) =>
+        !v.trim() || referenciaValida(normalitzaReferencia(v))
+          ? null
+          : t('contractes.validacio.numReferencia', { max: MAX_NUM_REFERENCIA }),
       data_inici: (v) => (v ? null : t('comu.obligatori')),
       d_fi_prevista: (v, vals) => {
         if (!v) return t('comu.obligatori')
@@ -463,6 +482,27 @@ function FormulariContracte({
     form.values.iban_arrendador === ibanDesat &&
     candidats.ibans.some((x) => x.iban === ibanDesat && !x.candidat)
 
+  // El número de referència s'escriu en majúscules. El valor es posa al camp abans de desar-lo al formulari perquè el
+  // cursor no salti al final quan s'edita pel mig.
+  function canviarReferencia(camp: HTMLInputElement): void {
+    const valor = majusculesReferencia(camp.value)
+    if (valor !== camp.value) {
+      const { selectionStart, selectionEnd } = camp
+      camp.value = valor
+      camp.setSelectionRange(selectionStart, selectionEnd)
+    }
+    form.setFieldValue('num_referencia', valor)
+  }
+
+  // Si el Main ha rebutjat el desat perquè el número de referència ja el té un altre contracte, l'error surt sota el
+  // camp (no com a notificació) i es canvia a la seva pestanya.
+  function referenciaDuplicada(r: Resultat<unknown>): boolean {
+    if (r.ok || r.error !== 'REFERENCIA_DUPLICADA') return false
+    form.setFieldError('num_referencia', t('errors.REFERENCIA_DUPLICADA'))
+    onPestanya('signants')
+    return true
+  }
+
   // Esborrar el signant buida el text de representació (que queda desactivat). En triar un signant, el text passa a
   // ser el proposat per a aquest signant si és buit o encara és el proposat per a l'anterior; un text escrit per
   // l'usuari no es toca (vegeu `representacioEnCanviarSignant`).
@@ -517,6 +557,7 @@ function FormulariContracte({
     const signant = llegirSignant(v.signant)
     const dades: ContracteDades = {
       id_inmoble: immoble.id,
+      num_referencia: buitANull(normalitzaReferencia(v.num_referencia)),
       data_inici: v.data_inici as string,
       data_fi: v.data_fi,
       motiu_fi: (v.motiu_fi as MotiuFi | null) ?? null,
@@ -550,11 +591,13 @@ function FormulariContracte({
 
     let desat: Contracte | null = null
     if (contracte) {
-      if (!esOk(await window.api.contractes.actualitzar(contracte.id, dades))) return null // p. ex. CONTRACTE_SOLAPAT
+      const rDesat = await window.api.contractes.actualitzar(contracte.id, dades)
+      if (referenciaDuplicada(rDesat) || !esOk(rDesat)) return null // p. ex. CONTRACTE_SOLAPAT
       const r = await window.api.contractes.obtenirUn(contracte.id)
       if (esOk(r)) desat = r.dades
     } else {
       const r = await window.api.contractes.crear(dades)
+      if (referenciaDuplicada(r)) return null
       if (esOk(r)) desat = r.dades
     }
     if (desat === null) return null
@@ -624,6 +667,13 @@ function FormulariContracte({
   // hi ha canvis sense desar. Si no hi ha cap pantalla anterior, va a la llista de contractes de l'immoble.
   const tornarEnrere = useTornar(`/immobles/${immoble.id}/contractes`)
   const tornar = (): void => anarAmbGuarda(tornarEnrere)
+
+  // El número de referència és a dalt de tot de la seva pestanya: si té un error, s'hi puja perquè es vegi
+  // (un duplicat no porta notificació).
+  const errorReferencia = form.errors.num_referencia
+  useEffect(() => {
+    if (errorReferencia) refScroll.current?.scrollTo({ top: 0, behavior: 'instant' })
+  }, [errorReferencia])
 
   // Ctrl+S desa; Escape = Tornar, amb la mateixa protecció. Cap dels dos actua si hi ha una finestra o un
   // desplegable obert (calendari, diàleg de canvis sense desar, revisar lloguer...). Intro NO desa: el formulari no
@@ -890,6 +940,14 @@ function FormulariContracte({
 
           <Tabs.Panel value="signants" pt="md">
             <Stack>
+              <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                <TextInput
+                  label={t('contractes.camps.numReferencia')}
+                  {...form.getInputProps('num_referencia')}
+                  onChange={(e) => canviarReferencia(e.currentTarget)}
+                />
+              </SimpleGrid>
+
               <Fieldset legend={t('contractes.seccions.signant')}>
                 <SimpleGrid cols={{ base: 1, sm: 2 }}>
                   <div>

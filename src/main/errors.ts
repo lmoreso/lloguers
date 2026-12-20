@@ -5,9 +5,20 @@ import type { CodiError, Resultat } from '../shared/tipus'
 export function traduirError(e: unknown): CodiError {
   const codi = (e as { code?: string } | null)?.code
 
+  // Xarxa de seguretat de l'índex únic del número de referència (el Main ja ho comprova abans de desar). Les altres
+  // restriccions UNIQUE no tenen codi propi.
+  if (
+    codi === 'SQLITE_CONSTRAINT_UNIQUE' &&
+    (e as Error).message.includes('contractes.num_referencia')
+  ) {
+    return 'REFERENCIA_DUPLICADA'
+  }
+
   switch (codi) {
     case 'SQLITE_CONSTRAINT_TRIGGER':
       return 'CONTRACTE_SOLAPAT'
+    case 'REFERENCIA_DUPLICADA': // un altre contracte ja té aquest número (contractes.ts)
+      return 'REFERENCIA_DUPLICADA'
     case 'SQLITE_CONSTRAINT_FOREIGNKEY':
       return 'FK_VIOLADA'
     case 'SQLITE_CONSTRAINT_CHECK':

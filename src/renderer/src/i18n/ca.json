@@ -99,6 +99,7 @@
   },
   "errors": {
     "CONTRACTE_SOLAPAT": "El període se solapa amb un altre contracte d'aquest immoble.",
+    "REFERENCIA_DUPLICADA": "Aquest número de referència ja el té un altre contracte.",
     "FK_VIOLADA": "L'operació no és possible perquè hi ha dades relacionades.",
     "CHECK_VIOLAT": "Alguna de les dades introduïdes no és vàlida.",
     "FITXER_NO_TROBAT": "No s'ha trobat el fitxer al disc.",
@@ -484,6 +485,7 @@
       "cobrament": "Cobrament"
     },
     "camps": {
+      "numReferencia": "Número de referència",
       "estat": "Estat",
       "immoble": "Immoble",
       "dataInici": "Inici",
@@ -517,6 +519,7 @@
     },
     "cercarInquili": "Cerca un inquilí…",
     "validacio": {
+      "numReferencia": "Només lletres A–Z i xifres, sense espais, accents ni símbols (màxim {{max}} caràcters).",
       "solAnterior": "La sol·licitud no pot ser anterior a la fi del contracte.",
       "cobAnterior": "El cobrament no pot ser anterior a la sol·licitud.",
       "dataFiAnterior": "La data de fi no pot ser anterior a l'inici.",

@@ -2,6 +2,7 @@ import { db } from './database'
 import { esborrarCarpetaContracte } from './documents'
 import { obtenirInmobles } from './inmobles'
 import { ibanValid, normalitzaIban } from '../shared/dadesPersona'
+import { normalitzaReferencia, referenciaValida } from '../shared/referenciaContracte'
 import { representacioObligatoria } from '../shared/signant'
 import { MOTIUS_FI } from '../shared/tipus'
 import type {
@@ -18,6 +19,7 @@ import type {
 // Camps editables d'un contracte: tots els de la taula tret de l'id i dels d'auditoria.
 const CAMPS: (keyof ContracteDades)[] = [
   'id_inmoble',
+  'num_referencia',
   'data_inici',
   'data_fi',
   'motiu_fi',
@@ -443,12 +445,36 @@ function nombreObligatori(nom: string, v: unknown): number {
   return n
 }
 
+// El número de referència: buit -> null; si s'informa, en majúscules i amb el format correcte.
+function numReferencia(v: unknown): string | null {
+  const net = text('num_referencia', v)
+  if (net === null) return null
+  const ref = normalitzaReferencia(net)
+  if (!referenciaValida(ref)) throw new Error('num_referencia invàlid')
+  return ref
+}
+
+// El número de referència no es pot repetir en cap altre contracte. `idPropi` és el contracte que es desa (null en
+// crear): pot conservar el seu valor.
+function validarReferenciaUnica(ref: string | null, idPropi: number | null): void {
+  if (ref === null) return
+  const altre = db
+    .prepare('SELECT 1 FROM contractes WHERE num_referencia = ? AND id IS NOT ?')
+    .get(ref, idPropi)
+  if (altre !== undefined) {
+    throw Object.assign(new Error('El número de referència ja el té un altre contracte'), {
+      code: 'REFERENCIA_DUPLICADA'
+    })
+  }
+}
+
 // Normalitza i valida un contracte. Retorna les dades netes, o llança un error. `antic` és el contracte desat (null en
 // crear): el signant es valida contra l'immoble desat, i un signant sense canvis no bloqueja.
 function preparar(d: ContracteDades, antic: Contracte | null): ContracteDades {
   if (!d) throw new Error('Contracte invàlid')
   const p: ContracteDades = {
     ...d,
+    num_referencia: numReferencia(d.num_referencia),
     data_fi: d.data_fi ?? null,
     id_inquili_2: d.id_inquili_2 ?? null,
     fianca_data_model2: d.fianca_data_model2 ?? null,
@@ -508,6 +534,7 @@ function preparar(d: ContracteDades, antic: Contracte | null): ContracteDades {
   // En actualitzar, l'immoble és el desat (id_inmoble s'ignora).
   validarSignant(p, antic?.id_inmoble ?? p.id_inmoble, antic)
   validarIbanArrendador(p, antic?.id_inmoble ?? p.id_inmoble, antic)
+  validarReferenciaUnica(p.num_referencia, antic?.id ?? null)
   return p
 }
 
@@ -523,7 +550,8 @@ const SQL_UPDATE = `UPDATE contractes SET ${CAMPS_UPDATE.map((c) => `${c}=@${c}`
 
 // En crear, el lloguer actual i la data de l'última revisió surten del lloguer inicial i de la data d'inici
 // (el formulari no els demana): s'ignora el que arribi. Un trigger no podria: la columna NOT NULL fallaria abans.
-// En una transacció: la validació del signant llegeix els propietaris de l'immoble.
+// En una transacció: la validació del signant llegeix els propietaris de l'immoble, i la del número de referència, els
+// altres contractes.
 export function crearContracte(d: ContracteDades): Contracte {
   return db.transaction(() => {
     const p = preparar(

@@ -624,6 +624,12 @@ export const COLUMNES_CONTRACTES: DefColumna<FilaExportContracte>[] = [
     valor: ct('id_inquili_2')
   },
   {
+    titol: 'contractes.camps.numReferencia',
+    tipus: 'text',
+    nom: 'ct_num_referencia',
+    valor: ct('num_referencia')
+  },
+  {
     titol: 'contractes.camps.dataInici',
     tipus: 'data',
     nom: 'ct_data_inici',

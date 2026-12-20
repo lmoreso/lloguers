@@ -99,6 +99,7 @@
   },
   "errors": {
     "CONTRACTE_SOLAPAT": "El período se solapa con otro contrato de este inmueble.",
+    "REFERENCIA_DUPLICADA": "Este número de referencia ya lo tiene otro contrato.",
     "FK_VIOLADA": "La operación no es posible porque hay datos relacionados.",
     "CHECK_VIOLAT": "Alguno de los datos introducidos no es válido.",
     "FITXER_NO_TROBAT": "No se ha encontrado el archivo en el disco.",
@@ -484,6 +485,7 @@
       "cobrament": "Cobro"
     },
     "camps": {
+      "numReferencia": "Número de referencia",
       "estat": "Estado",
       "immoble": "Inmueble",
       "dataInici": "Inicio",
@@ -517,6 +519,7 @@
     },
     "cercarInquili": "Busca un inquilino…",
     "validacio": {
+      "numReferencia": "Solo letras A–Z y cifras, sin espacios, acentos ni símbolos (máximo {{max}} caracteres).",
       "solAnterior": "La solicitud no puede ser anterior al fin del contrato.",
       "cobAnterior": "El cobro no puede ser anterior a la solicitud.",
       "dataFiAnterior": "La fecha de fin no puede ser anterior al inicio.",
