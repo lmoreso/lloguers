@@ -262,7 +262,7 @@ function ibansImmoble(idInmoble: number): IbanArrendador[] {
 
 // Qui pot signar un contracte de l'immoble: els seus propietaris (el de més percentatge primer) i els representants
 // d'aquests propietaris (una sola vegada cadascun, amb tots els propietaris que representa; ordenats pel nom amb la
-// col·lació catalana). Si es dona `idContracte` i el seu signant desat ja no és candidat, s'hi afegeix amb
+// col·lació catalana), amb els textos de representació d'aquestes relacions (en l'ordre dels propietaris). Si es dona `idContracte` i el seu signant desat ja no és candidat, s'hi afegeix amb
 // `candidat: false` (perquè el formulari el pugui mostrar). També porta els IBAN dels propietaris (per a l'IBAN de
 // l'arrendador), amb el mateix criteri per a l'IBAN desat que ja no coincideix amb cap propietari.
 export function candidatsSignant(idInmoble: number, idContracte: number | null): CandidatsSignant {
@@ -283,7 +283,8 @@ export function candidatsSignant(idInmoble: number, idContracte: number | null):
 
   const files = db
     .prepare(
-      `SELECT r.id, r.nom, r.cognoms, p.nom AS p_nom, p.cognoms AS p_cognoms
+      `SELECT r.id, r.nom, r.cognoms, p.id AS p_id, p.nom AS p_nom, p.cognoms AS p_cognoms,
+         pr.representacio_text
        FROM immoble_propietaris ip
        JOIN propietaris p ON p.id = ip.id_propietari
        JOIN propietari_representants pr ON pr.id_propietari = p.id
@@ -295,8 +296,10 @@ export function candidatsSignant(idInmoble: number, idContracte: number | null):
     id: number
     nom: string | null
     cognoms: string | null
+    p_id: number
     p_nom: string | null
     p_cognoms: string | null
+    representacio_text: string | null
   }[]
   const perId = new Map<number, RepresentantSignant>()
   for (const f of files) {
@@ -305,9 +308,13 @@ export function candidatsSignant(idInmoble: number, idContracte: number | null):
       nom: f.nom,
       cognoms: f.cognoms,
       candidat: true,
-      representats: []
+      representats: [],
+      textosRepresentacio: []
     }
     r.representats.push({ nom: f.p_nom, cognoms: f.p_cognoms })
+    if (f.representacio_text !== null && f.representacio_text.trim() !== '') {
+      r.textosRepresentacio.push({ id_propietari: f.p_id, text: f.representacio_text })
+    }
     perId.set(f.id, r)
   }
   const representants = [...perId.values()].sort(
@@ -344,7 +351,8 @@ export function candidatsSignant(idInmoble: number, idContracte: number | null):
     if (sr !== null && !representants.some((r) => r.id === sr)) {
       const r = db.prepare('SELECT id, nom, cognoms FROM representants WHERE id = ?').get(sr) as
         Omit<PersonaSignant, 'candidat'> | undefined
-      if (r) representants.push({ ...r, candidat: false, representats: [] })
+      if (r)
+        representants.push({ ...r, candidat: false, representats: [], textosRepresentacio: [] })
     }
   }
 

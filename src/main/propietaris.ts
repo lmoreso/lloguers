@@ -15,11 +15,12 @@ import type {
   Propietari,
   PropietariDades,
   PropietariImmoble,
+  RelacioRepresentant,
   Tractament
 } from '../shared/tipus'
 
 const COLUMNES =
-  'id, tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, domicili, municipi'
+  'id, tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email, iban, domicili, municipi, comentari'
 
 // Fila tal com surt de SQLite: els indicadors són 0, 1 o NULL; a l'app són boolean.
 type Fila = Omit<Propietari, 'ck_tel1_wassap' | 'ck_tel1_bizum'> & {
@@ -68,7 +69,8 @@ function preparar(d: PropietariDades, nifDesat: string | null): PropietariDades 
     email: text('email', d.email),
     iban: text('iban', d.iban),
     domicili: text('domicili', d.domicili),
-    municipi: text('municipi', d.municipi)
+    municipi: text('municipi', d.municipi),
+    comentari: text('comentari', d.comentari)
   }
   // NIF normalitzat (només separadors -> buit). Un NIF antic que no ha canviat no es bloqueja.
   const nif = normalitzaNif(p.nif ?? '')
@@ -106,32 +108,45 @@ export function obtenirPropietari(id: number): Propietari | undefined {
   return f ? aPropietari(f) : undefined
 }
 
-// Els representants d'un propietari: una llista d'ids enters, sense repetits, de representants que existeixen. Es
-// valida tot abans de tocar res.
-function prepararRepresentants(ids: unknown): number[] {
-  if (!Array.isArray(ids)) throw new Error('Llista de representants invàlida')
+// Els representants d'un propietari: ids enters, sense repetits, de representants que existeixen, amb els dos textos
+// de cada relació normalitzats. Es valida tot abans de tocar res.
+function prepararRepresentants(relacions: RelacioRepresentant[]): RelacioRepresentant[] {
+  if (!Array.isArray(relacions)) throw new Error('Llista de representants invàlida')
   const vistos = new Set<number>()
   const existeix = db.prepare('SELECT 1 FROM representants WHERE id = ?')
-  for (const id of ids) {
+  return relacions.map((r) => {
+    const id: unknown = r?.id_representant
     if (typeof id !== 'number' || !Number.isInteger(id)) throw new Error('Representant invàlid')
     if (vistos.has(id)) throw new Error('Representant repetit')
     if (existeix.get(id) === undefined) throw new Error('El representant no existeix')
     vistos.add(id)
-  }
-  return [...vistos]
+    return {
+      id_representant: id,
+      comentari: text('comentari', r.comentari),
+      representacio_text: text('representacio_text', r.representacio_text)
+    }
+  })
 }
 
 // Desa els representants d'un propietari (dins de la transacció del propietari). Si la llista és la mateixa que la
-// desada (mateixos ids i mateix ordre), no es toca res; si no, se substitueixen tots, en l'ordre de la llista (el
-// mateix patró que `desarPropietarisImmoble`).
-function desarRepresentantsPropietari(idPropietari: number, ids: number[]): void {
+// desada (mateixos ids, mateix ordre i mateixos textos), no es toca res; si no, se substitueixen tots, en l'ordre de la
+// llista (el mateix patró que `desarPropietarisImmoble`).
+function desarRepresentantsPropietari(
+  idPropietari: number,
+  relacions: RelacioRepresentant[]
+): void {
   const desats = obtenirRepresentantsPropietari(idPropietari)
-  if (desats.length === ids.length && desats.every((id, i) => id === ids[i])) return
+  const iguals = (a: RelacioRepresentant, b: RelacioRepresentant): boolean =>
+    a.id_representant === b.id_representant &&
+    a.comentari === b.comentari &&
+    a.representacio_text === b.representacio_text
+  if (desats.length === relacions.length && desats.every((r, i) => iguals(r, relacions[i]))) return
   db.prepare('DELETE FROM propietari_representants WHERE id_propietari = ?').run(idPropietari)
   const inserir = db.prepare(
-    'INSERT INTO propietari_representants (id_propietari, id_representant) VALUES (?, ?)'
+    `INSERT INTO propietari_representants (id_propietari, id_representant, comentari, representacio_text)
+     VALUES (@id_propietari, @id_representant, @comentari, @representacio_text)`
   )
-  for (const id of ids) inserir.run(idPropietari, id)
+  for (const r of relacions) inserir.run({ ...r, id_propietari: idPropietari })
 }
 
 // NIF tal com és ara a la BD (null si no en té o si la fila no existeix): el NIF antic que no canvia no es bloqueja.
@@ -142,20 +157,23 @@ function llegirNifDesat(id: number): string | null {
 }
 
 // Crea el propietari i els seus representants en una sola transacció: si alguna cosa falla, no es crea res.
-export function crearPropietari(d: PropietariDades, representants: number[]): Propietari {
+export function crearPropietari(
+  d: PropietariDades,
+  representants: RelacioRepresentant[]
+): Propietari {
   const p = preparar(d, null)
-  const ids = prepararRepresentants(representants)
+  const relacions = prepararRepresentants(representants)
   const id = db.transaction(() => {
     const r = db
       .prepare(
         `INSERT INTO propietaris (tractament, nom, cognoms, nif, telefon_1, ck_tel1_wassap, ck_tel1_bizum, email,
-           iban, domicili, municipi)
+           iban, domicili, municipi, comentari)
          VALUES (@tractament, @nom, @cognoms, @nif, @telefon_1, @ck_tel1_wassap, @ck_tel1_bizum, @email,
-           @iban, @domicili, @municipi)`
+           @iban, @domicili, @municipi, @comentari)`
       )
       .run(perDesar(p))
     const nou = Number(r.lastInsertRowid)
-    desarRepresentantsPropietari(nou, ids)
+    desarRepresentantsPropietari(nou, relacions)
     return nou
   })()
   return obtenirPropietari(id) as Propietari
@@ -165,20 +183,20 @@ export function crearPropietari(d: PropietariDades, representants: number[]): Pr
 export function actualitzarPropietari(
   id: number,
   d: PropietariDades,
-  representants: number[]
+  representants: RelacioRepresentant[]
 ): void {
   if (!Number.isInteger(id)) throw new Error('Propietari invàlid')
-  const ids = prepararRepresentants(representants)
+  const relacions = prepararRepresentants(representants)
   db.transaction(() => {
     // El NIF desat es llegeix dins de la mateixa transacció que l'UPDATE.
     const p = preparar(d, llegirNifDesat(id))
     db.prepare(
       `UPDATE propietaris SET tractament=@tractament, nom=@nom, cognoms=@cognoms, nif=@nif, telefon_1=@telefon_1,
         ck_tel1_wassap=@ck_tel1_wassap, ck_tel1_bizum=@ck_tel1_bizum, email=@email, iban=@iban,
-        domicili=@domicili, municipi=@municipi
+        domicili=@domicili, municipi=@municipi, comentari=@comentari
        WHERE id=@id`
     ).run({ ...perDesar(p), id })
-    desarRepresentantsPropietari(id, ids)
+    desarRepresentantsPropietari(id, relacions)
   })()
 }
 

@@ -10,7 +10,7 @@ import {
   obtenirPropietaris,
   obtenirPropietarisImmoble
 } from '../propietaris'
-import type { PropietariDades, PropietariImmoble } from '../../shared/tipus'
+import type { PropietariDades, PropietariImmoble, RelacioRepresentant } from '../../shared/tipus'
 
 export function registrarIpcPropietaris(): void {
   ipcMain.handle('propietaris:obtenir', () => executar(() => obtenirPropietaris()))
@@ -20,13 +20,15 @@ export function registrarIpcPropietaris(): void {
   )
 
   // El propietari i els seus representants, en una sola transacció.
-  ipcMain.handle('propietaris:crear', (_, dades: PropietariDades, representants: number[]) =>
-    executar(() => crearPropietari(dades, representants))
+  ipcMain.handle(
+    'propietaris:crear',
+    (_, dades: PropietariDades, representants: RelacioRepresentant[]) =>
+      executar(() => crearPropietari(dades, representants))
   )
 
   ipcMain.handle(
     'propietaris:actualitzar',
-    (_, id: number, dades: PropietariDades, representants: number[]) =>
+    (_, id: number, dades: PropietariDades, representants: RelacioRepresentant[]) =>
       executar(() => actualitzarPropietari(id, dades, representants))
   )
 

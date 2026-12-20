@@ -204,9 +204,12 @@
     "eliminat": "Propietari eliminat.",
     "noTrobat": "No s'ha trobat aquest propietari.",
     "senseNom": "(sense nom)",
-    "seccions": {
+    "pestanyes": {
       "dades": "Dades personals",
       "representants": "Representants"
+    },
+    "seccions": {
+      "dades": "Dades personals"
     },
     "camps": {
       "nom": "Nom",
@@ -224,6 +227,8 @@
       "municipi": "Municipi"
     },
     "representants": {
+      "numero": "Representant {{n}}",
+      "descripcioText": "Es proposa al contracte quan signa aquest representant.",
       "afegir": "Afegir representant",
       "treure": "Treure aquest representant",
       "cap": "Aquest propietari no té cap representant assignat.",
@@ -236,7 +241,7 @@
     "validacio": {
       "email": "L'adreça de correu no és vàlida.",
       "iban": "L'IBAN no és vàlid.",
-      "representantBuit": "Tria un representant a cada fila o treu-la.",
+      "representantBuit": "Tria un representant o treu-lo.",
       "representantRepetit": "Un representant no pot sortir dues vegades."
     },
     "llista": "Llista de propietaris",

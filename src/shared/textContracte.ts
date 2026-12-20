@@ -14,7 +14,7 @@ interface TextosIdioma {
   majorEdat: string
   document: string
   conjuncio: string
-  representacio: Record<TipusSignant, string>
+  representacioPropietari: string
   util: string
   de: string
   vivenda: string
@@ -28,10 +28,7 @@ const TEXTOS: Record<Idioma, TextosIdioma> = {
     majorEdat: 'major d’edat',
     document: 'amb document d’identitat número',
     conjuncio: 'i',
-    representacio: {
-      propietari: 'en nom propi i en representació de',
-      representant: 'en representació de'
-    },
+    representacioPropietari: 'en nom propi i en representació de',
     util: 'útil',
     de: 'de',
     vivenda: 'de vivenda',
@@ -43,10 +40,7 @@ const TEXTOS: Record<Idioma, TextosIdioma> = {
     majorEdat: 'mayor de edad',
     document: 'con documento de identidad número',
     conjuncio: 'y',
-    representacio: {
-      propietari: 'en nombre propio y en representación de',
-      representant: 'en representación de'
-    },
+    representacioPropietari: 'en nombre propio y en representación de',
     util: 'útil',
     de: 'de',
     vivenda: 'de vivienda',
@@ -136,35 +130,54 @@ export function textSuperficies(s: Superficies, idioma: Idioma): string | null {
     : text
 }
 
-// Text de representació per defecte, o null si no n'hi ha. N'hi ha just quan el text és obligatori
-// (`representacioObligatoria`): un representant ("en representació de") o un propietari d'un immoble que en té més
-// d'un ("en nom propi i en representació de"). El fan servir el formulari del contracte (en triar el signant) i
-// l'exportació per a les cartes (si el contracte no en té).
+// Text de representació per defecte, o null si no n'hi ha. Només en té un propietari d'un immoble que en té més d'un
+// ("en nom propi i en representació de"); un representant, mai. El fan servir el formulari del contracte (vegeu
+// `textRepresentacioProposat`) i l'exportació per a les cartes (si el contracte no té text).
 export function textRepresentacioPerDefecte(
   tipus: TipusSignant,
   nombrePropietaris: number,
   idioma: Idioma
 ): string | null {
-  return representacioObligatoria(tipus, nombrePropietaris)
-    ? TEXTOS[idioma].representacio[tipus]
+  return tipus === 'propietari' && representacioObligatoria(tipus, nombrePropietaris)
+    ? TEXTOS[idioma].representacioPropietari
     : null
 }
 
-// Text de representació en canviar de signant al formulari del contracte (sense signant nou, buit). Passa a ser el per
-// defecte del signant nou si el text actual és buit o encara és el per defecte del signant anterior (no s'ha tocat);
-// un text escrit o modificat per l'usuari es manté.
+// Un signant, amb el que cal per proposar-ne el text de representació. `textos`: els de les relacions del representant
+// amb els propietaris de l'immoble, en l'ordre d'aquests propietaris.
+export type SignantProposta =
+  { tipus: 'propietari' } | { tipus: 'representant'; textos: readonly string[] }
+
+// Text de representació que es proposa per a un signant al formulari del contracte, o null si no n'hi ha cap. Per a un
+// propietari, el per defecte; per a un representant, els textos de les seves relacions, un per línia (dos d'idèntics,
+// una sola vegada).
+export function textRepresentacioProposat(
+  signant: SignantProposta,
+  nombrePropietaris: number,
+  idioma: Idioma
+): string | null {
+  if (signant.tipus === 'propietari') {
+    return textRepresentacioPerDefecte(signant.tipus, nombrePropietaris, idioma)
+  }
+  const textos = new Set(signant.textos.flatMap((x) => net(x) ?? []))
+  return textos.size > 0 ? [...textos].join('\n') : null
+}
+
+// Text de representació en canviar de signant al formulari del contracte (sense signant nou, buit). Passa a ser el
+// proposat per al signant nou (o buit, si no n'hi ha cap) si el text actual és buit o encara és el proposat per al
+// signant anterior (no s'ha tocat); un text escrit o modificat per l'usuari es manté.
 export function representacioEnCanviarSignant(
   text: string,
-  anterior: TipusSignant | null,
-  nou: TipusSignant | null,
+  anterior: SignantProposta | null,
+  nou: SignantProposta | null,
   nombrePropietaris: number,
   idioma: Idioma
 ): string {
   if (nou === null) return ''
   const delAnterior =
-    anterior === null ? null : textRepresentacioPerDefecte(anterior, nombrePropietaris, idioma)
+    anterior === null ? null : textRepresentacioProposat(anterior, nombrePropietaris, idioma)
   if (text.trim() !== '' && text !== delAnterior) return text
-  return textRepresentacioPerDefecte(nou, nombrePropietaris, idioma) ?? ''
+  return textRepresentacioProposat(nou, nombrePropietaris, idioma) ?? ''
 }
 
 // Tractament per defecte d'una persona sense tractament ("En/Na", "Don/Doña"), el mateix que fa servir

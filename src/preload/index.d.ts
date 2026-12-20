@@ -24,6 +24,7 @@ import type {
   RevisioLloguer,
   RevisioLlistat,
   RevisioDades,
+  RelacioRepresentant,
   Representant,
   RepresentantDades,
   Propietari,
@@ -118,8 +119,8 @@ declare global {
       representants: {
         obtenir: () => Promise<Resultat<Representant[]>>
         obtenirUn: (id: number) => Promise<Resultat<Representant | null>>
-        // Els ids dels representants d'un propietari, en l'ordre desat.
-        dePropietari: (idPropietari: number) => Promise<Resultat<number[]>>
+        // Els representants d'un propietari, amb els textos de cada relació, en l'ordre desat.
+        dePropietari: (idPropietari: number) => Promise<Resultat<RelacioRepresentant[]>>
         // Tots els representants de tots els propietaris (per a la llista de Propietaris).
         perPropietari: () => Promise<Resultat<RepresentantPropietari[]>>
         crear: (dades: RepresentantDades) => Promise<Resultat<Representant>>
@@ -130,11 +131,14 @@ declare global {
         obtenir: () => Promise<Resultat<Propietari[]>>
         obtenirUn: (id: number) => Promise<Resultat<Propietari | null>>
         // El propietari i els seus representants (ids, en ordre) es desen en una sola transacció.
-        crear: (dades: PropietariDades, representants: number[]) => Promise<Resultat<Propietari>>
+        crear: (
+          dades: PropietariDades,
+          representants: RelacioRepresentant[]
+        ) => Promise<Resultat<Propietari>>
         actualitzar: (
           id: number,
           dades: PropietariDades,
-          representants: number[]
+          representants: RelacioRepresentant[]
         ) => Promise<Resultat<void>>
         eliminar: (id: number) => Promise<Resultat<void>>
         deImmoble: (idInmoble: number) => Promise<Resultat<PropietariImmoble[]>>

@@ -30,6 +30,7 @@ import { formatIban, ibanValid, nomComplet } from '../../../shared/dadesPersona'
 import { representacioObligatoria } from '../../../shared/signant'
 import type { TipusSignant } from '../../../shared/signant'
 import { representacioEnCanviarSignant } from '../../../shared/textContracte'
+import type { SignantProposta } from '../../../shared/textContracte'
 import type {
   CandidatsSignant,
   ConfigObtinguda,
@@ -292,6 +293,15 @@ function FormulariContracte({
     return llista.find((x) => x.id === s.id)
   }
 
+  // El signant d'un valor del desplegable, amb els textos de les seves relacions si és un representant.
+  function signantProposta(v: string | null): SignantProposta | null {
+    const s = llegirSignant(v)
+    if (!s) return null
+    if (s.tipus === 'propietari') return { tipus: s.tipus }
+    const r = candidats.representants.find((x) => x.id === s.id)
+    return { tipus: s.tipus, textos: r?.textosRepresentacio.map((x) => x.text) ?? [] }
+  }
+
   // El signant desat. Si no ha canviat, no es bloqueja el desat (la propietat de l'immoble pot haver canviat).
   const signantDesat = valorSignant(contracte)
 
@@ -454,17 +464,17 @@ function FormulariContracte({
     candidats.ibans.some((x) => x.iban === ibanDesat && !x.candidat)
 
   // Esborrar el signant buida el text de representació (que queda desactivat). En triar un signant, el text passa a
-  // ser el per defecte d'aquest signant si és buit o encara és el per defecte de l'anterior; un text escrit per
+  // ser el proposat per a aquest signant si és buit o encara és el proposat per a l'anterior; un text escrit per
   // l'usuari no es toca (vegeu `representacioEnCanviarSignant`).
   function canviarSignant(v: string | null): void {
-    const anterior = llegirSignant(form.values.signant)
+    const anterior = signantProposta(form.values.signant)
     form.setFieldValue('signant', v)
     form.setFieldValue(
       'representacio_text',
       representacioEnCanviarSignant(
         form.values.representacio_text,
-        anterior?.tipus ?? null,
-        llegirSignant(v)?.tipus ?? null,
+        anterior,
+        signantProposta(v),
         candidats.nombrePropietaris,
         config.idioma
       )

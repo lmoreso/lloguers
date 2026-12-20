@@ -9,7 +9,9 @@ import {
   Select,
   SimpleGrid,
   Stack,
+  Tabs,
   Text,
+  Textarea,
   TextInput,
   Title
 } from '@mantine/core'
@@ -45,7 +47,12 @@ import { esOk } from '../utils/resultat'
 import { hiHaCapaOberta } from '../utils/teclat'
 import { useTornar } from '../utils/useTornar'
 import { TRACTAMENTS } from '../../../shared/tipus'
-import type { Propietari, PropietariDades, Representant } from '../../../shared/tipus'
+import type {
+  Propietari,
+  PropietariDades,
+  RelacioRepresentant,
+  Representant
+} from '../../../shared/tipus'
 
 interface Valors {
   tractament: string | null // el desplegable treballa amb text
@@ -59,6 +66,7 @@ interface Valors {
   iban: string
   domicili: string
   municipi: string
+  comentari: string
   representants: FilaRepresentant[]
 }
 
@@ -67,14 +75,25 @@ interface Valors {
 interface FilaRepresentant {
   clau: string
   id_representant: string | null
+  comentari: string
+  representacio_text: string
+}
+
+// Pestanya on hi ha el primer camp amb error, en l'ordre de les pestanyes. Els errors de la llista de representants
+// porten la fila al nom ("representants.0.id_representant").
+function pestanyaDelPrimerError(errors: Record<string, unknown>): string {
+  return Object.keys(errors).every((k) => k.startsWith('representants')) ? 'representants' : 'dades'
 }
 
 interface PantallaProps {
   propietari: Propietari | null // null = propietari nou
   representants: Representant[] // tots (per triar-los)
-  representantsPropietari: number[] // els d'aquest propietari, en l'ordre desat
+  representantsPropietari: RelacioRepresentant[] // els d'aquest propietari, en l'ordre desat
   immoblesPropietari: number[] // ids dels immobles d'aquest propietari; buit en un propietari nou
   onDesat: (propietari: Propietari) => void
+  // Pestanya activa: viu a la fitxa perquè es conservi quan el formulari es torna a muntar en desar.
+  pestanya: string
+  onPestanya: (pestanya: string) => void
 }
 
 // La pantalla amb el formulari. Es munta de nou (key) cada cop que es desa.
@@ -83,7 +102,9 @@ function PantallaPropietari({
   representants,
   representantsPropietari,
   immoblesPropietari,
-  onDesat
+  onDesat,
+  pestanya,
+  onPestanya
 }: PantallaProps): React.JSX.Element {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -119,9 +140,12 @@ function PantallaPropietari({
       iban: propietari?.iban ?? '',
       domicili: propietari?.domicili ?? '',
       municipi: propietari?.municipi ?? '',
-      representants: representantsPropietari.map((id) => ({
+      comentari: propietari?.comentari ?? '',
+      representants: representantsPropietari.map((r) => ({
         clau: randomId(),
-        id_representant: String(id)
+        id_representant: String(r.id_representant),
+        comentari: r.comentari ?? '',
+        representacio_text: r.representacio_text ?? ''
       }))
     },
     validate: {
@@ -136,15 +160,15 @@ function PantallaPropietari({
             : t('comu.validacio.nif'),
       iban: (v) =>
         !v.trim() ? t('comu.obligatori') : ibanValid(v) ? null : t('propietaris.validacio.iban'),
-      // Cap representant és obligatori; però cada fila ha de tenir-ne un, sense repetits. El Main torna a
-      // comprovar el mateix (i que existeixin).
-      representants: (files) => {
-        if (files.some((f) => !f.id_representant))
-          return t('propietaris.validacio.representantBuit')
-        if (new Set(files.map((f) => f.id_representant)).size !== files.length) {
-          return t('propietaris.validacio.representantRepetit')
+      // Cap representant és obligatori; però cada fila ha de tenir-ne un, sense repetits. L'error surt al desplegable
+      // de la fila. El Main torna a comprovar el mateix (i que existeixin).
+      representants: {
+        id_representant: (v, vals) => {
+          if (!v) return t('propietaris.validacio.representantBuit')
+          return vals.representants.filter((f) => f.id_representant === v).length > 1
+            ? t('propietaris.validacio.representantRepetit')
+            : null
         }
-        return null
       }
     }
   })
@@ -155,6 +179,12 @@ function PantallaPropietari({
       form.values.representants.filter((_, i) => i !== index).map((f) => f.id_representant)
     )
     return opcions.filter((o) => !altres.has(o.value))
+  }
+
+  // Títol d'una fila: el nom del representant triat, o "Representant N" si encara no se n'ha triat cap.
+  const titolFila = (fila: FilaRepresentant, index: number): string => {
+    const r = representants.find((x) => String(x.id) === fila.id_representant)
+    return r ? nomMostrat(r) : t('propietaris.representants.numero', { n: index + 1 })
   }
 
   // Desa el formulari (alta o edició). Retorna el propietari tal com ha quedat a la BD, o null si ha fallat
@@ -171,17 +201,23 @@ function PantallaPropietari({
       email: buitANull(v.email),
       iban: buitANull(v.iban),
       domicili: buitANull(v.domicili),
-      municipi: buitANull(v.municipi)
+      municipi: buitANull(v.municipi),
+      comentari: buitANull(v.comentari)
     }
     // Els representants, en l'ordre de la llista. Es desen amb el propietari, en una sola transacció.
-    const ids = v.representants.map((f) => Number(f.id_representant))
+    const relacions: RelacioRepresentant[] = v.representants.map((f) => ({
+      id_representant: Number(f.id_representant), // ja validat: no és buit
+      comentari: buitANull(f.comentari),
+      representacio_text: buitANull(f.representacio_text)
+    }))
     let desat: Propietari | null = null
     if (propietari) {
-      if (!esOk(await window.api.propietaris.actualitzar(propietari.id, dades, ids))) return null
+      if (!esOk(await window.api.propietaris.actualitzar(propietari.id, dades, relacions)))
+        return null
       const r = await window.api.propietaris.obtenirUn(propietari.id)
       if (esOk(r)) desat = r.dades
     } else {
-      const r = await window.api.propietaris.crear(dades, ids)
+      const r = await window.api.propietaris.crear(dades, relacions)
       if (esOk(r)) desat = r.dades
     }
     if (desat === null) return null
@@ -196,13 +232,16 @@ function PantallaPropietari({
     !nifValid(nifDesat) &&
     normalitzaNif(form.values.nif) === normalitzaNif(nifDesat)
 
-  // Desa el formulari (botó Desar i Ctrl+S). La validació mostra els errors als camps.
+  // Desa el formulari (botó Desar i Ctrl+S). Si la validació falla, es canvia a la pestanya del primer error.
   function desarFormulari(): void {
-    form.onSubmit((v) => {
-      void desarValors(v).then((desat) => {
-        if (desat !== null) onDesat(desat)
-      })
-    })()
+    form.onSubmit(
+      (v) => {
+        void desarValors(v).then((desat) => {
+          if (desat !== null) onDesat(desat)
+        })
+      },
+      (errors) => onPestanya(pestanyaDelPrimerError(errors))
+    )()
   }
 
   // Executa una acció que canvia de pantalla; si hi ha canvis sense desar, pregunta abans.
@@ -216,8 +255,9 @@ function PantallaPropietari({
       children: (
         <CanvisSenseDesar
           onDesar={async () => {
-            // Si hi ha errors de validació o el desat falla, ens quedem a la pantalla.
+            // Si hi ha errors de validació o el desat falla, ens quedem a la pantalla, a la pestanya del primer error.
             const validacio = form.validate()
+            if (validacio.hasErrors) onPestanya(pestanyaDelPrimerError(validacio.errors))
             const desat = validacio.hasErrors ? null : await desarValors(form.values)
             modals.closeAll()
             if (desat !== null) accio()
@@ -340,136 +380,194 @@ function PantallaPropietari({
         </Stack>
       }
     >
-      <Stack>
-        <Fieldset legend={t('propietaris.seccions.dades')}>
-          <SimpleGrid cols={{ base: 1, sm: 2 }}>
-            <Select
-              clearable
-              data={opcionsTractament}
-              placeholder={t('comu.senseTractament')}
-              label={t('propietaris.camps.tractament')}
-              {...form.getInputProps('tractament')}
-            />
-            <div />
-            <TextInput
-              withAsterisk
-              label={t('propietaris.camps.nom')}
-              {...form.getInputProps('nom')}
-            />
-            <TextInput
-              withAsterisk
-              label={t('propietaris.camps.cognoms')}
-              {...form.getInputProps('cognoms')}
-            />
-            <div>
-              <TextInput
-                withAsterisk
-                label={t('propietaris.camps.nif')}
-                {...form.getInputProps('nif')}
-              />
-              {nifDesatInvalid && (
-                <Text size="sm" c="yellow.8" mt={4}>
-                  {t('comu.validacio.nifDesatInvalid')}
+      {/* Sense <form>: així Intro no desa. */}
+      <div>
+        <Tabs
+          value={pestanya}
+          onChange={(v) => v && onPestanya(v)}
+          keepMounted
+          styles={{
+            list: {
+              position: 'sticky',
+              top: 0,
+              zIndex: 10,
+              backgroundColor: 'var(--mantine-color-body)'
+            }
+          }}
+        >
+          <Tabs.List>
+            <Tabs.Tab value="dades">{t('propietaris.pestanyes.dades')}</Tabs.Tab>
+            <Tabs.Tab value="representants">{t('propietaris.pestanyes.representants')}</Tabs.Tab>
+          </Tabs.List>
+
+          <Tabs.Panel value="dades" pt="md">
+            <Stack>
+              <Fieldset legend={t('propietaris.seccions.dades')}>
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                  <Select
+                    clearable
+                    data={opcionsTractament}
+                    placeholder={t('comu.senseTractament')}
+                    label={t('propietaris.camps.tractament')}
+                    {...form.getInputProps('tractament')}
+                  />
+                  <div />
+                  <TextInput
+                    withAsterisk
+                    label={t('propietaris.camps.nom')}
+                    {...form.getInputProps('nom')}
+                  />
+                  <TextInput
+                    withAsterisk
+                    label={t('propietaris.camps.cognoms')}
+                    {...form.getInputProps('cognoms')}
+                  />
+                  <div>
+                    <TextInput
+                      withAsterisk
+                      label={t('propietaris.camps.nif')}
+                      {...form.getInputProps('nif')}
+                    />
+                    {nifDesatInvalid && (
+                      <Text size="sm" c="yellow.8" mt={4}>
+                        {t('comu.validacio.nifDesatInvalid')}
+                      </Text>
+                    )}
+                  </div>
+                  <div>
+                    <TextInput
+                      label={t('propietaris.camps.telefon')}
+                      {...form.getInputProps('telefon_1')}
+                    />
+                    <Group mt="xs" gap="lg">
+                      <Checkbox
+                        label={t('propietaris.camps.wassap')}
+                        {...form.getInputProps('ck_tel1_wassap', { type: 'checkbox' })}
+                      />
+                      <Checkbox
+                        label={t('propietaris.camps.bizum')}
+                        {...form.getInputProps('ck_tel1_bizum', { type: 'checkbox' })}
+                      />
+                    </Group>
+                  </div>
+                  <TextInput
+                    label={t('propietaris.camps.email')}
+                    {...form.getInputProps('email')}
+                  />
+                  <TextInput
+                    withAsterisk
+                    label={t('propietaris.camps.iban')}
+                    placeholder="ES00 0000 0000 0000 0000 0000"
+                    {...form.getInputProps('iban')}
+                  />
+                </SimpleGrid>
+                <SimpleGrid cols={{ base: 1, sm: 2 }} mt="md">
+                  <TextInput
+                    withAsterisk
+                    label={t('propietaris.camps.domicili')}
+                    {...form.getInputProps('domicili')}
+                  />
+                  <TextInput
+                    withAsterisk
+                    label={t('propietaris.camps.municipi')}
+                    {...form.getInputProps('municipi')}
+                  />
+                </SimpleGrid>
+              </Fieldset>
+
+              <Fieldset legend={t('comu.comentari')}>
+                <Textarea
+                  autosize
+                  minRows={4}
+                  aria-label={t('comu.comentari')}
+                  {...form.getInputProps('comentari')}
+                />
+              </Fieldset>
+            </Stack>
+          </Tabs.Panel>
+
+          {/* Un Fieldset per representant. L'ordre de la llista és el que es desa. */}
+          <Tabs.Panel value="representants" pt="md">
+            <Stack>
+              {representants.length === 0 && (
+                <Text c="dimmed" size="sm">
+                  {t('propietaris.representants.senseCataleg')}
                 </Text>
               )}
-            </div>
-            <div>
-              <TextInput
-                label={t('propietaris.camps.telefon')}
-                {...form.getInputProps('telefon_1')}
-              />
-              <Group mt="xs" gap="lg">
-                <Checkbox
-                  label={t('propietaris.camps.wassap')}
-                  {...form.getInputProps('ck_tel1_wassap', { type: 'checkbox' })}
-                />
-                <Checkbox
-                  label={t('propietaris.camps.bizum')}
-                  {...form.getInputProps('ck_tel1_bizum', { type: 'checkbox' })}
-                />
-              </Group>
-            </div>
-            <TextInput label={t('propietaris.camps.email')} {...form.getInputProps('email')} />
-            <TextInput
-              withAsterisk
-              label={t('propietaris.camps.iban')}
-              placeholder="ES00 0000 0000 0000 0000 0000"
-              {...form.getInputProps('iban')}
-            />
-          </SimpleGrid>
-          <SimpleGrid cols={{ base: 1, sm: 2 }} mt="md">
-            <TextInput
-              withAsterisk
-              label={t('propietaris.camps.domicili')}
-              {...form.getInputProps('domicili')}
-            />
-            <TextInput
-              withAsterisk
-              label={t('propietaris.camps.municipi')}
-              {...form.getInputProps('municipi')}
-            />
-          </SimpleGrid>
-        </Fieldset>
+              {representants.length > 0 && form.values.representants.length === 0 && (
+                <Text c="dimmed" size="sm">
+                  {t('propietaris.representants.cap')}
+                </Text>
+              )}
 
-        {/* El mateix patró que la llista de propietaris de la fitxa d'immoble, sense percentatge. */}
-        <Fieldset legend={t('propietaris.seccions.representants')}>
-          <Stack gap="sm">
-            {representants.length === 0 && (
-              <Text c="dimmed" size="sm">
-                {t('propietaris.representants.senseCataleg')}
-              </Text>
-            )}
-            {representants.length > 0 && form.values.representants.length === 0 && (
-              <Text c="dimmed" size="sm">
-                {t('propietaris.representants.cap')}
-              </Text>
-            )}
+              {form.values.representants.map((fila, index) => (
+                <Fieldset key={fila.clau} legend={titolFila(fila, index)}>
+                  <Stack gap="sm">
+                    <Group gap="xs" align="flex-start" wrap="nowrap">
+                      <Select
+                        style={{ flex: 1 }}
+                        withAsterisk
+                        searchable
+                        data={opcionsFila(index)}
+                        nothingFoundMessage={t('comu.capResultat')}
+                        label={t('propietaris.camps.representant')}
+                        {...form.getInputProps(`representants.${index}.id_representant`)}
+                      />
+                      {/* A l'alçada del desplegable: el marge és el de l'etiqueta, i així un error a sota no el mou. */}
+                      <ActionIcon
+                        mt={25}
+                        variant="default"
+                        size={36}
+                        color="red"
+                        aria-label={t('propietaris.representants.treure')}
+                        title={t('propietaris.representants.treure')}
+                        onClick={() => form.removeListItem('representants', index)}
+                      >
+                        <IconTrash size={18} />
+                      </ActionIcon>
+                    </Group>
+                    <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                      {/* La descripció va sota el camp perquè els dos quedin alineats. */}
+                      <Textarea
+                        autosize
+                        minRows={2}
+                        label={t('contractes.camps.representacioText')}
+                        description={t('propietaris.representants.descripcioText')}
+                        inputWrapperOrder={['label', 'input', 'description', 'error']}
+                        {...form.getInputProps(`representants.${index}.representacio_text`)}
+                      />
+                      <Textarea
+                        autosize
+                        minRows={2}
+                        label={t('comu.comentari')}
+                        {...form.getInputProps(`representants.${index}.comentari`)}
+                      />
+                    </SimpleGrid>
+                  </Stack>
+                </Fieldset>
+              ))}
 
-            {form.values.representants.map((fila, index) => (
-              <Group key={fila.clau} gap="xs" align="flex-end" wrap="nowrap">
-                <Select
-                  style={{ flex: 1 }}
-                  withAsterisk
-                  searchable
-                  data={opcionsFila(index)}
-                  nothingFoundMessage={t('comu.capResultat')}
-                  label={t('propietaris.camps.representant')}
-                  {...form.getInputProps(`representants.${index}.id_representant`)}
-                />
-                <ActionIcon
+              <Group>
+                <Button
                   variant="default"
-                  size={36}
-                  color="red"
-                  aria-label={t('propietaris.representants.treure')}
-                  title={t('propietaris.representants.treure')}
-                  onClick={() => form.removeListItem('representants', index)}
+                  leftSection={<IconPlus size={16} />}
+                  disabled={form.values.representants.length >= representants.length}
+                  onClick={() =>
+                    form.insertListItem('representants', {
+                      clau: randomId(),
+                      id_representant: null,
+                      comentari: '',
+                      representacio_text: ''
+                    })
+                  }
                 >
-                  <IconTrash size={18} />
-                </ActionIcon>
+                  {t('propietaris.representants.afegir')}
+                </Button>
               </Group>
-            ))}
-
-            {form.errors.representants && (
-              <Text c="red" size="sm">
-                {form.errors.representants}
-              </Text>
-            )}
-
-            <Group>
-              <Button
-                variant="default"
-                leftSection={<IconPlus size={16} />}
-                disabled={form.values.representants.length >= representants.length}
-                onClick={() =>
-                  form.insertListItem('representants', { clau: randomId(), id_representant: null })
-                }
-              >
-                {t('propietaris.representants.afegir')}
-              </Button>
-            </Group>
-          </Stack>
-        </Fieldset>
-      </Stack>
+            </Stack>
+          </Tabs.Panel>
+        </Tabs>
+      </div>
     </PantallaTaula>
   )
 }
@@ -481,13 +579,15 @@ function FitxaPropietari(): React.JSX.Element {
   const { id } = useParams() // undefined a /propietaris/nou
   const [propietari, setPropietari] = useState<Propietari | null>(null)
   const [representants, setRepresentants] = useState<Representant[]>([])
-  // Els representants d'aquest propietari (ids, en l'ordre desat); buit en un propietari nou.
-  const [representantsPropietari, setRepresentantsPropietari] = useState<number[]>([])
+  // Els representants d'aquest propietari (en l'ordre desat); buit en un propietari nou.
+  const [representantsPropietari, setRepresentantsPropietari] = useState<RelacioRepresentant[]>([])
   // Els immobles d'aquest propietari (ids); buit en un propietari nou.
   const [immoblesPropietari, setImmoblesPropietari] = useState<number[]>([])
   const [carregant, setCarregant] = useState(true)
   // Canvia després de desar: el formulari es torna a muntar amb les dades noves (i sense canvis pendents).
   const [versioForm, setVersioForm] = useState(0)
+  // Pestanya activa del formulari. Viu aquí perquè es conservi quan el formulari es torna a muntar en desar.
+  const [pestanya, setPestanya] = useState('dades')
   const tornarNoTrobat = useTornar('/propietaris')
 
   useEffect(() => {
@@ -562,6 +662,8 @@ function FitxaPropietari(): React.JSX.Element {
           representantsPropietari={representantsPropietari}
           immoblesPropietari={immoblesPropietari}
           onDesat={alDesar}
+          pestanya={pestanya}
+          onPestanya={setPestanya}
         />
       )}
     </>

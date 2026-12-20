@@ -202,8 +202,8 @@ const sig =
 
 // El text de representació: el del contracte. Al mode cartes, si és buit i el signant (real o el primer propietari)
 // és un propietari d'un immoble amb més d'un, el text per defecte en l'idioma de l'app (vegeu
-// `textRepresentacioPerDefecte`). Amb un representant, l'exportació no hi posa res: el text per defecte només el
-// proposa el formulari.
+// `textRepresentacioPerDefecte`). Amb un representant no hi ha text per defecte: el de la relació amb el
+// propietari només el proposa el formulari.
 function representacio(f: FilaExportContracte): string | null {
   const text = f.contracte?.representacio_text ?? null
   if (f.idioma === null || (text !== null && text.trim() !== '')) return text

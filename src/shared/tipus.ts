@@ -82,6 +82,7 @@ export interface Propietari {
   iban: string | null // sense espais i en majúscules
   domicili: string | null // una sola línia de text lliure
   municipi: string | null // una sola línia de text lliure
+  comentari: string | null // text lliure, amb salts de línia
 }
 
 export type PropietariDades = Omit<Propietari, 'id'>
@@ -90,6 +91,14 @@ export type PropietariDades = Omit<Propietari, 'id'>
 export interface RepresentantPropietari {
   id_propietari: number
   id_representant: number
+}
+
+// Un representant d'un propietari concret, amb les dades d'aquesta relació (fitxa del propietari). Els dos textos
+// admeten salts de línia. `representacio_text` és el que es proposa al contracte quan signa el representant.
+export interface RelacioRepresentant {
+  id_representant: number
+  comentari: string | null
+  representacio_text: string | null
 }
 
 // Un propietari d'un immoble amb el seu percentatge. Els percentatges d'un immoble han de sumar 100.
@@ -160,6 +169,8 @@ export interface PersonaSignant {
 export interface RepresentantSignant extends PersonaSignant {
   // Els propietaris de l'immoble que representa (buit si ja no és candidat).
   representats: { nom: string | null; cognoms: string | null }[]
+  // Els textos de representació de les seves relacions amb aquests propietaris, en el mateix ordre i sense els buits.
+  textosRepresentacio: { id_propietari: number; text: string }[]
 }
 
 // Qui pot signar un contracte d'un immoble: els seus propietaris i els representants d'aquests propietaris.

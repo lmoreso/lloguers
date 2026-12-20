@@ -18,7 +18,7 @@ export function registrarIpcRepresentants(): void {
     executar(() => obtenirRepresentant(id) ?? null)
   )
 
-  // Els representants d'un propietari (ids, en l'ordre desat).
+  // Els representants d'un propietari (amb els textos de cada relació, en l'ordre desat).
   ipcMain.handle('representants:dePropietari', (_, idPropietari: number) =>
     executar(() => obtenirRepresentantsPropietari(idPropietari))
   )

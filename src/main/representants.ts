@@ -10,6 +10,7 @@ import {
   campsObligatorisBuits
 } from '../shared/dadesPersona'
 import type {
+  RelacioRepresentant,
   Representant,
   RepresentantDades,
   RepresentantPropietari,
@@ -78,16 +79,16 @@ export function obtenirRepresentant(id: number): Representant | undefined {
 
 // ---- Representants dels propietaris (taula propietari_representants) ----
 
-// Els ids dels representants d'un propietari, en l'ordre en què es van desar (el de la llista de la fitxa).
-export function obtenirRepresentantsPropietari(idPropietari: number): number[] {
+// Els representants d'un propietari, amb els textos de cada relació, en l'ordre en què es van desar (el de la llista
+// de la fitxa).
+export function obtenirRepresentantsPropietari(idPropietari: number): RelacioRepresentant[] {
   if (!Number.isInteger(idPropietari)) throw new Error('Propietari invàlid')
-  return (
-    db
-      .prepare(
-        'SELECT id_representant FROM propietari_representants WHERE id_propietari = ? ORDER BY id'
-      )
-      .all(idPropietari) as { id_representant: number }[]
-  ).map((f) => f.id_representant)
+  return db
+    .prepare(
+      `SELECT id_representant, comentari, representacio_text FROM propietari_representants
+       WHERE id_propietari = ? ORDER BY id`
+    )
+    .all(idPropietari) as RelacioRepresentant[]
 }
 
 // Tots els representants de tots els propietaris, en una sola consulta (per a la llista de Propietaris). Dins de
