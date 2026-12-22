@@ -47,6 +47,10 @@ const ambInquili2 =
 export const COLUMNES_REVISIONS: DefColumna<RevisioLlistat>[] = [
   { titol: () => 'Id.Rev.', nom: 'id_revisio', tipus: 'numero', valor: 'id_revisio' },
   { titol: () => 'Id.Contr.', nom: 'id_contracte', tipus: 'numero', valor: 'id_contracte' },
+
+  // Només mode cartes: nom per als documents de la combinació.
+  { nom: 'nom_fitxer', tipus: 'text', valor: nomFitxer },
+
   { titol: 'revisions.camps.dataEfecte', nom: 'data_efecte', tipus: 'data', valor: 'data_efecte' },
   {
     titol: 'revisions.camps.lloguerAnterior',
@@ -204,10 +208,7 @@ export const COLUMNES_REVISIONS: DefColumna<RevisioLlistat>[] = [
     nom: 'immoble_ref_catastral',
     tipus: 'text',
     valor: 'immoble_ref_catastral'
-  },
-
-  // Només mode cartes: nom per als documents de la combinació.
-  { nom: 'nom_fitxer', tipus: 'text', valor: nomFitxer }
+  }
 ]
 
 // En desenvolupament, es comproven els noms fixos en carregar el mòdul.
